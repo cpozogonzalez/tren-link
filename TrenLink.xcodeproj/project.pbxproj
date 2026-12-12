@@ -1,0 +1,610 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		012E54B112BFBB331CB8895C /* TrenLinkActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */; };
+		1670A6292607C53E640BB51F /* NetworkMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 247A9DB9DC201D5B6AC0A691 /* NetworkMapView.swift */; };
+		1A2894A861EB78A698D3989F /* TrenLinkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 13F2F622BDF05A1BD1615DA5 /* TrenLinkCore */; };
+		1FE68DFA63E2EB2C34CA841A /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608DF7F2570DBF0FF1BDDE8D /* MainTabView.swift */; };
+		2299567545F9D220FC4DFDBC /* TrenLinkLiveActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071D5170169F35BAE311EECC /* TrenLinkLiveActivityBundle.swift */; };
+		2B74D30403F7D7D936061DCE /* RenfeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC23343BA758299E17DB0BC6 /* RenfeTheme.swift */; };
+		2E10819DB23A397F0FC255E4 /* BeaconEmitterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575D7569065F0E6A5D7EC39 /* BeaconEmitterView.swift */; };
+		3243B12FF748B7F777430B38 /* TrenLinkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9ECCE2116BD9A3C3003D28C /* TrenLinkApp.swift */; };
+		3CC8413A1726ED368C48CF0C /* BLELabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7ACF4C157393E88A6E10D4 /* BLELabView.swift */; };
+		41EB6C227340E3CD4DAD4F66 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6330930263F198475D1051B7 /* Assets.xcassets */; };
+		558EE41BC35F8BB20267C511 /* MegafoniaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12982AA8682FB26E042FD3D6 /* MegafoniaView.swift */; };
+		74A1560ABB80B27724115056 /* OnboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C4819A8E621882734089A28 /* OnboardView.swift */; };
+		74CFDD25290777156A4CA7FF /* TrenLinkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2305F198F9EB759D08E4714C /* TrenLinkStore.swift */; };
+		834576F8701AAA8519CDE817 /* RenfeOpenDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 167296DC85DB074A8B345B18 /* RenfeOpenDataService.swift */; };
+		8E49515A8284074B3D694BBD /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22CDBCE6740F39520C9D7B2 /* HomeView.swift */; };
+		907A07621F8C6A129D29D34E /* BLECentralService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9C97A215D33200D5BF26208 /* BLECentralService.swift */; };
+		95078674AF94B05A6E4147E3 /* TrenLinkLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B598F4F44F3CF12F8CC46340 /* TrenLinkLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AD50EBA38C840A20D242D8C1 /* AccessibilityFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE469989922284DB2127316 /* AccessibilityFeedback.swift */; };
+		C97A34206A9751825BAC3A85 /* LiveActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97099736AE7D9526DC547DD3 /* LiveActivityService.swift */; };
+		CA33BC34995B037C5605F4EA /* TrenLinkActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */; };
+		D6E2520D1BA61B33DE16A7AC /* TrenLinkLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7094718D510438D63C2252DB /* TrenLinkLiveActivityWidget.swift */; };
+		D7F6E72C5CC7957870A53D96 /* BLEPeripheralService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C004B433B9AB314D66375 /* BLEPeripheralService.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E956802846CB9D4B32A0A21E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 309FB3C14F56C108672598BC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3DDEAD8074DD605721650E93;
+			remoteInfo = TrenLinkLiveActivity;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		9B1BEBDFDA2F73A2058F6A58 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				95078674AF94B05A6E4147E3 /* TrenLinkLiveActivity.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		071D5170169F35BAE311EECC /* TrenLinkLiveActivityBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkLiveActivityBundle.swift; sourceTree = "<group>"; };
+		0EE469989922284DB2127316 /* AccessibilityFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityFeedback.swift; sourceTree = "<group>"; };
+		12982AA8682FB26E042FD3D6 /* MegafoniaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MegafoniaView.swift; sourceTree = "<group>"; };
+		167296DC85DB074A8B345B18 /* RenfeOpenDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenfeOpenDataService.swift; sourceTree = "<group>"; };
+		2305F198F9EB759D08E4714C /* TrenLinkStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkStore.swift; sourceTree = "<group>"; };
+		23B7BAC2427729908A795924 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		247A9DB9DC201D5B6AC0A691 /* NetworkMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMapView.swift; sourceTree = "<group>"; };
+		2B0BBAE7DE1B4169474B11AE /* tren-link */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "tren-link"; path = .; sourceTree = SOURCE_ROOT; };
+		3A7ACF4C157393E88A6E10D4 /* BLELabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLELabView.swift; sourceTree = "<group>"; };
+		608DF7F2570DBF0FF1BDDE8D /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		6330930263F198475D1051B7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7094718D510438D63C2252DB /* TrenLinkLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkLiveActivityWidget.swift; sourceTree = "<group>"; };
+		8C4819A8E621882734089A28 /* OnboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardView.swift; sourceTree = "<group>"; };
+		9575D7569065F0E6A5D7EC39 /* BeaconEmitterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeaconEmitterView.swift; sourceTree = "<group>"; };
+		97099736AE7D9526DC547DD3 /* LiveActivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityService.swift; sourceTree = "<group>"; };
+		A22CDBCE6740F39520C9D7B2 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		B598F4F44F3CF12F8CC46340 /* TrenLinkLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TrenLinkLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B9C97A215D33200D5BF26208 /* BLECentralService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLECentralService.swift; sourceTree = "<group>"; };
+		BF0C004B433B9AB314D66375 /* BLEPeripheralService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEPeripheralService.swift; sourceTree = "<group>"; };
+		CE9BC2020407D1C38842033D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		DC23343BA758299E17DB0BC6 /* RenfeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenfeTheme.swift; sourceTree = "<group>"; };
+		DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkActivityAttributes.swift; sourceTree = "<group>"; };
+		F9ECCE2116BD9A3C3003D28C /* TrenLinkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkApp.swift; sourceTree = "<group>"; };
+		FD047384E20B962AC7A58508 /* TrenLink.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TrenLink.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D915EF64DE21BECC642C7FEE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A2894A861EB78A698D3989F /* TrenLinkCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1793FCA836A03F2BD370AAE7 /* TrenLink */ = {
+			isa = PBXGroup;
+			children = (
+				6330930263F198475D1051B7 /* Assets.xcassets */,
+				CE9BC2020407D1C38842033D /* Info.plist */,
+				F9ECCE2116BD9A3C3003D28C /* TrenLinkApp.swift */,
+				E9199C5AA1576B049D04F866 /* Services */,
+				E11C92FEBCB2D574B1382585 /* State */,
+				701C0295E75297C8B86D3D39 /* Theme */,
+				2622BF49DFD445348E569E50 /* Views */,
+			);
+			name = TrenLink;
+			path = ios/TrenLink;
+			sourceTree = "<group>";
+		};
+		1ECE07530995F617CFC10926 /* TrenLinkLiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				23B7BAC2427729908A795924 /* Info.plist */,
+				071D5170169F35BAE311EECC /* TrenLinkLiveActivityBundle.swift */,
+				7094718D510438D63C2252DB /* TrenLinkLiveActivityWidget.swift */,
+			);
+			name = TrenLinkLiveActivity;
+			path = ios/TrenLinkLiveActivity;
+			sourceTree = "<group>";
+		};
+		2622BF49DFD445348E569E50 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				9575D7569065F0E6A5D7EC39 /* BeaconEmitterView.swift */,
+				3A7ACF4C157393E88A6E10D4 /* BLELabView.swift */,
+				A22CDBCE6740F39520C9D7B2 /* HomeView.swift */,
+				608DF7F2570DBF0FF1BDDE8D /* MainTabView.swift */,
+				12982AA8682FB26E042FD3D6 /* MegafoniaView.swift */,
+				247A9DB9DC201D5B6AC0A691 /* NetworkMapView.swift */,
+				8C4819A8E621882734089A28 /* OnboardView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		2995B32F02E97EA51108F3FC /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */,
+			);
+			name = Shared;
+			path = ios/Shared;
+			sourceTree = "<group>";
+		};
+		4992C3730F46A338D9E428E3 = {
+			isa = PBXGroup;
+			children = (
+				C13A38354235BBA0FF644856 /* Packages */,
+				2995B32F02E97EA51108F3FC /* Shared */,
+				1793FCA836A03F2BD370AAE7 /* TrenLink */,
+				1ECE07530995F617CFC10926 /* TrenLinkLiveActivity */,
+				C60D136C1CAF122D5F8B0C41 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		701C0295E75297C8B86D3D39 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				DC23343BA758299E17DB0BC6 /* RenfeTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		C13A38354235BBA0FF644856 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				2B0BBAE7DE1B4169474B11AE /* tren-link */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		C60D136C1CAF122D5F8B0C41 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FD047384E20B962AC7A58508 /* TrenLink.app */,
+				B598F4F44F3CF12F8CC46340 /* TrenLinkLiveActivity.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E11C92FEBCB2D574B1382585 /* State */ = {
+			isa = PBXGroup;
+			children = (
+				2305F198F9EB759D08E4714C /* TrenLinkStore.swift */,
+			);
+			path = State;
+			sourceTree = "<group>";
+		};
+		E9199C5AA1576B049D04F866 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				0EE469989922284DB2127316 /* AccessibilityFeedback.swift */,
+				B9C97A215D33200D5BF26208 /* BLECentralService.swift */,
+				BF0C004B433B9AB314D66375 /* BLEPeripheralService.swift */,
+				97099736AE7D9526DC547DD3 /* LiveActivityService.swift */,
+				167296DC85DB074A8B345B18 /* RenfeOpenDataService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3DDEAD8074DD605721650E93 /* TrenLinkLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8F9E7628B77E5C13CFEE750D /* Build configuration list for PBXNativeTarget "TrenLinkLiveActivity" */;
+			buildPhases = (
+				0949814B4EE71157A2B4F490 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TrenLinkLiveActivity;
+			packageProductDependencies = (
+			);
+			productName = TrenLinkLiveActivity;
+			productReference = B598F4F44F3CF12F8CC46340 /* TrenLinkLiveActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C5F2A047F60EAC124C4AFD88 /* TrenLink */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5CD46FC966586364A0A019AC /* Build configuration list for PBXNativeTarget "TrenLink" */;
+			buildPhases = (
+				71965F9B1830B152F9DC094B /* Sources */,
+				EFF0213DDCD8C501EDA89ED3 /* Resources */,
+				D915EF64DE21BECC642C7FEE /* Frameworks */,
+				9B1BEBDFDA2F73A2058F6A58 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				587E1A87D63EA3A44F5C4055 /* PBXTargetDependency */,
+			);
+			name = TrenLink;
+			packageProductDependencies = (
+				13F2F622BDF05A1BD1615DA5 /* TrenLinkCore */,
+			);
+			productName = TrenLink;
+			productReference = FD047384E20B962AC7A58508 /* TrenLink.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		309FB3C14F56C108672598BC /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					3DDEAD8074DD605721650E93 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					C5F2A047F60EAC124C4AFD88 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 8A573C05002A253A5D420773 /* Build configuration list for PBXProject "TrenLink" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4992C3730F46A338D9E428E3;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				CF90053E60E3D69272A0D8C6 /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C60D136C1CAF122D5F8B0C41 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C5F2A047F60EAC124C4AFD88 /* TrenLink */,
+				3DDEAD8074DD605721650E93 /* TrenLinkLiveActivity */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EFF0213DDCD8C501EDA89ED3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				41EB6C227340E3CD4DAD4F66 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0949814B4EE71157A2B4F490 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA33BC34995B037C5605F4EA /* TrenLinkActivityAttributes.swift in Sources */,
+				2299567545F9D220FC4DFDBC /* TrenLinkLiveActivityBundle.swift in Sources */,
+				D6E2520D1BA61B33DE16A7AC /* TrenLinkLiveActivityWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		71965F9B1830B152F9DC094B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD50EBA38C840A20D242D8C1 /* AccessibilityFeedback.swift in Sources */,
+				907A07621F8C6A129D29D34E /* BLECentralService.swift in Sources */,
+				3CC8413A1726ED368C48CF0C /* BLELabView.swift in Sources */,
+				D7F6E72C5CC7957870A53D96 /* BLEPeripheralService.swift in Sources */,
+				2E10819DB23A397F0FC255E4 /* BeaconEmitterView.swift in Sources */,
+				8E49515A8284074B3D694BBD /* HomeView.swift in Sources */,
+				C97A34206A9751825BAC3A85 /* LiveActivityService.swift in Sources */,
+				1FE68DFA63E2EB2C34CA841A /* MainTabView.swift in Sources */,
+				558EE41BC35F8BB20267C511 /* MegafoniaView.swift in Sources */,
+				1670A6292607C53E640BB51F /* NetworkMapView.swift in Sources */,
+				74A1560ABB80B27724115056 /* OnboardView.swift in Sources */,
+				834576F8701AAA8519CDE817 /* RenfeOpenDataService.swift in Sources */,
+				2B74D30403F7D7D936061DCE /* RenfeTheme.swift in Sources */,
+				012E54B112BFBB331CB8895C /* TrenLinkActivityAttributes.swift in Sources */,
+				3243B12FF748B7F777430B38 /* TrenLinkApp.swift in Sources */,
+				74CFDD25290777156A4CA7FF /* TrenLinkStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		587E1A87D63EA3A44F5C4055 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3DDEAD8074DD605721650E93 /* TrenLinkLiveActivity */;
+			targetProxy = E956802846CB9D4B32A0A21E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		45CA11A40B6651843991CD97 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = ios/TrenLink/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trenlink.demo;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		4E722CFE6BEA937A7F5D63F3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = ios/TrenLinkLiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trenlink.demo.LiveActivity;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		5AD89F8F95156C7A4A469302 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		BAFA73DA08DAFF88D74F6618 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = ios/TrenLink/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trenlink.demo;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		DD032FE41C156C26C0326FCB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = ios/TrenLinkLiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trenlink.demo.LiveActivity;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E96888749B8DE8C69237DDC6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5CD46FC966586364A0A019AC /* Build configuration list for PBXNativeTarget "TrenLink" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BAFA73DA08DAFF88D74F6618 /* Debug */,
+				45CA11A40B6651843991CD97 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8A573C05002A253A5D420773 /* Build configuration list for PBXProject "TrenLink" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E96888749B8DE8C69237DDC6 /* Debug */,
+				5AD89F8F95156C7A4A469302 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8F9E7628B77E5C13CFEE750D /* Build configuration list for PBXNativeTarget "TrenLinkLiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD032FE41C156C26C0326FCB /* Debug */,
+				4E722CFE6BEA937A7F5D63F3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		CF90053E60E3D69272A0D8C6 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		13F2F622BDF05A1BD1615DA5 /* TrenLinkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TrenLinkCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 309FB3C14F56C108672598BC /* Project object */;
+}
