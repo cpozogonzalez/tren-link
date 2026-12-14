@@ -24,21 +24,31 @@ En túneles, tramos rurales o momentos de red saturada, las apps dejan de actual
 - **Fase 1 (foco acotado):** Viajeros a bordo de **Alta Velocidad y Media/Larga Distancia** (etapas *Viajar* y *Resolver*, sobre trenes 100 % gestionados por Renfe).
 - **Alcance transversal con una sola solución:**
   - **Viajeros con auriculares *(impacto masivo)*:** reciben avisos y transcripciones en pantalla de bloqueo sin perderse paradas ni incidencias.
-  - **Visitantes extranjeros:** consultan la megafonía y alertas traducidas a su idioma.
+  - **Visitantes extranjeros:** consultan la megafonía y alertas traducidas al idioma del usuario.
   - **Accesibilidad universal:** personas con discapacidad auditiva o visual reciben subtítulos claros, vibración y compatibilidad con lectores de pantalla.
 - **Fase 2 (extensión futura):** Aplicable con la misma arquitectura a **Cercanías y sus más de 800 estaciones** (confirmación de tren en andén, cambios de vía y guiado accesible).
 
 ---
 
-## 04 · Idea de solución · Diferencial BLE
+## 04 · Solución propuesta
 
-**TrenLink** instala **balizas BLE a bordo** para emitir avisos operativos y megafonía subtitulada/traducida localmente hacia la **Nueva App de Renfe** (potenciando su vista *En Ruta*), incluso sin Internet, datos móviles ni Wi-Fi.
+**TrenLink** utiliza **balizas BLE a bordo** para emitir avisos de megafonía e incidencias hacia la **Nueva App de Renfe**, en su experiencia *En Ruta*. La app recibe el *broadcast* Bluetooth y crea una notificación local, incluso sin Internet, datos móviles o Wi-Fi. Requiere Bluetooth activo, la app y los permisos correspondientes; **complementa —no sustituye—** la megafonía, las pantallas ni al personal ferroviario.
 
-- **Tecnología muy económica y muy rápida:** Balizas BLE de bajo coste (pocos euros por nodo), consumo mínimo y despliegue en **semanas** sin obras invasivas ni intervención en sistemas críticos de seguridad. Compatible con la flota heterogénea de Renfe (trenes nuevos y actuales).
-- **Adopción de la Nueva App de Renfe al embarcar:** Si el viajero ya tiene la app, el beacon BLE activa las alertas automáticamente al subir; si aún no la tiene instalada, el entorno de embarque *(proximidad BLE apoyada por QR/NFC con App Clip / Instant App y aviso en el portal PlayRenfe)* le invita en un toque a **descargarse la app de Renfe** para recibir avisos en tiempo real.
-- **Rigor técnico y coherencia:** La baliza no envía una *push* de servidor: la app cercana recibe el *broadcast* BLE local y genera la notificación en el móvil (requiere Bluetooth activo, app y permisos). **Complementa —no sustituye—** la megafonía, las pantallas ni la labor del personal ferroviario, garantizando mensajes claros, coherentes y consistentes.
+**Flujo del aviso:** `Aviso del tren` → `Broadcast BLE local` → `Notificación en En Ruta`
 
-**Flujo diferencial:** `Aviso del tren (Sertren / megafonía)` → `Broadcast BLE local (barato y rápido)` → `App Renfe (notificación en el idioma del usuario, sin cobertura)`
+### Valor para Renfe
+
+- **Avisos incluso sin red:** mantiene una vía de comunicación en zonas de poca cobertura o cuando la red está saturada.
+- **Mejoras en accesibilidad:** ofrece avisos visibles a personas con dificultades auditivas y mensajes en el idioma del usuario.
+- **Adopción de la app:** *En Ruta* aporta información útil del viaje como valor añadido en el móvil.
+- **Confianza y soporte:** facilita la difusión inmediata de las comunicaciones y apoya al personal a bordo.
+
+**Mockup conceptual de notificación:**
+
+> **Incidencia · Aviso local**  
+> Información de tu tren  
+> Tu tren circula con retraso. Recibirás aquí las próximas actualizaciones.  
+> *Recibido por BLE · sin conexión*
 
 ---
 
@@ -53,7 +63,7 @@ En túneles, tramos rurales o momentos de red saturada, las apps dejan de actual
 
 Demostración funcional acotada en **Android e iOS** con hardware real:
 - Un portátil procesa/revisa la transcripción del aviso de megafonía y lo traduce al idioma del usuario.
-- Un pequeño emisor Bluetooth de bajo coste (**Raspberry Pi Pico 2 W**) transmite el aviso por **broadcast BLE** al móvil, que muestra la notificación en el idioma elegido.
+- Un pequeño emisor Bluetooth de bajo coste (**Raspberry Pi Pico 2 W**) transmite el aviso por **broadcast BLE** al móvil, que muestra la notificación en el idioma del usuario.
 
 ### Capturas de la demo real (pantalla de bloqueo)
 
@@ -66,17 +76,6 @@ Demostración funcional acotada en **Android e iOS** con hardware real:
 ## 07 · Ayuda que necesitaremos
 
 - Validar fuentes operativas e integración con **listados de intervención / Sertren** y encaje con la **Nueva App de Renfe (*En Ruta*) y PlayRenfe**.
-- Información sobre los segmentos de usuarios: con auriculares, extranjeros, personas con capacidad auditiva reducida, etc..
+- Información sobre los segmentos de usuarios: con auriculares, extranjeros, personas con capacidad auditiva reducida, etc.
 
 ---
-
-## Valor para Renfe y medición de impacto (KPIs)
-
-Refuerza la **confianza** del viajero en el momento más crítico (incidencias sin señal), llega a múltiples segmentos con una inversión mínima, apoya al personal a bordo e impulsa descargas de la **Nueva App de Renfe**.
-
-| Indicador (KPI) | Qué mide |
-|---|---|
-| **Continuidad informativa** | % del trayecto con información activa en zonas sin cobertura móvil |
-| **Alcance inclusivo** | % de viajeros (auriculares, extranjeros, accesibilidad) que leen avisos críticos en <30 s |
-| **Adopción digital** | Tasa de descargas y activaciones de la Nueva App de Renfe generadas al embarcar |
-| **Confianza y operación** | Mejora del NPS de información a bordo y reducción de consultas repetitivas a la tripulación |
