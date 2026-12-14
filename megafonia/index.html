@@ -6,210 +6,795 @@
 @font-face{font-family:RenfeSans;src:url(/fonts/regular);font-weight:400;font-display:swap}
 @font-face{font-family:RenfeSans;src:url(/fonts/medium);font-weight:500;font-display:swap}
 @font-face{font-family:RenfeSans;src:url(/fonts/bold);font-weight:700;font-display:swap}
-:root{--purple:#5b064b;--active:#81005e;--tint:#efe6ee;--edge:#dbdce2;--gray:#60636c}
+:root{--purple:#5b064b;--active:#81005e;--tint:#efe6ee;--edge:#dbdce2;--gray:#60636c;--crimson:#aa213c;--ok:#137333;--okbg:#e6f4ea}
 *{box-sizing:border-box}
 body{margin:0;background:#f6f6f8;color:#161519;font:16px/1.4 RenfeSans,Arial,sans-serif}
 main,.bar{width:min(1160px,92%);margin:auto}
 header{background:white;border-bottom:1px solid var(--edge)}
-.bar,nav,.row,.route,button,.brand,label{display:flex;align-items:center;gap:12px}
+.bar,nav,.row,.route,button,.brand,label,.chips,.pills{display:flex;align-items:center;gap:10px}
 .bar,.row{justify-content:space-between}
-.bar{min-height:74px}
+.bar{min-height:70px;flex-wrap:wrap;padding:8px 0}
 .brand{font-size:21px;color:var(--purple);font-weight:500}
 .brand strong{font:bold italic 33px Arial;letter-spacing:-3px;padding-right:20px;border-right:1px solid var(--edge)}
-.bar small{font-weight:500}
-h1,h2,p{margin:0}
+.pills{flex-wrap:wrap}
+.pill{border:1px solid var(--edge);background:#f9f9fb;color:var(--gray);border-radius:20px;padding:6px 12px;min-height:32px;font-size:13px;font-weight:600;gap:7px}
+.pill:hover:enabled{background:var(--tint);color:var(--purple);border-color:#d2b7cd}
+.pill.ok{background:var(--okbg);border-color:#b7dfc3;color:var(--ok)}
+.pill.lilac{background:var(--tint);border-color:#d9bdd5;color:var(--purple)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+h1,h2,h3,p{margin:0}
 h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.7px}
-h2{font-size:22px}
-.heading{margin:26px 0 18px}
-button,select,textarea{font:inherit;color:inherit}
+h2{font-size:20px;display:flex;align-items:center;gap:10px}
+.heading{margin:22px 0 14px}
+button,select,textarea,input{font:inherit;color:inherit}
 button,select,summary,input{cursor:pointer}
-button{border:1.5px solid var(--purple);background:white;color:var(--purple);font-weight:700;border-radius:32px;padding:0 20px;min-height:46px;justify-content:center;transition:background .18s}
-button:hover{background:var(--tint)}
-button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #bb79ab;outline-offset:3px}
+button{border:1.5px solid var(--purple);background:white;color:var(--purple);font-weight:700;border-radius:32px;padding:0 18px;min-height:42px;justify-content:center;transition:background .18s,border-color .18s,color .18s}
+button:hover:enabled{background:var(--tint)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #bb79ab;outline-offset:3px}
 button:disabled{background:#e8e8ec;border-color:#e8e8ec;color:#73747d;cursor:default}
 .primary{color:white;background:var(--purple)}
 .primary:hover:enabled{background:var(--active)}
-button svg,.glyph{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#stage{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,#46083e,#660650 62%,#8c1266);color:white;border-radius:20px;padding:30px 36px;min-height:244px;display:flex;flex-direction:column;justify-content:space-between;gap:26px}
+.linkbtn{border-color:transparent;background:transparent;padding:0 10px;min-height:36px;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+button svg,.glyph{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#stage{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,#46083e,#660650 62%,#8c1266);color:white;border-radius:20px;padding:26px 32px;min-height:216px;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
 #landscape{position:absolute;width:58%;right:0;bottom:0;z-index:-1;pointer-events:none}
 #stage.filled #landscape{opacity:.16}
-.route{font-size:19px;font-weight:500;flex-wrap:wrap}
-.route svg:first-child{width:59px;height:27px}
-.route .number{font-size:15px;opacity:.85;border-right:1px solid #ffffff66;padding-right:16px;margin-right:3px}
-#message{font-size:clamp(30px,3.3vw,46px);letter-spacing:-.7px;font-weight:700;line-height:1.16;overflow-wrap:anywhere;max-width:96%}
-#state{display:flex;align-items:center;gap:10px;font-size:16px}
+.route{font-size:18px;font-weight:500;flex-wrap:wrap}
+.route svg:first-child{width:56px;height:25px}
+.route .number{font-size:15px;opacity:.85;border-right:1px solid #ffffff66;padding-right:14px;margin-right:2px}
+#message{font-size:clamp(26px,3vw,42px);letter-spacing:-.7px;font-weight:700;line-height:1.16;overflow-wrap:anywhere;max-width:96%}
+#state{display:flex;align-items:center;gap:10px;font-size:15px}
 #state:before{content:"";width:9px;height:9px;background:#a5ead3;border-radius:50%;box-shadow:0 0 0 5px #ffffff18;margin-left:4px}
 #stage.recording #state:before{background:#ff917e;animation:pulse 1.1s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 9px #ffffff30}}
-#hint{display:none}
-#stage:fullscreen{border-radius:0;padding:6vw;overflow:auto}
-#stage:fullscreen #message{font-size:clamp(32px,5vw,84px)}
-#stage:fullscreen #hint{display:block;color:white}
-#stage:fullscreen .route{font-size:clamp(20px,2.4vw,36px)}
-article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:22px 0 40px;align-items:start}
-article section{border:1px solid #e4e3e8;border-radius:18px;padding:24px 26px;background:white;box-shadow:0 3px 12px #370c3006}
-article .row{min-height:40px}
-h2{display:flex;align-items:center;gap:11px}
-.glyph{color:var(--active);width:25px;height:25px}
-textarea{display:block;width:100%;margin:16px 0;padding:15px;border:1px solid #b9bbc4;border-radius:12px;resize:vertical;min-height:108px;line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0 36px;align-items:start}
+.card{border:1px solid #e4e3e8;border-radius:18px;padding:20px 22px;background:white;box-shadow:0 3px 12px #370c3006}
+.card.full{margin:18px 0}
+.card .row{min-height:34px;flex-wrap:wrap}
+.glyph{color:var(--active);width:23px;height:23px}
+textarea{display:block;width:100%;margin:12px 0;padding:13px;border:1px solid #b9bbc4;border-radius:12px;resize:vertical;min-height:100px;line-height:1.45}
 textarea::placeholder{color:#696c74}
-select{max-width:100%;border-radius:10px;background:white;color:var(--purple);font-weight:500;padding:8px 9px;border:1px solid var(--edge)}
+select{width:100%;border-radius:12px;background:white;color:#161519;font-weight:500;padding:9px 11px;border:1.2px solid var(--edge)}
+select.accent{color:var(--purple);border-color:var(--purple);margin-top:10px}
 nav{flex-wrap:wrap}
-#record:before{content:"";background:white;width:12px;height:12px;border-radius:50%}
-#record.stop{background:#aa213c;border-color:#aa213c}
+.chips{flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{border:1px solid var(--edge);background:white;color:#2b2a30;border-radius:10px;padding:6px 12px;min-height:34px;font-size:13px;font-weight:500}
+.chip:hover:enabled{background:var(--tint);border-color:#c6a4c0;color:var(--purple)}
+.chip.active{background:var(--purple);border-color:var(--purple);color:white;font-weight:700}
+.chip.warn{border-color:var(--crimson);color:var(--crimson)}
+.chip.active.warn{background:var(--crimson);border-color:var(--crimson);color:white}
+.selects-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.field-label{display:block;font-size:12px;font-weight:600;color:var(--gray);margin-bottom:4px}
+.sliders-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.slider-box{display:flex;align-items:center;gap:10px}
+.slider-box input[type=range]{flex:1;accent-color:var(--purple)}
+.sublabel{font-size:13px;font-weight:600;color:var(--gray);min-width:138px}
+.badge{font-size:13px;font-weight:700;color:var(--purple);background:var(--tint);padding:4px 10px;border-radius:14px}
+#record:before{content:"";background:white;width:11px;height:11px;border-radius:50%}
+#record.stop{background:var(--crimson);border-color:var(--crimson)}
 #record.stop:before{border-radius:2px}
-#clear{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
-details,label{margin-top:20px;border-top:1px solid #e8e7eb;padding-top:17px}
-summary{font-weight:500;color:var(--purple)}
-small{font-size:14px;color:var(--gray)}
-#count{margin-left:auto}
+details,.toggle-row{margin-top:16px;border-top:1px solid #e8e7eb;padding-top:14px}
+summary{font-weight:600;color:var(--purple)}
+small{font-size:13px;color:var(--gray)}
+#count{margin-left:auto;font-weight:600}
+#count.over{color:var(--crimson)}
 #auto{appearance:none;flex:none;width:38px;height:22px;background:#7b7e88;border-radius:20px;margin:0;padding:3px}
 #auto:checked{background:var(--purple)}
 #auto:before{content:"";display:block;width:16px;height:16px;background:white;border-radius:50%;transition:transform .18s}
 #auto:checked:before{transform:translateX(16px)}
-#warn:not(:empty){margin-top:15px;padding:12px;background:#fff2dc;color:#81400a;border-radius:10px}
-@media(max-width:850px){article{grid-template-columns:1fr}#landscape{width:74%;opacity:.48}#stage{padding:24px}.bar{min-height:62px}}
-@media(max-width:550px){.bar small{font-size:12px}.brand{font-size:17px}.brand strong{font-size:25px;padding-right:12px}.heading{margin:18px 0}#full{padding:0 11px;font-size:13px;gap:6px;min-height:39px}#full svg{width:16px}article section{padding:16px}article{gap:14px;margin-top:14px}h2{font-size:18px}.route{font-size:16px;gap:7px}.route .number{padding-right:7px;font-size:13px}.route svg:first-child{width:42px}#stage{padding:18px;min-height:220px}#count{margin:0}button{padding:0 14px}article .row{flex-wrap:wrap}}
+#warn:not(:empty){margin-top:12px;padding:12px;background:#fff2dc;color:#81400a;border-radius:10px;font-size:14px}
+.mode-status{font-size:13px;color:var(--gray)}
+.mode-status.active{color:var(--ok);font-weight:600}
+.rules-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ts-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+/* Modals */
+.modal-backdrop{position:fixed;inset:0;background:#16151966;display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal-backdrop.open{display:flex}
+.modal{background:white;border-radius:20px;width:min(640px,100%);max-height:84vh;display:flex;flex-direction:column;box-shadow:0 20px 50px #16151938;overflow:hidden}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--edge)}
+.modal-body{padding:18px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.hist-item,.model-item{background:#f6f6f8;border:1px solid var(--edge);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
+.hist-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hist-time{font-size:12px;font-weight:700;color:var(--purple)}
+.hist-es{font-weight:600;color:#161519}
+.hist-sub{font-size:13px;color:var(--gray)}
+.model-item{flex-direction:row;align-items:center;justify-content:space-between}
+.model-item.active{border-color:var(--purple);background:var(--tint)}
+@media(max-width:900px){.grid,.selects-row,.sliders-row{grid-template-columns:1fr}#landscape{width:74%;opacity:.48}#stage{padding:22px}}
+@media(max-width:550px){.brand{font-size:17px}.brand strong{font-size:25px;padding-right:12px}.heading{margin:16px 0}.card{padding:16px}.grid{gap:14px}h2{font-size:18px}.route{font-size:16px;gap:7px}.route .number{padding-right:7px;font-size:13px}.route svg:first-child{width:42px}#stage{padding:18px;min-height:190px}#count{margin:0}button{padding:0 14px}}
 </style>
-<header><div class="bar"><div class="brand"><strong>MZA</strong>TrenLink</div><small>Interventor · Demo</small></div></header>
+<header>
+  <div class="bar">
+    <div class="brand"><strong>MZA</strong>TrenLink</div>
+    <div class="pills">
+      <button type="button" class="pill lilac" id="pill-mode" title="Pulsa para alternar entre Bluetooth directo y Pico 2 W USB"><span class="dot"></span><span id="pill-mode-text">BLE…</span></button>
+      <button type="button" class="pill" id="pill-pico" title="Pulsa para verificar la sonda Pico 2 W (TL2)"><span class="dot"></span><span id="pill-pico-text">Pico 2 W…</span></button>
+      <button type="button" class="pill lilac" id="pill-llm" title="Seleccionar modelo LLM local"><span class="dot"></span><span id="pill-llm-text">LLM…</span></button>
+    </div>
+  </div>
+</header>
 <main>
-<div class="row heading"><h1>Megafonía</h1><button id="full"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>Pantalla completa</button></div>
-<section id="stage">
-<svg id="landscape" viewBox="0 0 680 240" fill="none" aria-hidden="true">
-<path fill="#ffffff0b" d="M0 226L125 156L163 168L289 83L319 90L403 35L454 63L510 28L598 83L680 11V240H0Z"/>
-<path stroke="#ffffff42" d="M0 226L125 156L163 168L289 83L319 90L403 35L454 63L510 28L598 83L680 11M360 64L390 53L404 57L415 51L437 54M470 53L503 44L513 48L525 38"/>
-<g stroke="#ffffff80" stroke-linejoin="round">
-<path d="M680 56L380 137Q349 145 315 171L247 211Q226 225 263 224L680 148Z" fill="#720c58" stroke-width="2"/>
-<path d="M380 137L435 139L680 75M315 171L365 170L418 142L357 146Z" fill="#ffffff33"/>
-<path d="M680 88L435 150L399 170L680 104Z" fill="#ffffff2b"/>
-<path d="M246 212Q257 218 293 210L680 128M267 200L295 192L283 201L259 207M363 179L334 191L373 182L382 174Z"/>
-<path d="M475 114V185M481 111V184M606 76V161M612 74V160M451 148V165M508 132V149M536 125V143M565 118V136M643 98V118"/>
-<path d="M680 155L160 240M680 174L228 240M680 197L351 240M680 222L517 240" stroke-opacity=".5"/>
-</g></svg>
-<div class="route"><svg viewBox="0 0 58 26" fill="white" role="img" aria-label="AVE"><path d="M43.07,20.123V5.869H56.982V8.376H46.097V11.632H54.913V14.12H46.097V17.615H57.154V20.122H43.07V20.123Z"/><path d="M11.398,5.869H8.955L0,20.123H3.443L5.39,17.023H14.962L16.909,20.123H20.353L11.398,5.869ZM7.197,14.147L10.175,9.407L13.153,14.147H7.196H7.197Z"/><path d="M22.469,6.797C22.898,6.377 23.355,6.003 23.843,5.694V19.251C23.355,18.941 22.898,18.57 22.469,18.15C19.267,15.015 19.263,9.931 22.469,6.797Z"/><path d="M25.73,20.206C26.504,20.356 31.589,20.906 36.188,16.306C40.822,11.671 40.258,6.601 40.108,5.827L25.729,20.206H25.73Z"/></svg><span class="number">02076</span>Madrid <span aria-hidden="true">→</span> Granada</div>
-<div id="message" aria-live="polite">Próximo aviso de megafonía</div>
-<div id="state" role="status">Preparado para grabar</div>
-<small id="hint">Espacio para grabar o parar · Esc para volver</small>
-</section>
-<article>
-<section><div class="row"><h2><svg class="glyph" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>Interventor</h2></div>
-<textarea id="original" rows="4" placeholder="Graba una locución o escribe el aviso aquí." aria-label="Transcripción"></textarea>
-<nav><button class="primary" id="record">Grabar</button><button id="process">Aplicar reglas</button></nav>
-<details><summary>Reglas de redacción</summary><textarea id="rules" rows="14" aria-label="Reglas"></textarea><small id="budget"></small></details></section>
-<section><div class="row"><h2><svg class="glyph" viewBox="0 0 24 24"><path d="M3 6h18v13H3zM6 11h4m4 0h4M6 15h12"/></svg>Aviso al viajero</h2>
-<select id="language" aria-label="Idioma del aviso" style="margin-left:10px;font:inherit;padding:5px;border-radius:8px"><option value="es">Español</option><option value="gl">Galego</option><option value="ja">日本語</option></select></div>
-<textarea id="result" rows="4" aria-label="Texto para publicar" placeholder="El aviso aparecerá aquí para revisarlo"></textarea>
-<nav><button class="primary" id="send" disabled>Enviar al móvil</button><button id="clear">Retirar</button><small id="count"></small></nav>
-<p id="warn"></p>
-<label><input type="checkbox" id="auto"> Enviar automáticamente tras procesar</label></section>
-</article></main>
+  <div class="row heading">
+    <h1>Megafonía</h1>
+    <button type="button" id="btn-history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg><span id="history-label">Historial</span></button>
+  </div>
+
+  <section id="stage">
+    <svg id="landscape" viewBox="0 0 680 240" fill="none" aria-hidden="true">
+      <path fill="#ffffff0b" d="M0 226L125 156L163 168L289 83L319 90L403 35L454 63L510 28L598 83L680 11V240H0Z"/>
+      <path stroke="#ffffff42" d="M0 226L125 156L163 168L289 83L319 90L403 35L454 63L510 28L598 83L680 11M360 64L390 53L404 57L415 51L437 54M470 53L503 44L513 48L525 38"/>
+      <g stroke="#ffffff80" stroke-linejoin="round">
+        <path d="M680 56L380 137Q349 145 315 171L247 211Q226 225 263 224L680 148Z" fill="#720c58" stroke-width="2"/>
+        <path d="M380 137L435 139L680 75M315 171L365 170L418 142L357 146Z" fill="#ffffff33"/>
+        <path d="M680 88L435 150L399 170L680 104Z" fill="#ffffff2b"/>
+        <path d="M246 212Q257 218 293 210L680 128M267 200L295 192L283 201L259 207M363 179L334 191L373 182L382 174Z"/>
+        <path d="M475 114V185M481 111V184M606 76V161M612 74V160M451 148V165M508 132V149M536 125V143M565 118V136M643 98V118"/>
+        <path d="M680 155L160 240M680 174L228 240M680 197L351 240M680 222L517 240" stroke-opacity=".5"/>
+      </g>
+    </svg>
+    <div class="route">
+      <svg viewBox="0 0 58 26" fill="white" role="img" aria-label="AVE">
+        <path d="M43.07,20.123V5.869H56.982V8.376H46.097V11.632H54.913V14.12H46.097V17.615H57.154V20.122H43.07V20.123Z"/>
+        <path d="M11.398,5.869H8.955L0,20.123H3.443L5.39,17.023H14.962L16.909,20.123H20.353L11.398,5.869ZM7.197,14.147L10.175,9.407L13.153,14.147H7.196H7.197Z"/>
+        <path d="M22.469,6.797C22.898,6.377 23.355,6.003 23.843,5.694V19.251C23.355,18.941 22.898,18.57 22.469,18.15C19.267,15.015 19.263,9.931 22.469,6.797Z"/>
+        <path d="M25.73,20.206C26.504,20.356 31.589,20.906 36.188,16.306C40.822,11.671 40.258,6.601 40.108,5.827L25.729,20.206H25.73Z"/>
+      </svg>
+      <span class="number">02076</span>Madrid <span aria-hidden="true">→</span> Granada
+    </div>
+    <div id="message" aria-live="polite">Próximo aviso de megafonía</div>
+    <div id="state" role="status">Preparado para emitir</div>
+  </section>
+
+  <!-- Compact Estado del tren (BLE TL0205) -->
+  <section class="card full">
+    <div class="row">
+      <h2><svg class="glyph" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>Estado del tren (BLE)</h2>
+      <span class="badge" id="ts-summary">En marcha · 250 km/h</span>
+    </div>
+
+    <div class="selects-row">
+      <div>
+        <span class="field-label">Estado</span>
+        <select id="ts-state-select" aria-label="Estado del tren"></select>
+      </div>
+      <div>
+        <span class="field-label">Estación</span>
+        <select id="ts-station-select" aria-label="Estación actual o próxima"></select>
+      </div>
+    </div>
+
+    <div class="sliders-row">
+      <div class="slider-box">
+        <span class="sublabel" id="ts-speed-label">Velocidad: 250 km/h</span>
+        <input type="range" id="ts-speed" min="0" max="310" step="5" value="250" aria-label="Velocidad del tren">
+      </div>
+      <div class="slider-box">
+        <span class="sublabel" id="ts-delay-label">Retraso: En hora</span>
+        <input type="range" id="ts-delay" min="0" max="60" step="1" value="0" aria-label="Retraso en minutos">
+      </div>
+    </div>
+
+    <div class="ts-actions">
+      <div class="chips" style="margin:0">
+        <button type="button" class="chip" id="ts-flag-tsr">Limitación de velocidad</button>
+        <span class="mode-status" id="mode-status">Comprobando emisor…</span>
+      </div>
+      <nav>
+        <button type="button" class="primary" id="ts-send">Emitir estado</button>
+        <button type="button" id="ts-stop">Detener</button>
+      </nav>
+    </div>
+  </section>
+
+  <article class="grid">
+    <section class="card">
+      <div class="row">
+        <h2><svg class="glyph" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>Interventor</h2>
+      </div>
+      <select id="examples" class="accent" aria-label="Ejemplos predefinidos de megafonía">
+        <option value="">Seleccionar ejemplo de megafonía ▾</option>
+      </select>
+      <textarea id="original" rows="4" placeholder="Graba una locución o escribe el aviso aquí." aria-label="Transcripción"></textarea>
+      <nav>
+        <button type="button" class="primary" id="record">Grabar</button>
+        <button type="button" id="process">Aplicar reglas</button>
+      </nav>
+      <details>
+        <summary>Reglas de redacción</summary>
+        <textarea id="rules" rows="12" aria-label="Reglas"></textarea>
+        <div class="rules-bar">
+          <small id="budget"></small>
+          <button type="button" class="linkbtn" id="restore-rules">Restaurar</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2><svg class="glyph" viewBox="0 0 24 24"><path d="M3 6h18v13H3zM6 11h4m4 0h4M6 15h12"/></svg>Aviso al viajero</h2>
+        <small id="count">0 / 180 · 0/3 idiomas</small>
+      </div>
+      <div class="chips" id="lang-chips"></div>
+      <textarea id="result" rows="4" aria-label="Texto para publicar" placeholder="El aviso aparecerá aquí para revisarlo"></textarea>
+      <nav>
+        <button type="button" class="primary" id="send" disabled>Enviar por Bluetooth</button>
+        <button type="button" class="linkbtn" id="clear">Retirar</button>
+      </nav>
+      <p id="warn"></p>
+      <label class="toggle-row"><input type="checkbox" id="auto"> Enviar automáticamente tras procesar</label>
+    </section>
+  </article>
+</main>
+
+<!-- Modal: Historial de avisos enviados -->
+<div class="modal-backdrop" id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="history-title">Historial de avisos enviados</h2>
+      <nav>
+        <button type="button" class="linkbtn" id="history-clear">Limpiar</button>
+        <button type="button" class="linkbtn" id="history-close">Cerrar</button>
+      </nav>
+    </div>
+    <div class="modal-body" id="history-list"></div>
+  </div>
+</div>
+
+<!-- Modal: Selector de modelo LLM local -->
+<div class="modal-backdrop" id="llm-modal" role="dialog" aria-modal="true" aria-labelledby="llm-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="llm-title">Modelo LLM local (GGUF)</h2>
+      <button type="button" class="linkbtn" id="llm-close">Cerrar</button>
+    </div>
+    <div class="modal-body" id="llm-list"></div>
+  </div>
+</div>
+
 <script>
-const el=id=>document.getElementById(id)
-const statusText=text=>el('state').textContent=text
-let recorder,timer,busy=false, texts={}
-const language=()=>el('language').value
-function resetTexts(){
- texts={}
- el('language').value='es'
- el('result').value=''
+const el = id => document.getElementById(id)
+const statusText = text => { el('state').textContent = text }
+const REQUIRED_LANGS = ['es', 'gl', 'ja']
+
+let recorder, timer, busy = false, statusBusy = false
+let texts = {}, selectedLang = 'es', defaultRules = '', examples = []
+let currentMode = 'pico', localBleState = { available: false, active: false, label: '' }, probeState = { connected: false, verified: false, label: '' }
+let trainStates = [], stations = [], sentHistory = [], llmModels = [], activeModel = ''
+let tsStateCode = 0, tsSpeed = 250, tsDelay = 0, tsStopIdx = 0, tsFlagTsr = false
+
+const charLen = s => Array.from(s || '').length
+
+function resetTexts() {
+  texts = {}
+  selectedLang = 'es'
+  el('result').value = ''
+  renderLangChips()
 }
-el('language').onchange=()=>{
- el('result').value=texts[language()]||''
- refresh()
+
+function effectiveSpanish() {
+  const es = (texts.es || '').trim()
+  if (es) return es
+  return el('original').value.trim()
 }
-function refresh(){
- const text=el('result').value.trim(), size=Array.from(text).length
- el('count').textContent=size+' / 180 · '+Object.keys(texts).length+' idiomas'
- el('stage').classList.toggle('filled',Boolean(text))
- el('message').textContent=text||'Próximo aviso de megafonía'
- el('send').disabled=busy||!size||Object.keys(texts).length!==6||Object.values(texts).some(t=>!t.trim()||Array.from(t).length>180)
+
+function renderLangChips() {
+  const container = el('lang-chips')
+  const labels = { es: 'Español', gl: 'Galego', ja: '日本語' }
+  container.innerHTML = ''
+  for (const code of REQUIRED_LANGS) {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    const over = charLen(texts[code] || '') > 180
+    btn.className = 'chip' + (selectedLang === code ? ' active' : '') + (over ? ' warn' : '')
+    btn.textContent = over ? `${labels[code]} (!)` : labels[code]
+    btn.disabled = busy
+    btn.onclick = () => {
+      selectedLang = code
+      el('result').value = texts[code] || ''
+      renderLangChips()
+      refresh()
+    }
+    container.appendChild(btn)
+  }
 }
-function lock(flag){
- busy=flag
- for(const name of ['process','record','clear','original','result','auto','language'])el(name).disabled=flag
- refresh()
+
+function updateTransportUi() {
+  const pillMode = el('pill-mode')
+  const modeStatus = el('mode-status')
+  if (currentMode === 'ble') {
+    pillMode.className = 'pill ' + (localBleState.active ? 'ok' : 'lilac')
+    el('pill-mode-text').textContent = localBleState.active ? 'BT directo · Emitiendo' : 'BT directo · Toca para Pico USB'
+    modeStatus.textContent = localBleState.label || 'Bluetooth del portátil'
+    modeStatus.classList.toggle('active', Boolean(localBleState.active))
+    el('send').textContent = 'Enviar por Bluetooth'
+  } else {
+    pillMode.className = 'pill ' + (probeState.connected ? 'ok' : '')
+    el('pill-mode-text').textContent = localBleState.available ? 'Pico USB · Toca para BT' : 'Pico 2 W (USB)'
+    modeStatus.textContent = probeState.label || 'Conecta la Pico 2 W por USB'
+    modeStatus.classList.toggle('active', Boolean(probeState.verified || probeState.connected))
+    el('send').textContent = 'Enviar a la Pico 2 W'
+  }
+
+  const pillPico = el('pill-pico')
+  pillPico.classList.toggle('ok', Boolean(probeState.connected))
+  el('pill-pico-text').textContent = probeState.verified
+    ? 'Pico 2 W · TL2'
+    : (probeState.connected ? 'Pico 2 W USB' : 'Sin Pico 2 W')
+
+  el('pill-llm-text').textContent = `LLM: ${activeModel || 'Gemma'}`
+  el('pill-llm').classList.toggle('ok', Boolean(activeModel))
 }
-async function request(path,data){
- const response=await fetch('/'+path,{method:'POST',headers:{'X-TrenLink':'1'},body:data})
- if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'Error de procesamiento. Revisa la grabación.')
- return response.json()
+
+function updateHistoryBadge() {
+  el('history-label').textContent = sentHistory.length ? `Historial (${sentHistory.length})` : 'Historial'
 }
-async function send(){
- const form=new FormData()
- form.set('text',texts.es)
- form.set('texts',JSON.stringify(texts))
- lock(true)
- try{
- const reply=await request('publish',form)
- statusText(reply.probe?'Enviado a la sonda TrenLink':'Envío sin confirmar · Revisa la Pico por USB')
- }catch(e){statusText(e.message)}finally{lock(false)}
+
+function renderHistoryModal() {
+  const box = el('history-list')
+  box.innerHTML = ''
+  if (!sentHistory.length) {
+    const p = document.createElement('p')
+    p.className = 'hist-sub'
+    p.textContent = 'Todavía no se ha enviado ningún aviso en esta sesión.'
+    box.appendChild(p)
+    return
+  }
+  for (const item of sentHistory) {
+    const card = document.createElement('div')
+    card.className = 'hist-item'
+
+    const meta = document.createElement('div')
+    meta.className = 'hist-meta'
+    const timeEl = document.createElement('span')
+    timeEl.className = 'hist-time'
+    timeEl.textContent = `${item.timestamp} · ${item.transport}`
+    const resend = document.createElement('button')
+    resend.type = 'button'
+    resend.className = 'linkbtn'
+    resend.textContent = 'Reenviar'
+    resend.onclick = async () => {
+      el('history-modal').classList.remove('open')
+      el('original').value = (item.texts && item.texts.es) || ''
+      texts = { ...(item.texts || {}) }
+      selectedLang = 'es'
+      el('result').value = texts.es || ''
+      el('warn').textContent = ''
+      renderLangChips()
+      refresh()
+      await send()
+    }
+    meta.append(timeEl, resend)
+    card.appendChild(meta)
+
+    const esEl = document.createElement('div')
+    esEl.className = 'hist-es'
+    esEl.textContent = (item.texts && item.texts.es) || ''
+    card.appendChild(esEl)
+
+    if (item.texts && item.texts.gl && item.texts.gl !== item.texts.es) {
+      const glEl = document.createElement('div')
+      glEl.className = 'hist-sub'
+      glEl.textContent = `GL: ${item.texts.gl}`
+      card.appendChild(glEl)
+    }
+    if (item.texts && item.texts.ja && item.texts.ja !== item.texts.es) {
+      const jaEl = document.createElement('div')
+      jaEl.className = 'hist-sub'
+      jaEl.textContent = `JA: ${item.texts.ja}`
+      card.appendChild(jaEl)
+    }
+    box.appendChild(card)
+  }
 }
-async function processAudio(blob){
- const form=new FormData()
- form.set('rules',el('rules').value)
- if(blob)form.set('audio',blob,'voz.webm')
- else form.set('text',el('original').value)
- resetTexts()
- el('warn').textContent=''
- lock(true)
- statusText(blob?'Transcribiendo y redactando en el portátil…':'Aplicando reglas…')
- try{
- const reply=await request('process',form)
- el('original').value=reply.original
- texts=reply.texts
- el('result').value=reply.result
- el('budget').textContent=reply.tokens+' tokens de entrada · '+reply.reserved+' de reserva · '+reply.context+' de contexto'
- el('warn').textContent=reply.warnings.join(' ')
- statusText('Vista previa · Pendiente de envío')
- lock(false)
- if(el('auto').checked&&!reply.changed&&!el('send').disabled)await send()
- }catch(e){statusText(e.message)}finally{lock(false)}
+
+function renderLlmModal() {
+  const box = el('llm-list')
+  box.innerHTML = ''
+  if (!llmModels.length) {
+    const p = document.createElement('p')
+    p.className = 'hist-sub'
+    p.textContent = 'No se encontraron archivos .gguf en megafonia/models/.'
+    box.appendChild(p)
+    return
+  }
+  for (const m of llmModels) {
+    const row = document.createElement('div')
+    row.className = 'model-item' + (m.active ? ' active' : '')
+    const info = document.createElement('div')
+    const title = document.createElement('div')
+    title.className = 'hist-es'
+    title.textContent = m.name
+    const sub = document.createElement('div')
+    sub.className = 'hist-sub'
+    sub.textContent = `${m.size_mb} MB` + (m.active ? ' · Activo' : '')
+    info.append(title, sub)
+
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = m.active ? '' : 'primary'
+    btn.textContent = m.active ? 'Activo' : 'Cargar'
+    btn.disabled = m.active || busy
+    btn.onclick = async () => {
+      el('llm-modal').classList.remove('open')
+      lock(true)
+      statusText(`Cargando modelo ${m.name}…`)
+      try {
+        const form = new FormData()
+        form.set('name', m.name)
+        const reply = await api('models/select', form)
+        activeModel = reply.active_model
+        llmModels = reply.models || []
+        el('budget').textContent = `${activeModel} · ${reply.context} tokens de contexto · ${reply.reserved} reservados para responder`
+        statusText(`Modelo activo: ${activeModel}`)
+      } catch (e) {
+        statusText(e.message)
+      } finally {
+        lock(false)
+      }
+    }
+    row.append(info, btn)
+    box.appendChild(row)
+  }
 }
-el('record').onclick=async()=>{
- if(recorder?.state==='recording'){clearTimeout(timer);recorder.stop();return}
- try{
- const stream=await navigator.mediaDevices.getUserMedia({audio:true})
- recorder=new MediaRecorder(stream)
- const audio=[]
- recorder.ondataavailable=e=>audio.push(e.data)
- recorder.onstop=()=>{
- stream.getTracks().forEach(t=>t.stop())
- el('record').textContent='Grabar'
- el('record').classList.remove('stop')
- el('stage').classList.remove('recording')
- processAudio(new Blob(audio,{type:recorder.mimeType}))
- }
- recorder.start()
- el('original').value=''
- resetTexts()
- lock(true)
- el('record').disabled=false
- el('record').textContent='Terminar'
- el('record').classList.add('stop')
- el('stage').classList.add('recording')
- statusText('Grabando · Hasta 30 segundos')
- timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},30000)
- }catch(e){statusText('Revisa el permiso del micrófono en localhost')}
+
+function refresh() {
+  const preview = (texts[selectedLang] || '').trim() || el('original').value.trim()
+  const size = charLen(preview)
+  const filledCount = REQUIRED_LANGS.filter(k => (texts[k] || '').trim().length > 0).length
+  const countEl = el('count')
+  countEl.textContent = `${size} / 180 · ${filledCount}/3 idiomas`
+  countEl.classList.toggle('over', size > 180)
+  el('stage').classList.toggle('filled', Boolean(preview))
+  el('message').textContent = preview || 'Próximo aviso de megafonía'
+
+  const esReady = effectiveSpanish()
+  const anyOver = Object.values(texts).some(t => charLen(t) > 180)
+  el('send').disabled = busy || !esReady || charLen(esReady) > 180 || anyOver
+  el('process').disabled = busy || !el('original').value.trim()
+  updateTransportUi()
+  updateHistoryBadge()
 }
-document.addEventListener('keydown',event=>{
- if(event.code==='Space' && !event.repeat && document.fullscreenElement){
-  event.preventDefault()
-  el('record').click()
- }
+
+function lock(flag) {
+  busy = flag
+  for (const name of ['process', 'record', 'clear', 'original', 'result', 'auto', 'examples', 'rules', 'restore-rules']) {
+    el(name).disabled = flag
+  }
+  renderLangChips()
+  refresh()
+}
+
+async function api(path, data) {
+  const response = await fetch('/' + path, {
+    method: 'POST',
+    headers: { 'X-TrenLink': '1' },
+    body: data,
+  })
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) throw Error(payload.error || 'Error de procesamiento. Revisa la grabación.')
+  return payload
+}
+
+async function send() {
+  const fallbackEs = effectiveSpanish()
+  if (!fallbackEs) {
+    statusText('Escribe, dicta o elige un ejemplo antes de enviar.')
+    return
+  }
+  const snapshot = {}
+  for (const code of REQUIRED_LANGS) {
+    const val = (texts[code] || '').trim()
+    snapshot[code] = val || fallbackEs
+  }
+  const form = new FormData()
+  form.set('mode', currentMode)
+  form.set('text', snapshot.es)
+  form.set('texts', JSON.stringify(snapshot))
+  lock(true)
+  statusText(currentMode === 'ble' ? 'Emitiendo desde el Bluetooth del portátil…' : 'Enviando aviso a la Pico 2 W…')
+  try {
+    const reply = await api('publish', form)
+    if (reply.local_ble) localBleState = reply.local_ble
+    if (reply.history) sentHistory = reply.history
+    statusText(reply.detail || (reply.ok ? 'Aviso emitido' : 'Envío sin confirmar'))
+  } catch (e) {
+    statusText(e.message)
+  } finally {
+    lock(false)
+  }
+}
+
+async function processAudio(blob) {
+  const form = new FormData()
+  form.set('rules', el('rules').value)
+  if (blob) form.set('audio', blob, 'voz.webm')
+  else form.set('text', el('original').value)
+  resetTexts()
+  el('warn').textContent = ''
+  lock(true)
+  statusText(blob ? 'Transcribiendo y redactando en el portátil…' : 'Aplicando reglas y traduciendo…')
+  try {
+    const reply = await api('process', form)
+    el('original').value = reply.original
+    texts = reply.texts
+    selectedLang = 'es'
+    el('result').value = texts.es || reply.result
+    el('budget').textContent = `${reply.tokens} tokens de entrada · ${reply.reserved} de reserva · ${reply.context} de contexto`
+    el('warn').textContent = (reply.warnings || []).join(' ')
+    if (reply.used_template) statusText('Vista previa lista (plantilla verificada) · Pendiente de envío')
+    else if (reply.used_llm) statusText('Vista previa lista (LLM local) · Pendiente de envío')
+    else statusText('Vista previa en español lista · Puedes enviar directamente')
+    lock(false)
+    if (el('auto').checked && !reply.changed && !el('send').disabled) await send()
+  } catch (e) {
+    statusText(e.message)
+  } finally {
+    lock(false)
+  }
+}
+
+function updateTrainSummary() {
+  const st = trainStates.find(s => s.code === tsStateCode) || { label: 'En marcha' }
+  el('ts-summary').textContent = `${st.label} · ${tsSpeed} km/h` + (tsDelay > 0 ? ` · +${tsDelay}m` : '')
+  el('ts-speed-label').textContent = `Velocidad: ${tsSpeed} km/h`
+  el('ts-speed').value = String(tsSpeed)
+  el('ts-delay-label').textContent = tsDelay === 0 ? 'Retraso: En hora' : `Retraso: +${tsDelay} min`
+  el('ts-delay').value = String(tsDelay)
+  el('ts-state-select').value = String(tsStateCode)
+  el('ts-station-select').value = String(tsStopIdx)
+  el('ts-flag-tsr').classList.toggle('active', tsFlagTsr)
+}
+
+function renderTrainControls() {
+  const stSel = el('ts-state-select')
+  stSel.innerHTML = ''
+  for (const st of trainStates) {
+    const opt = document.createElement('option')
+    opt.value = String(st.code)
+    opt.textContent = st.label
+    stSel.appendChild(opt)
+  }
+
+  const stationSel = el('ts-station-select')
+  stationSel.innerHTML = ''
+  for (const s of stations) {
+    const opt = document.createElement('option')
+    opt.value = String(s.index)
+    opt.textContent = s.label
+    stationSel.appendChild(opt)
+  }
+  updateTrainSummary()
+}
+
+el('ts-state-select').onchange = e => {
+  tsStateCode = Number(e.target.value)
+  const st = trainStates.find(s => s.code === tsStateCode)
+  if (st) tsSpeed = st.default_speed_kmh
+  updateTrainSummary()
+}
+el('ts-station-select').onchange = e => {
+  tsStopIdx = Number(e.target.value)
+  updateTrainSummary()
+}
+el('ts-speed').oninput = e => {
+  tsSpeed = Number(e.target.value)
+  updateTrainSummary()
+}
+el('ts-delay').oninput = e => {
+  tsDelay = Number(e.target.value)
+  updateTrainSummary()
+}
+el('ts-flag-tsr').onclick = () => {
+  tsFlagTsr = !tsFlagTsr
+  updateTrainSummary()
+}
+el('ts-send').onclick = async () => {
+  if (statusBusy) return
+  statusBusy = true
+  el('ts-send').disabled = el('ts-stop').disabled = true
+  const form = new FormData()
+  form.set('mode', currentMode)
+  form.set('state', String(tsStateCode))
+  form.set('speed_kmh', String(tsSpeed))
+  form.set('delay_minutes', String(tsDelay))
+  form.set('next_stop_index', String(tsStopIdx))
+  form.set('flag_tsr', tsFlagTsr ? '1' : '0')
+  try {
+    const reply = await api('status', form)
+    if (reply.local_ble) localBleState = reply.local_ble
+    statusText(reply.detail || 'Estado del tren emitido')
+    updateTransportUi()
+  } catch (e) {
+    statusText(e.message)
+  } finally {
+    statusBusy = false
+    el('ts-send').disabled = el('ts-stop').disabled = false
+  }
+}
+el('ts-stop').onclick = async () => {
+  if (statusBusy) return
+  statusBusy = true
+  el('ts-send').disabled = el('ts-stop').disabled = true
+  const form = new FormData()
+  form.set('mode', currentMode)
+  try {
+    const reply = await api('status/clear', form)
+    if (reply.local_ble) localBleState = reply.local_ble
+    statusText(reply.detail || 'Emisión de estado detenida')
+    updateTransportUi()
+  } catch (e) {
+    statusText(e.message)
+  } finally {
+    statusBusy = false
+    el('ts-send').disabled = el('ts-stop').disabled = false
+  }
+}
+
+el('pill-mode').onclick = async () => {
+  if (busy) return
+  const target = currentMode === 'ble' ? 'pico' : 'ble'
+  if (target === 'ble' && !localBleState.available) {
+    statusText(localBleState.label || 'Bluetooth local no disponible')
+    return
+  }
+  const form = new FormData()
+  form.set('mode', target)
+  try {
+    const reply = await api('mode', form)
+    currentMode = reply.mode
+    if (reply.local_ble) localBleState = reply.local_ble
+    if (reply.probe) probeState = reply.probe
+    updateTransportUi()
+    statusText(currentMode === 'ble' ? 'Modo activo: Bluetooth directo (sin Pico)' : 'Modo activo: Sonda Pico 2 W (USB)')
+  } catch (e) {
+    statusText(e.message)
+  }
+}
+
+el('pill-pico').onclick = async () => {
+  statusText('Verificando sonda Pico 2 W por USB (TL2)…')
+  try {
+    const reply = await api('probe/check', new FormData())
+    if (reply.probe) probeState = reply.probe
+    if (reply.local_ble) localBleState = reply.local_ble
+    updateTransportUi()
+    statusText(probeState.label)
+  } catch (e) {
+    statusText(e.message)
+  }
+}
+
+el('pill-llm').onclick = async () => {
+  const res = await fetch('/models').then(r => r.json()).catch(() => null)
+  if (res) {
+    llmModels = res.models || []
+    activeModel = res.active_model || activeModel
+  }
+  renderLlmModal()
+  el('llm-modal').classList.add('open')
+}
+el('llm-close').onclick = () => el('llm-modal').classList.remove('open')
+el('llm-modal').onclick = e => { if (e.target === el('llm-modal')) el('llm-modal').classList.remove('open') }
+
+el('btn-history').onclick = () => {
+  renderHistoryModal()
+  el('history-modal').classList.add('open')
+}
+el('history-close').onclick = () => el('history-modal').classList.remove('open')
+el('history-modal').onclick = e => { if (e.target === el('history-modal')) el('history-modal').classList.remove('open') }
+el('history-clear').onclick = async () => {
+  const reply = await api('history/clear', new FormData()).catch(() => null)
+  if (reply) {
+    sentHistory = reply.history || []
+    updateHistoryBadge()
+    renderHistoryModal()
+  }
+}
+
+el('examples').onchange = async () => {
+  const idx = el('examples').value
+  if (idx === '') return
+  const sample = examples[Number(idx)]
+  el('examples').value = ''
+  if (!sample || busy) return
+  el('original').value = sample.es
+  texts = { es: sample.es, gl: sample.gl, ja: sample.ja }
+  selectedLang = 'es'
+  el('result').value = sample.es
+  el('warn').textContent = ''
+  renderLangChips()
+  refresh()
+  statusText('Aviso predefinido listo (3 idiomas) · Pendiente de envío')
+  if (el('auto').checked && !el('send').disabled) await send()
+}
+
+el('record').onclick = async () => {
+  if (recorder?.state === 'recording') { clearTimeout(timer); recorder.stop(); return }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    recorder = new MediaRecorder(stream)
+    const audio = []
+    recorder.ondataavailable = e => audio.push(e.data)
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop())
+      el('record').textContent = 'Grabar'
+      el('record').classList.remove('stop')
+      el('stage').classList.remove('recording')
+      processAudio(new Blob(audio, { type: recorder.mimeType }))
+    }
+    recorder.start()
+    el('original').value = ''
+    resetTexts()
+    lock(true)
+    el('record').disabled = false
+    el('record').textContent = 'Terminar'
+    el('record').classList.add('stop')
+    el('stage').classList.add('recording')
+    statusText('Grabando · Hasta 30 segundos')
+    timer = setTimeout(() => { if (recorder.state === 'recording') recorder.stop() }, 30000)
+  } catch (e) {
+    statusText('Revisa el permiso del micrófono en localhost')
+  }
+}
+
+el('send').onclick = send
+el('process').onclick = () => processAudio()
+el('original').oninput = () => refresh()
+el('result').oninput = () => {
+  texts[selectedLang] = el('result').value.trim()
+  const over = REQUIRED_LANGS.filter(k => charLen(texts[k] || '') > 180)
+  el('warn').textContent = 'Edición individual. Comprueba los demás idiomas antes de enviar.' + (over.length ? ' Superan 180 caracteres: ' + over.join(', ') + '.' : '')
+  renderLangChips()
+  refresh()
+  statusText('Vista previa · Pendiente de envío')
+}
+el('restore-rules').onclick = () => {
+  el('rules').value = defaultRules
+  statusText('Reglas de redacción restauradas')
+}
+el('clear').onclick = async () => {
+  const form = new FormData()
+  form.set('mode', currentMode)
+  lock(true)
+  try {
+    const reply = await api('clear', form)
+    if (reply.local_ble) localBleState = reply.local_ble
+    resetTexts()
+    el('original').value = el('warn').textContent = ''
+    statusText(reply.detail || (reply.ok ? 'Aviso retirado' : 'Retirada sin confirmar'))
+  } catch (e) {
+    statusText(e.message)
+  } finally {
+    lock(false)
+  }
+}
+
+fetch('/config').then(r => r.json()).then(data => {
+  defaultRules = data.default_rules || data.rules || ''
+  el('rules').value = data.rules || ''
+  activeModel = data.active_model || (data.acceleration && data.acceleration.llm && data.acceleration.llm.model) || 'Gemma 3'
+  llmModels = data.models || []
+  sentHistory = data.history || []
+  el('budget').textContent = `${activeModel} · ${data.context} tokens de contexto · ${data.reserved} reservados para responder`
+
+  examples = data.examples || []
+  const sel = el('examples')
+  examples.forEach((sample, idx) => {
+    const opt = document.createElement('option')
+    opt.value = String(idx)
+    opt.textContent = sample.es
+    sel.appendChild(opt)
+  })
+
+  trainStates = data.train_states || []
+  stations = data.stations || []
+  renderTrainControls()
+
+  currentMode = data.mode || 'pico'
+  if (data.local_ble) localBleState = data.local_ble
+  if (data.probe) probeState = data.probe
+  renderLangChips()
+  refresh()
 })
-el('send').onclick=send
-el('process').onclick=()=>processAudio()
-el('result').oninput=()=>{texts[language()]=el('result').value.trim();el('warn').textContent='Edición individual. Comprueba los demás idiomas antes de enviar. '+Object.keys(texts).filter(k=>Array.from(texts[k]).length>180).join(', ');refresh();statusText('Vista previa · Pendiente de envío')}
-el('full').onclick=()=>el('stage').requestFullscreen()
-el('clear').onclick=async()=>{
- const reply=await request('clear',new FormData())
- resetTexts()
- el('original').value=el('warn').textContent=''
- refresh();statusText(reply.probe?'Aviso retirado':'Retirada sin confirmar · Revisa la Pico')
-}
-fetch('/config').then(r=>r.json()).then(data=>{
- el('rules').value=data.rules
- const modelLabel=(data.acceleration&&data.acceleration.llm&&data.acceleration.llm.model)||'Gemma 3'
- el('budget').textContent=modelLabel+' · '+data.context+' tokens de contexto · '+data.reserved+' reservados para responder'
-})
-</script></html>
+</script>
+</html>

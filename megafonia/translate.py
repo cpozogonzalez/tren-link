@@ -12,26 +12,35 @@ languages = {
     "ja": "jpn_Jpan",
 }
 
-def translate(text):
-    stop = re.fullmatch(r"(?:atención[,:.]?\s*)?próxima parada[,:.]?\s+(Córdoba|Puente Genil-Herrera|Antequera-Santa Ana|Antequera AV|Granada)\.?", text, re.I)
+def translate_template(text):
+    stop = re.fullmatch(
+        r"(?:atenci[oó]n[,:.]?\s*)?pr[oó]xima parada[,:.]?\s+"
+        r"(C[oó]rdoba|Puente Genil-Herrera|Antequera-Santa Ana|Antequera AV|Granada|Madrid Atocha|Madrid Chamart[ií]n)\.?",
+        text.strip(),
+        re.I,
+    )
     if stop:
-        labels = {
-            "es": "Próxima parada",
-            "gl": "Próxima parada",
-            "ja": "次の停車駅",
+        station = stop.group(1)
+        return {
+            "es": f"Próxima parada, {station}.",
+            "gl": f"Próxima parada, {station}.",
+            "ja": f"次の停車駅、{station}。",
         }
-        return {code: f"{label}, {stop.group(1)}." for code,label in labels.items()}
-    transfer = re.fullmatch(r"Transbordo en ([\w -]+)[.,] (?:en el )?coche (\d+),? a las (\d{1,2}:\d{2})\.?", text, re.I)
+    transfer = re.fullmatch(r"Transbordo en ([\w -]+)[.,] (?:en el )?coche (\d+),? a las (\d{1,2}:\d{2})\.?", text.strip(), re.I)
     if transfer:
         station, coach, hour = transfer.groups()
         return {
-            "es": text,
+            "es": text.strip(),
             "gl": f"Transbordo en {station}, coche {coach}, ás {hour}.",
             "ja": f"{station} で乗り換え、{coach}号車、{hour}発。",
         }
-    standard = departure(text)
-    if standard:
-        return standard
+    return departure(text.strip())
+
+
+def translate(text):
+    template = translate_template(text)
+    if template:
+        return template
     source = ["spa_Latn", *tokenizer.encode(text, add_special_tokens=False).tokens, "</s>"]
     outputs = translator.translate_batch([source]*len(languages),
         target_prefix=[[tag] for tag in languages.values()], beam_size=2, max_decoding_length=220)
