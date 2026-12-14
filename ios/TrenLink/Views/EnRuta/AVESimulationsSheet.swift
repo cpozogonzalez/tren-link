@@ -403,6 +403,16 @@ private struct SimulationQuickControlsPanel: View {
                 .font(EnRutaStyle.font(15, bold: true))
                 .foregroundStyle(EnRutaStyle.ink)
 
+            SmallActionPill(
+                title: store.enRuta.accelerated
+                    ? s.pauseSimulation
+                    : (canModify ? s.startSimulation : s.repeatSimulation),
+                filled: store.enRuta.accelerated,
+                fullWidth: true
+            ) {
+                store.enRuta.toggleAcceleratedSimulation()
+            }
+
             HStack(spacing: 8) {
                 SmallActionPill(title: s.quickNextStop, filled: false, disabled: !canModify || store.enRuta.accelerated) {
                     store.enRuta.advanceToNextStop()
@@ -428,6 +438,7 @@ private struct SmallActionPill: View {
     let title: String
     let filled: Bool
     var disabled: Bool = false
+    var fullWidth: Bool = false
     let action: () -> Void
 
     var body: some View {
@@ -437,7 +448,7 @@ private struct SmallActionPill: View {
                 .foregroundStyle(filled ? .white : (disabled ? EnRutaStyle.muted : EnRutaStyle.purple))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .frame(maxWidth: filled ? nil : .infinity)
+                .frame(maxWidth: (fullWidth || !filled) ? .infinity : nil)
                 .background(
                     filled ? EnRutaStyle.purple : Color.clear,
                     in: Capsule()

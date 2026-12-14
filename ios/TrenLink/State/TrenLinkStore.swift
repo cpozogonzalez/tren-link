@@ -148,6 +148,12 @@ public final class TrenLinkStore {
         enRuta.liveSpeedOverrideKmh = next.speedKmh
         enRuta.liveStatusBanner = .trainState(next.state)
         enRuta.delay = next.delayMinutes
+        if let syncedMinute = AVEEnRutaData.minuteForNextStopIndex(
+            Int(next.nextStopIndex),
+            delay: next.delayMinutes
+        ) {
+            enRuta.minute = syncedMinute
+        }
 
         let stopped = next.state == .parado
             || next.state == .detenidoIncidencia

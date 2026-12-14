@@ -24,6 +24,9 @@ public struct AppStrings: Sendable {
     public let hideHistory: String
     public let noAnnouncementsYet: String
     public let liveAlertsAccessibility: String
+    public let bleSignalDetectedAccessibility: String
+    public let bleNoSignalAccessibility: String
+    public let enableNotifHintIOS: String
     public let bleAuthorizeNearby: String
     public let bleEnableNearby: String
     public let liveStatusPrefix: String
@@ -174,6 +177,20 @@ public struct AppStrings: Sendable {
             tags.append(flagDoorsOpen)
         }
         return tags.joined(separator: " · ")
+    }
+
+    public func trainStatusFlags(_ status: TrainStatus) -> String? {
+        var flags: [String] = []
+        if status.inTunnel {
+            flags.append(flagTunnel)
+        }
+        if status.hasSpeedRestriction {
+            flags.append(flagTsrShort)
+        }
+        if status.doorsOpen {
+            flags.append(flagDoorsOpen)
+        }
+        return flags.isEmpty ? nil : flags.joined(separator: " · ")
     }
 
     public func trainStatusNotificationDetail(_ status: TrainStatus) -> String {
@@ -334,6 +351,9 @@ public struct AppStrings: Sendable {
         hideHistory: "Ocultar historial",
         noAnnouncementsYet: "Todavía no hay avisos.",
         liveAlertsAccessibility: "Avisos en directo",
+        bleSignalDetectedAccessibility: "Señal BLE detectada",
+        bleNoSignalAccessibility: "Sin señal BLE",
+        enableNotifHintIOS: "Activa las notificaciones de TrenLink en Ajustes de iOS.",
         bleAuthorizeNearby: "Autoriza los dispositivos cercanos",
         bleEnableNearby: "Activa los dispositivos cercanos",
         liveStatusPrefix: "Estado en directo",
@@ -398,7 +418,7 @@ public struct AppStrings: Sendable {
         startGuidedStory: "Iniciar secuencia automática",
         stopGuidedStory: "Detener secuencia automática",
         liveTelemetrySectionTitle: "Estado del tren en directo (BLE TL0205)",
-        liveTelemetrySectionHelp: "Emite una trama binaria TL0205 (CRC16-CCITT) para actualizar velocidad, túnel, limitación y alertas de parada en vivo.",
+        liveTelemetrySectionHelp: "Emite una trama binaria TL0205 (CRC16-CCITT) para actualizar estación, velocidad, limitación y alertas de parada en vivo.",
         scenariosSectionTitle: "Escenarios de Live Update y megafonía",
         simulateButton: "Simular",
         simulateIn5sButton: "En 5 s",
@@ -430,6 +450,9 @@ public struct AppStrings: Sendable {
         hideHistory: "Ocultar historial",
         noAnnouncementsYet: "Aínda non hai avisos.",
         liveAlertsAccessibility: "Avisos en directo",
+        bleSignalDetectedAccessibility: "Sinal BLE detectada",
+        bleNoSignalAccessibility: "Sen sinal BLE",
+        enableNotifHintIOS: "Activa as notificacións de TrenLink nos Axustes de iOS.",
         bleAuthorizeNearby: "Autoriza os dispositivos próximos",
         bleEnableNearby: "Activa os dispositivos próximos",
         liveStatusPrefix: "Estado en directo",
@@ -494,7 +517,7 @@ public struct AppStrings: Sendable {
         startGuidedStory: "Iniciar secuencia automática",
         stopGuidedStory: "Deter secuencia automática",
         liveTelemetrySectionTitle: "Estado do tren en directo (BLE TL0205)",
-        liveTelemetrySectionHelp: "Emite unha trama binaria TL0205 (CRC16-CCITT) para actualizar velocidade, túnel, limitación e alertas de parada en vivo.",
+        liveTelemetrySectionHelp: "Emite unha trama binaria TL0205 (CRC16-CCITT) para actualizar estación, velocidade, limitación e alertas de parada en vivo.",
         scenariosSectionTitle: "Escenarios de Live Update e megafonía",
         simulateButton: "Simular",
         simulateIn5sButton: "En 5 s",
@@ -526,6 +549,9 @@ public struct AppStrings: Sendable {
         hideHistory: "履歴を隠す",
         noAnnouncementsYet: "お知らせはまだありません。",
         liveAlertsAccessibility: "ライブお知らせ",
+        bleSignalDetectedAccessibility: "BLE信号を検出中",
+        bleNoSignalAccessibility: "BLE信号なし",
+        enableNotifHintIOS: "iOSの設定でTrenLinkの通知を有効にしてください。",
         bleAuthorizeNearby: "Bluetoothアクセスを許可してください",
         bleEnableNearby: "Bluetoothをオンにしてください",
         liveStatusPrefix: "リアルタイム状況",
@@ -590,7 +616,7 @@ public struct AppStrings: Sendable {
         startGuidedStory: "自動シーケンスを開始",
         stopGuidedStory: "自動シーケンスを停止",
         liveTelemetrySectionTitle: "リアルタイム列車テレメトリ (BLE TL0205)",
-        liveTelemetrySectionHelp: "TL0205バイナリフレーム（CRC16-CCITT検証）を送信し、速度・トンネル・速度制限・停車通知を即時反映します。",
+        liveTelemetrySectionHelp: "TL0205バイナリフレーム（CRC16-CCITT検証）を送信し、次駅・速度・速度制限・停車通知を即時反映します。",
         scenariosSectionTitle: "ライブ通知・車内放送シナリオ",
         simulateButton: "実行",
         simulateIn5sButton: "5秒後",

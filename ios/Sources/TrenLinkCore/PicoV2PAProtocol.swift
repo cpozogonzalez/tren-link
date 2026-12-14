@@ -7,6 +7,8 @@ import zlib
 public enum PicoV2Constants {
     public static let companyID: UInt16 = 0xFFFF
     public static let companyIDBytes: [UInt8] = [0xFF, 0xFF]
+    /// "TL\x02" — protocol prefix common to PA fragments (`0x04`) and Train Status (`0x05`)
+    public static let v2ProtocolPrefix: [UInt8] = [0x54, 0x4C, 0x02]
     /// "TL\x02\x04" — fragmented PA notice frame
     public static let headerBytes: [UInt8] = [0x54, 0x4C, 0x02, 0x04]
     /// "TL\x02\x05" — 15-byte Train Status telemetry frame
@@ -196,6 +198,24 @@ public enum PicoV2TrainStatusCodec {
             flags: flags,
             nextStopIndex: nextStopIndex
         )
+    }
+}
+
+/// Detects any live TrenLink v2 BLE broadcast (`TL\x02`, PA or Train Status) from Pico 2 W
+/// or Android Interventor `LocalBleBroadcaster`.
+public enum PicoV2PacketDetector {
+    public static func isTrenLinkV2(manufacturerData: Data) -> Bool {
+        let bytes = [UInt8](manufacturerData)
+        if bytes.count >= 6,
+           bytes[0] == 0xFF, bytes[1] == 0xFF,
+           Array(bytes[2..<5]) == PicoV2Constants.v2ProtocolPrefix {
+            return true
+        }
+        if bytes.count >= 4,
+           Array(bytes[0..<3]) == PicoV2Constants.v2ProtocolPrefix {
+            return true
+        }
+        return false
     }
 }
 

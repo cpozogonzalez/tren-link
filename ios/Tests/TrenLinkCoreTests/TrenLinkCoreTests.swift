@@ -86,7 +86,14 @@ final class TrenLinkCoreTests: XCTestCase {
             var tampered = [UInt8](rawFrame)
             tampered[8] ^= 0x01
             XCTAssertNil(PicoV2TrainStatusCodec.decode(manufacturerData: Data(tampered)))
+
+            XCTAssertTrue(PicoV2PacketDetector.isTrenLinkV2(manufacturerData: mfgData))
+            XCTAssertTrue(PicoV2PacketDetector.isTrenLinkV2(manufacturerData: rawFrame))
         }
+
+        let paFrames = PicoV2PAEncoder.encode(rawText: "Hola", compress: false, includeCompanyID: true)
+        XCTAssertTrue(PicoV2PacketDetector.isTrenLinkV2(manufacturerData: paFrames[0]))
+        XCTAssertFalse(PicoV2PacketDetector.isTrenLinkV2(manufacturerData: Data([0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00])))
     }
 
     func testPAAnnouncementSyncParser() {
@@ -124,6 +131,11 @@ final class TrenLinkCoreTests: XCTestCase {
         let finished = AVEProgress(minute: 214, delay: 0)
         XCTAssertNil(finished.nextStop)
         XCTAssertEqual(finished.speedKmh, 0)
+
+        XCTAssertEqual(AVEEnRutaData.minuteForNextStopIndex(0, delay: 0), 0)
+        XCTAssertEqual(AVEEnRutaData.minuteForNextStopIndex(1, delay: 0), 52)
+        XCTAssertEqual(AVEEnRutaData.minuteForNextStopIndex(2, delay: 8), 127)
+        XCTAssertNil(AVEEnRutaData.minuteForNextStopIndex(255, delay: 0))
     }
 
     func testSimulationCatalogEncodesAndDecodesAllScenariosAndTrainStatus() {
@@ -188,6 +200,11 @@ final class TrenLinkCoreTests: XCTestCase {
                 XCTAssertFalse(s.trainStateLabel(state).isEmpty)
                 XCTAssertFalse(s.liveStatusHeader(state: state).isEmpty)
             }
+
+            let noFlags = TrainStatus(seq: 1, state: .enMarcha, speedKmh: 250, flags: 0)
+            XCTAssertNil(s.trainStatusFlags(noFlags))
+            let withTsr = TrainStatus(seq: 2, state: .retrasado, speedKmh: 160, flags: TrainStatus.flagTSR)
+            XCTAssertEqual(s.trainStatusFlags(withTsr), s.flagTsrShort)
 
             let summary = s.liveActivitySummary(
                 minutesToNext: 9,

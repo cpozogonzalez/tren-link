@@ -19,6 +19,9 @@ public final class BLECentralService {
     public var isScanning: Bool = false
     /// Mirrors `Announcements.status` in `android/enruta/` (`nil` while receiving/ready).
     public var status: BLECentralStatus? = nil
+    /// Mirrors `MainActivity.picoDetected` (`true` while `TL\x02` frames arrived in the last 10 s).
+    public private(set) var signalDetected: Bool = false
+    public private(set) var lastPacketDate: Date? = nil
 
     public var onPicoPAReceived: ((PicoDecodedNotice) -> Void)?
     public var onTrainStatusReceived: ((TrainStatus) -> Void)?
@@ -27,6 +30,7 @@ public final class BLECentralService {
     private var delegateProxy: CentralDelegateProxy!
     private var picoAssembler = PicoV2FragmentsAssembler()
     private var refreshTask: Task<Void, Never>?
+    private var signalExpiryTask: Task<Void, Never>?
 
     public init() {
         let proxy = CentralDelegateProxy()
@@ -80,7 +84,26 @@ public final class BLECentralService {
     private func stopScanAndRefresh() {
         refreshTask?.cancel()
         refreshTask = nil
+        signalExpiryTask?.cancel()
+        signalExpiryTask = nil
+        signalDetected = false
         isScanning = false
+    }
+
+    public func markPacketDetected() {
+        let now = Date()
+        lastPacketDate = now
+        signalDetected = true
+        status = nil
+
+        signalExpiryTask?.cancel()
+        signalExpiryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            guard let self, !Task.isCancelled else { return }
+            if let last = self.lastPacketDate, Date().timeIntervalSince(last) >= 10 {
+                self.signalDetected = false
+            }
+        }
     }
 
     private func schedulePeriodicRefresh() {
@@ -121,6 +144,10 @@ public final class BLECentralService {
         guard isScanning,
               let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data else {
             return
+        }
+
+        if PicoV2PacketDetector.isTrenLinkV2(manufacturerData: mfgData) {
+            markPacketDetected()
         }
 
         if let trainStatus = PicoV2TrainStatusCodec.decode(manufacturerData: mfgData) {

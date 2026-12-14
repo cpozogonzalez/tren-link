@@ -60,6 +60,18 @@ struct AVEBrandPill: View {
     }
 }
 
+private struct BLESignalIndicator: View {
+    let detected: Bool
+    let strings: AppStrings
+
+    var body: some View {
+        Image(systemName: "dot.radiowaves.left.and.right")
+            .font(.system(size: 19, weight: .semibold))
+            .foregroundStyle(detected ? EnRutaStyle.liveGreen : Color(hex: "#9AA3AE"))
+            .accessibilityLabel(detected ? strings.bleSignalDetectedAccessibility : strings.bleNoSignalAccessibility)
+    }
+}
+
 struct AVEAnnouncementPanel: View {
     @Environment(TrenLinkStore.self) private var store
     @State private var expanded: Bool = false
@@ -92,20 +104,6 @@ struct AVEAnnouncementPanel: View {
                         .font(EnRutaStyle.font(14, medium: true))
                         .foregroundStyle(EnRutaStyle.purple)
                 }
-            }
-
-            if let ts = store.trainStatus {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(s.liveStatusHeader(state: ts.state))
-                        .font(EnRutaStyle.font(14, bold: true))
-                        .foregroundStyle(EnRutaStyle.purple)
-                    Text(s.trainStatusTags(ts))
-                        .font(EnRutaStyle.font(14))
-                        .foregroundStyle(EnRutaStyle.purple)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(EnRutaStyle.lilac, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
             if let status = store.bleCentral.statusText(for: store.selectedLanguage) {
@@ -174,6 +172,8 @@ struct AVETicketView: View {
                         .foregroundStyle(EnRutaStyle.ink)
 
                     Spacer()
+
+                    BLESignalIndicator(detected: store.bleCentral.signalDetected, strings: s)
 
                     Button {
                         store.showSimulationsSheet = true
@@ -355,11 +355,6 @@ struct AVERouteView: View {
     var body: some View {
         let s = store.strings
         let reading = enRuta.progress
-        let buttonTitle: String = {
-            if enRuta.accelerated { return s.pauseSimulation }
-            if reading.nextStop == nil { return s.repeatSimulation }
-            return s.startSimulation
-        }()
 
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -387,32 +382,14 @@ struct AVERouteView: View {
 
                     Spacer()
 
-                    if store.bleCentral.isScanning && store.bleCentral.status == nil {
-                        Image(systemName: "dot.radiowaves.left.and.right")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(EnRutaStyle.liveGreen)
-                            .accessibilityLabel(s.liveAlertsAccessibility)
-                    }
+                    BLESignalIndicator(detected: store.bleCentral.signalDetected, strings: s)
                 }
 
                 AVEAnnouncementPanel()
 
-                if enRuta.accelerated || reading.minute == 0 || reading.nextStop == nil {
-                    Button {
-                        enRuta.toggleAcceleratedSimulation()
-                    } label: {
-                        Text(buttonTitle)
-                            .font(EnRutaStyle.font(15, bold: true))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(EnRutaStyle.purple, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-
                 AVETrackingMapCard(
                     progress: reading,
+                    liveStatus: store.trainStatus,
                     strings: s,
                     liveStatusText: store.liveStatusBannerText,
                     showStops: enRuta.showStops,
@@ -423,51 +400,12 @@ struct AVERouteView: View {
                     AVERouteStopsCard(progress: reading, strings: s)
                 }
 
-                Button {
-                    enRuta.advanceToNextStop()
-                } label: {
-                    Text(s.advanceNextStop)
-                        .font(EnRutaStyle.font(14, medium: true))
-                        .foregroundStyle(reading.nextStop != nil && !enRuta.accelerated ? EnRutaStyle.purple : EnRutaStyle.muted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
+                if store.notifications.authorizationStatus == .denied {
+                    Text(s.enableNotifHintIOS)
+                        .font(EnRutaStyle.font(13))
+                        .foregroundStyle(EnRutaStyle.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.plain)
-                .disabled(reading.nextStop == nil || enRuta.accelerated)
-
-                HStack {
-                    Button(reading.delay == 0 ? s.simulateDelay : s.clearDelay) {
-                        enRuta.toggleDelay()
-                    }
-                    .font(EnRutaStyle.font(14, medium: true))
-                    .foregroundStyle(reading.nextStop != nil ? EnRutaStyle.purple : EnRutaStyle.muted)
-                    .disabled(reading.nextStop == nil)
-
-                    Spacer()
-
-                    Button(s.reset) {
-                        store.clearLiveTelemetryAndResetJourney()
-                    }
-                    .font(EnRutaStyle.font(14, medium: true))
-                    .foregroundStyle(EnRutaStyle.purple)
-                }
-
-                Button {
-                    enRuta.toggleLiveActivity()
-                    Task {
-                        _ = await store.notifications.requestPermission()
-                    }
-                } label: {
-                    Text(enRuta.liveEnabled ? s.stopLiveUpdate : s.startLiveUpdate)
-                        .font(EnRutaStyle.font(14, medium: true))
-                        .foregroundStyle(reading.nextStop != nil ? EnRutaStyle.purple : EnRutaStyle.muted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .disabled(reading.nextStop == nil)
 
                 Button {
                     store.showSimulationsSheet = true
@@ -497,6 +435,7 @@ struct AVERouteView: View {
 
 private struct AVETrackingMapCard: View {
     let progress: AVEProgress
+    let liveStatus: TrainStatus?
     let strings: AppStrings
     let liveStatusText: String?
     let showStops: Bool
@@ -522,6 +461,27 @@ private struct AVETrackingMapCard: View {
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .background(late ? EnRutaStyle.delayBg : EnRutaStyle.onTimeBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+
+                if let ts = liveStatus {
+                    let isAlert = ts.state == .parado || ts.state == .detenidoIncidencia
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(strings.liveStatusHeader(state: ts.state))
+                            .font(EnRutaStyle.font(14, bold: true))
+                            .foregroundStyle(isAlert ? EnRutaStyle.delayText : EnRutaStyle.purple)
+                        if let flags = strings.trainStatusFlags(ts) {
+                            Text(flags)
+                                .font(EnRutaStyle.font(12, medium: true))
+                                .foregroundStyle(isAlert ? EnRutaStyle.delayText : EnRutaStyle.purple)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        isAlert ? EnRutaStyle.delayBg : EnRutaStyle.lilac,
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
                 }
 
                 Text(nextStop == nil ? strings.arrivedAtDestination : strings.nextStopLabel)

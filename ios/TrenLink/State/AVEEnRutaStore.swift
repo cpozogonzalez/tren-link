@@ -15,7 +15,7 @@ public final class AVEEnRutaStore {
     public var liveSpeedOverrideKmh: Int? = nil
     public var liveStatusBanner: AVELiveStatusBanner? = nil
     public var accelerated: Bool = false
-    public var showStops: Bool = false
+    public var showStops: Bool = true
     public var page: AVEPage = .ticket
     public var liveEnabled: Bool = true
 

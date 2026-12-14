@@ -306,33 +306,33 @@ public enum AVESimulationCatalog {
             nextStopIndex: 1,
             symbolName: "gauge.with.dots.needle.67percent",
             titles: [
-                "es": "En marcha · 250 km/h",
-                "gl": "En marcha · 250 km/h",
-                "ja": "走行中 · 250 km/h"
+                "es": "En marcha · Córdoba",
+                "gl": "En marcha · Córdoba",
+                "ja": "走行中 · コルドバ方面"
             ],
             subtitles: [
-                "es": "En hora · Vía libre",
-                "gl": "En hora · Vía libre",
-                "ja": "定刻運転 · 通常走行"
+                "es": "250 km/h · En hora",
+                "gl": "250 km/h · En hora",
+                "ja": "250 km/h · 定刻運転"
             ]
         ),
         AVESimulatedTrainStatusPreset(
-            id: "tunnelSpeedLimit",
+            id: "speedLimitDelay",
             state: .retrasado,
             speedKmh: 160,
             delayMinutes: 8,
-            flags: TrainStatus.flagTunnel | TrainStatus.flagTSR,
+            flags: TrainStatus.flagTSR,
             nextStopIndex: 2,
             symbolName: "exclamationmark.triangle",
             titles: [
-                "es": "Túnel + Limitación · +8 min",
-                "gl": "Túnel + Limitación · +8 min",
-                "ja": "トンネル・速度制限 · +8分"
+                "es": "Limitación +8 min · Puente Genil",
+                "gl": "Limitación +8 min · Puente Genil",
+                "ja": "速度制限 +8分 · プエンテ・ヘニル"
             ],
             subtitles: [
-                "es": "160 km/h · Retraso +8 min",
-                "gl": "160 km/h · Atraso +8 min",
-                "ja": "160 km/h · +8分遅延"
+                "es": "160 km/h · Limitación de velocidad",
+                "gl": "160 km/h · Limitación de velocidade",
+                "ja": "160 km/h · 速度制限区間"
             ]
         ),
         AVESimulatedTrainStatusPreset(
@@ -340,37 +340,37 @@ public enum AVESimulationCatalog {
             state: .detenidoIncidencia,
             speedKmh: 0,
             delayMinutes: 12,
-            flags: TrainStatus.flagTunnel | TrainStatus.flagTSR,
-            nextStopIndex: 2,
+            flags: TrainStatus.flagTSR,
+            nextStopIndex: 3,
             symbolName: "octagon.fill",
             titles: [
-                "es": "Detenido por incidencia",
-                "gl": "Detido por incidencia",
-                "ja": "トラブルにより停車中"
+                "es": "Incidencia · Antequera-Santa Ana",
+                "gl": "Incidencia · Antequera-Santa Ana",
+                "ja": "異常停車 · アンテケーラ＝サンタ・アナ"
             ],
             subtitles: [
-                "es": "0 km/h · Lanza alerta automática",
-                "gl": "0 km/h · Lanza alerta automática",
-                "ja": "0 km/h · 自動通知を発信"
+                "es": "0 km/h · +12 min · Alerta automática",
+                "gl": "0 km/h · +12 min · Alerta automática",
+                "ja": "0 km/h · +12分 · 自動通知発信"
             ]
         ),
         AVESimulatedTrainStatusPreset(
-            id: "atStationDoorsOpen",
-            state: .enEstacion,
-            speedKmh: 0,
+            id: "approachingGranada",
+            state: .llegando,
+            speedKmh: 60,
             delayMinutes: 0,
-            flags: TrainStatus.flagDoorsOpen,
-            nextStopIndex: 1,
-            symbolName: "door.left.hand.open",
+            flags: 0,
+            nextStopIndex: 5,
+            symbolName: "flag.checkered",
             titles: [
-                "es": "En estación · Puertas abiertas",
-                "gl": "Na estación · Portas abertas",
-                "ja": "駅停車中 · ドア開放中"
+                "es": "Llegando · Granada",
+                "gl": "Chegando · Granada",
+                "ja": "まもなく停車 · グラナダ"
             ],
             subtitles: [
-                "es": "0 km/h · Pausa marcha",
-                "gl": "0 km/h · Pausa marcha",
-                "ja": "0 km/h · 停車"
+                "es": "60 km/h · Última estación",
+                "gl": "60 km/h · Última estación",
+                "ja": "60 km/h · 終点到着前"
             ]
         )
     ]

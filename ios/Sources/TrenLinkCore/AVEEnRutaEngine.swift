@@ -188,4 +188,15 @@ public enum AVEEnRutaData {
         let total = 7 * 60 + 20 + minute
         return String(format: "%02d:%02d", total / 60, total % 60)
     }
+
+    /// Computes journey minute positioned at the midpoint of the leg leading into `stops[index]`
+    /// for real-time station sync (`TrainStatus.nextStopIndex`), matching `MainActivity.kt`.
+    public static func minuteForNextStopIndex(_ index: Int, delay: Int) -> Int? {
+        guard index >= 0, index < stops.count else { return nil }
+        if index == 0 { return 0 }
+        let prevMin = stops[index - 1].minute + (index - 1 == 0 ? 0 : delay)
+        let targetMin = stops[index].minute + delay
+        let mid = (prevMin + targetMin) / 2
+        return min(max(mid, prevMin), targetMin - 1)
+    }
 }
