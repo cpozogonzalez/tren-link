@@ -13,8 +13,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -86,8 +84,6 @@ private fun RouteDemo() {
     var accelerated by rememberSaveable { mutableStateOf(false) }
     var showStops by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf("ticket") }
-    var showTrainSection by rememberSaveable { mutableStateOf(false) }
-    val trainSection = remember { BringIntoViewRequester() }
     var liveEnabled by rememberSaveable { mutableStateOf(true) }
     var notificationDenied by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
@@ -124,18 +120,8 @@ private fun RouteDemo() {
             liveEnabled = JourneyLiveUpdate.allowed(context)
             notificationDenied = !liveEnabled
             accelerated = progress.nextStop != null
-        }, onTrain = {
-            page = "route"
-            showTrainSection = true
         })
         return
-    }
-    LaunchedEffect(showTrainSection) {
-        if (showTrainSection) {
-            withFrameNanos { }
-            trainSection.bringIntoView()
-            showTrainSection = false
-        }
     }
 
     Scaffold(containerColor = Paper) { insets ->
@@ -154,14 +140,13 @@ private fun RouteDemo() {
                     Spacer(Modifier.weight(1f))
                     if (pa.listening && pa.status == null) {
                         Icon(painterResource(R.drawable.ic_live_broadcast),
-                            contentDescription = "Megafonía en directo",
+                            contentDescription = "Avisos en directo",
                             modifier = Modifier.size(24.dp), tint = Color(0xff08783f))
                     }
                 }
                 AnnouncementPanel(pa)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ page = "ticket" }, Modifier.weight(1f)) { Text("Ver billete") }
-                    OutlinedButton({ showTrainSection = true }, Modifier.weight(1f)) { Text("Tu tren") }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
@@ -218,9 +203,6 @@ private fun RouteDemo() {
                         ) { Text(if (liveEnabled) "Detener Live Update" else "Activar Live Update") }
                         if (notificationDenied) Text("Activa las notificaciones de En ruta en los ajustes de Android.", color = Muted)
                     }
-                Column(Modifier.bringIntoViewRequester(trainSection), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TrainSection(progress, accelerated) { accelerated = false }
-                }
             }
         }
     }
@@ -269,6 +251,7 @@ private fun TrackingMap(progress: JourneyReading.Progress, showStops: Boolean, o
                         ?: "Viaje simulado finalizado",
                     style = MaterialTheme.typography.bodyMedium, color = Muted,
                 )
+                Text("Velocidad · ${progress.speedKmh} km/h", color = Muted)
                 TextButton(onClick = onRoute) { Text(if (showStops) "Ocultar ruta" else "Ver ruta") }
             }
         }

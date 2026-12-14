@@ -37,10 +37,10 @@ El aviso compacto muestra la línea, la vía o la cuenta atrás y el mensaje pri
 
 ## AVE Madrid–Granada
 
-El módulo `enruta` abre el billete de demostración del AVE 02076, coche 5, plaza 12A. El horario de referencia se tomó del viaje `0207612026-10-25` de los datos abiertos de Renfe de larga distancia. Sale de Madrid a las 07:20 y llega a Granada a las 10:54. El mapa usa un trazado aproximado desde Córdoba. Los planos y los servicios son ilustrativos.
+El módulo `enruta` abre el billete de demostración del AVE 02076, coche 5, plaza 12A. El horario de referencia se tomó del viaje `0207612026-10-25` de los datos abiertos de Renfe de larga distancia. Sale de Madrid a las 07:20 y llega a Granada a las 10:54. El mapa usa un trazado aproximado desde Córdoba.
 
 1. Abre **MZA · En ruta** y permite los dispositivos cercanos y las notificaciones. El billete inicia la escucha de TrenLink.
-2. Elige el idioma junto a Megafonía. Desde la [consola](../megafonia/README.md) envía «Próxima parada, Córdoba». El aviso aparece en el billete y como notificación ampliable.
+2. Elige el idioma junto a **Avisos**. Desde la [consola](../megafonia/README.md) envía «Próxima parada, Córdoba». El aviso aparece en el billete y como notificación ampliable. Pulsa **Ver historial de avisos** para consultar los recibidos durante la sesión. Abre **En ruta** para consultar el progreso del viaje.
 3. La Live Update se activa al abrir el billete con permisos. Cada aviso de TrenLink actualiza el seguimiento y genera una notificación independiente. El servicio de escucha continúa en segundo plano hasta que fuerces el cierre. La promoción depende de Android.
 
 Desde `android/` ejecuta `./gradlew :enruta:assembleDebug` e instala `enruta/build/outputs/apk/debug/enruta-debug.apk`.

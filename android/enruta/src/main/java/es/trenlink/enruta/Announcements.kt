@@ -11,12 +11,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.trenlink.pa.*
+
+private val alertTitles = listOf("Avisos", "Alerts", "Avis", "Avisos", "Abisuak", "Avisos")
 
 internal class Announcements(
     private val context: Context,
@@ -63,12 +66,12 @@ internal class Announcements(
         val manager = context.getSystemService(NotificationManager::class.java)
         val text = latest ?: return manager.cancel(603)
         if (!JourneyLiveUpdate.allowed(context)) return
-        manager.createNotificationChannel(NotificationChannel("ave_pa_alerts","Megafonía del AVE",NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
+        manager.createNotificationChannel(NotificationChannel("ave_pa_alerts","Avisos del AVE",NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
         val open = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         manager.notify(id.toString(),603,Notification.Builder(context,"ave_pa_alerts")
             .setSmallIcon(R.drawable.ic_train_front).setColor(0xff5b064b.toInt())
-            .setContentTitle("AVE 02076 · ${titles[language]}")
+            .setContentTitle("AVE 02076 · ${alertTitles[language]}")
             .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)
                 .setSummaryText("Madrid → Granada · Demo"))
             .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(open)
@@ -102,10 +105,10 @@ internal class Announcements(
 
 @Composable internal fun AnnouncementPanel(pa:Announcements) {
     var menu by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Panel {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text(titles[pa.language],Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+            Text(alertTitles[pa.language],Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
             Box {
                 TextButton(onClick={menu=true}) { Text(languageNames[pa.language]+" ▾") }
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}) {
@@ -118,10 +121,16 @@ internal class Announcements(
         pa.status?.let {
             Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
         }
-        pa.latest?.let { Text(it,style=MaterialTheme.typography.bodyLarge) }
-        if (pa.captions.size>1) {
-            TextButton(onClick={expanded=!expanded}) { Text(if(expanded)"Ocultar anteriores" else "Avisos anteriores") }
-            if (expanded) pa.captions.drop(1).forEach { HorizontalDivider(); Text(it) }
+        if (!expanded) pa.latest?.let { Text(it,style=MaterialTheme.typography.bodyLarge) }
+        TextButton(onClick = { expanded = !expanded }) {
+            Text(if (expanded) "Ocultar historial" else "Ver historial de avisos")
+        }
+        if (expanded) {
+            if (pa.captions.isEmpty()) Text("Todavía no hay avisos.")
+            pa.captions.forEach {
+                HorizontalDivider()
+                Text(it)
+            }
         }
     }
 }

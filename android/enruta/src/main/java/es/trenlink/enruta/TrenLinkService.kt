@@ -56,7 +56,7 @@ class TrenLinkService : Service() {
             NotificationChannel(channel, "Recepción TrenLink", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         startForeground(604, Notification.Builder(this, channel).setSmallIcon(R.drawable.ic_live_broadcast).setColor(0xff08783f.toInt())
-            .setContentTitle("Madrid → Granada").setContentText("Escucha de megafonía activa")
+            .setContentTitle("Madrid → Granada").setContentText("Recepción de avisos activa")
             .setOngoing(true).setContentIntent(open).build())
         if (!pa.listening) {
             pa.listening = true
