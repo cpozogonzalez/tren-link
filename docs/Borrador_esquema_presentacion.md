@@ -1,15 +1,15 @@
 # Borrador de esquema de presentación — TrenLink
 
 **Equipo 1 · Hackathon Renfe**  
-**Extensión prevista:** 8 diapositivas  
-**Formato al preparar las diapositivas:** 2304 × 960 píxeles cada una  
+**Extensión prevista:** 1 portada + 8 diapositivas de contenido (9 páginas en total)  
+**Formato al preparar cada página, incluida la portada:** 2304 × 960 píxeles  
 **Estado:** índice y contenido sugerido; todavía no es la presentación final.
 
 > **Mensaje central:** TrenLink añade a la Nueva App de Renfe un canal local de avisos por Bluetooth BLE para mantener informados a los viajeros cuando falla o se satura la conexión.
 
-## Índice
+## Índice de las ocho diapositivas de contenido
 
-1. [TrenLink: confianza incluso sin cobertura](#1-trenlink-confianza-incluso-sin-cobertura)
+1. [Reto y oportunidad](#1-reto-y-oportunidad)
 2. [El problema: el aviso puede no llegar](#2-el-problema-el-aviso-puede-no-llegar)
 3. [A quién queremos ayudar](#3-a-quién-queremos-ayudar)
 4. [La propuesta: avisos locales por BLE](#4-la-propuesta-avisos-locales-por-ble)
@@ -20,15 +20,25 @@
 
 ---
 
-## 1. TrenLink: confianza incluso sin cobertura
+## Portada (no cuenta entre las ocho diapositivas de contenido)
 
-**Objetivo:** presentar el proyecto y su promesa en una frase.
+**Objetivo:** identificar el equipo y presentar la promesa de TrenLink.
+
+- Equipo 1 · Hackathon Renfe.
+- Título sugerido: **«TrenLink: confianza en cada kilómetro, incluso sin cobertura».**
+- Subtítulo: canal local de avisos por BLE para la Nueva App de Renfe.
+
+**Visual sugerido:** un AVE S-103 y un móvil con un aviso recibido a bordo.
+
+## 1. Reto y oportunidad
+
+**Objetivo:** presentar el reto que abordamos y delimitar el foco inicial.
 
 - Equipo 1 · Reto 01: informar mejor; Reto 03: incluir a más personas.
 - Foco inicial: Alta Velocidad y Media/Larga Distancia.
-- Mensaje de portada: **«Confianza en cada kilómetro, incluso sin cobertura».**
+- Oportunidad: añadir un canal local que mantenga los avisos disponibles cuando falla la conexión.
 
-**Visual sugerido:** un tren AVE S-103, un móvil con un aviso de incidencia y una baliza a bordo.
+**Visual sugerido:** canales de información actuales y una nueva vía BLE a bordo.
 
 ## 2. El problema: el aviso puede no llegar
 
