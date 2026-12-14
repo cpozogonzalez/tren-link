@@ -16,20 +16,6 @@ public final class NotificationService: NSObject, UNUserNotificationCenterDelega
             || authorizationStatus == .ephemeral
     }
 
-    public func statusLabel(for language: PALanguage) -> String {
-        let s = language.strings
-        switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral:
-            return s.notificationsAuthorized
-        case .notDetermined:
-            return s.notificationsPending
-        case .denied:
-            return s.notificationsDisabledInSettings
-        @unknown default:
-            return s.notificationsPending
-        }
-    }
-
     public override init() {
         super.init()
         UNUserNotificationCenter.current().delegate = self
@@ -52,17 +38,11 @@ public final class NotificationService: NSObject, UNUserNotificationCenterDelega
         }
     }
 
-    public func isAllowed() async -> Bool {
-        await refreshStatus()
-        return isAuthorized
-    }
-
     public func postAVEAlert(
         id: UInt32,
         title: String,
-        subtitle: String = "AVE 02076 · Madrid → Granada",
-        text: String,
-        delaySeconds: TimeInterval = 0
+        subtitle: String = "Madrid → Granada · Demo",
+        text: String
     ) {
         let content = UNMutableNotificationContent()
         content.title = title
@@ -71,28 +51,12 @@ public final class NotificationService: NSObject, UNUserNotificationCenterDelega
         content.sound = .default
         content.interruptionLevel = .active
 
-        let trigger: UNNotificationTrigger?
-        if delaySeconds > 0 {
-            trigger = UNTimeIntervalNotificationTrigger(
-                timeInterval: max(1, delaySeconds),
-                repeats: false
-            )
-        } else {
-            trigger = nil
-        }
-
         let request = UNNotificationRequest(
             identifier: "\(aveIdentifierPrefix)\(id)",
             content: content,
-            trigger: trigger
+            trigger: nil
         )
         UNUserNotificationCenter.current().add(request)
-    }
-
-    public func cancelPendingAlert(id: UInt32) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(
-            withIdentifiers: ["\(aveIdentifierPrefix)\(id)"]
-        )
     }
 
     public func clearAVEAlerts() {
@@ -103,14 +67,6 @@ public final class NotificationService: NSObject, UNUserNotificationCenterDelega
                 .filter { $0.hasPrefix(aveIdentifierPrefix) }
             if !ids.isEmpty {
                 center.removeDeliveredNotifications(withIdentifiers: ids)
-            }
-        }
-        center.getPendingNotificationRequests { [aveIdentifierPrefix] pending in
-            let ids = pending
-                .map(\.identifier)
-                .filter { $0.hasPrefix(aveIdentifierPrefix) }
-            if !ids.isEmpty {
-                center.removePendingNotificationRequests(withIdentifiers: ids)
             }
         }
     }

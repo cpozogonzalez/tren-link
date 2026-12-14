@@ -43,7 +43,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: AccentColor
-        NSBluetoothAlwaysUsageDescription: "TrenLink utiliza Bluetooth Low Energy (BLE) para recibir avisos de megafonía y datos del tren incluso sin cobertura móvil. Incluye un centro de simulaciones integrado para pruebas sin baliza física."
+        NSBluetoothAlwaysUsageDescription: "TrenLink utiliza Bluetooth Low Energy (BLE) para recibir avisos de megafonía y estado del tren incluso sin cobertura móvil."
         UIBackgroundModes:
           - bluetooth-central
         UISupportedInterfaceOrientations:

@@ -138,47 +138,7 @@ final class TrenLinkCoreTests: XCTestCase {
         XCTAssertNil(AVEEnRutaData.minuteForNextStopIndex(255, delay: 0))
     }
 
-    func testSimulationCatalogEncodesAndDecodesAllScenariosAndTrainStatus() {
-        XCTAssertEqual(AVESimulationCatalog.scenarios.count, 6)
-        XCTAssertEqual(AVESimulationCatalog.guidedStory.count, 4)
-        XCTAssertEqual(AVESimulationCatalog.trainStatusPresets.count, 4)
-
-        for scenario in AVESimulationCatalog.scenarios {
-            let progress = AVEProgress(minute: scenario.minute, delay: scenario.delay)
-            XCTAssertNotNil(progress.nextStop, "Scenario \(scenario.id) must keep Live Activity active")
-
-            let framesA = AVESimulationCatalog.encodeSimulatedPicoFrames(for: scenario, nonce: 1001)
-            let framesB = AVESimulationCatalog.encodeSimulatedPicoFrames(for: scenario, nonce: 1002)
-            XCTAssertGreaterThan(framesA.count, 1)
-            XCTAssertGreaterThan(framesB.count, 1)
-
-            let noticeA = AVESimulationCatalog.decodeSimulatedPicoFrames(framesA)
-            let noticeB = AVESimulationCatalog.decodeSimulatedPicoFrames(framesB)
-            XCTAssertNotNil(noticeA)
-            XCTAssertNotNil(noticeB)
-            XCTAssertNotEqual(noticeA?.id, noticeB?.id, "Distinct nonces must produce distinct CRC32 IDs")
-
-            for language in PALanguage.allCases {
-                XCTAssertEqual(noticeA?.text(for: language), scenario.text(for: language))
-                XCTAssertFalse((noticeA?.text(for: language) ?? "").isEmpty)
-            }
-        }
-
-        for preset in AVESimulationCatalog.trainStatusPresets {
-            let status = TrainStatus(
-                seq: 7,
-                state: preset.state,
-                speedKmh: preset.speedKmh,
-                delayMinutes: preset.delayMinutes,
-                flags: preset.flags,
-                nextStopIndex: preset.nextStopIndex
-            )
-            let encoded = PicoV2TrainStatusCodec.encode(status, includeCompanyID: true)
-            XCTAssertEqual(PicoV2TrainStatusCodec.decode(manufacturerData: encoded), status)
-        }
-    }
-
-    func testAppStringsAndScenariosAreLocalizedAcrossAllThreeLanguages() {
+    func testAppStringsAreLocalizedAcrossAllThreeLanguages() {
         let spanishSummary = PALanguage.es.strings.liveActivitySummary(
             minutesToNext: 9,
             stopName: "Córdoba",
@@ -193,7 +153,6 @@ final class TrenLinkCoreTests: XCTestCase {
             XCTAssertFalse(s.zoomToTrain.isEmpty)
             XCTAssertFalse(s.liveActivityHeaderSubtitle.isEmpty)
             XCTAssertFalse(s.notificationTitle(language: language).isEmpty)
-            XCTAssertFalse(s.simulationsNavTitle.isEmpty)
             XCTAssertFalse(s.trainStatusAlertTitle.isEmpty)
 
             for state in TrainState.allCases {
@@ -218,21 +177,5 @@ final class TrenLinkCoreTests: XCTestCase {
             seenSummaries.insert(summary)
         }
         XCTAssertEqual(seenSummaries.count, PALanguage.allCases.count)
-
-        for scenario in AVESimulationCatalog.scenarios {
-            for language in PALanguage.allCases {
-                XCTAssertFalse(scenario.title(for: language).isEmpty)
-                XCTAssertFalse(scenario.subtitle(for: language).isEmpty)
-                XCTAssertFalse(scenario.category.title(for: language).isEmpty)
-                XCTAssertFalse(scenario.text(for: language).isEmpty)
-            }
-        }
-
-        for preset in AVESimulationCatalog.trainStatusPresets {
-            for language in PALanguage.allCases {
-                XCTAssertFalse(preset.title(for: language).isEmpty)
-                XCTAssertFalse(preset.subtitle(for: language).isEmpty)
-            }
-        }
     }
 }

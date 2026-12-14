@@ -23,7 +23,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>TrenLink utiliza Bluetooth Low Energy (BLE) para recibir avisos de megafonía y datos del tren incluso sin cobertura móvil. Incluye un centro de simulaciones integrado para pruebas sin baliza física.</string>
+	<string>TrenLink utiliza Bluetooth Low Energy (BLE) para recibir avisos de megafonía y estado del tren incluso sin cobertura móvil.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIAppFonts</key>

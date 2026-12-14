@@ -7,8 +7,6 @@ struct EnRutaRootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        @Bindable var bindableStore = store
-
         Group {
             switch store.enRuta.page {
             case .ticket:
@@ -18,9 +16,6 @@ struct EnRutaRootView: View {
             }
         }
         .background(EnRutaStyle.paper.ignoresSafeArea())
-        .sheet(isPresented: $bindableStore.showSimulationsSheet) {
-            AVESimulationsSheet()
-        }
         .onAppear {
             store.bleCentral.ensureScanning()
         }
@@ -174,26 +169,6 @@ struct AVETicketView: View {
                     Spacer()
 
                     BLESignalIndicator(detected: store.bleCentral.signalDetected, strings: s)
-
-                    Button {
-                        store.showSimulationsSheet = true
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: store.pendingCountdownSeconds > 0 ? "timer" : "sparkles")
-                                .font(.system(size: 12, weight: .bold))
-                            Text(
-                                store.pendingCountdownSeconds > 0
-                                    ? s.simulationsCountdownShort(seconds: store.pendingCountdownSeconds)
-                                    : s.simulationsButton
-                            )
-                            .font(EnRutaStyle.font(13, bold: true))
-                        }
-                        .foregroundStyle(EnRutaStyle.purple)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(EnRutaStyle.lilac, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
                 }
 
                 AVEPanel {
@@ -406,26 +381,6 @@ struct AVERouteView: View {
                         .foregroundStyle(EnRutaStyle.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-
-                Button {
-                    store.showSimulationsSheet = true
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: store.pendingCountdownSeconds > 0 ? "timer" : "bell.badge")
-                            .font(.system(size: 14, weight: .semibold))
-                        Text(
-                            store.pendingCountdownSeconds > 0
-                                ? s.openSimulationsCountdown(seconds: store.pendingCountdownSeconds)
-                                : s.openSimulationsFull
-                        )
-                        .font(EnRutaStyle.font(14, bold: true))
-                    }
-                    .foregroundStyle(EnRutaStyle.purple)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(EnRutaStyle.lilac, in: Capsule())
-                }
-                .buttonStyle(.plain)
             }
             .padding(20)
         }
