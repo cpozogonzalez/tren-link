@@ -407,41 +407,57 @@ class LocalLlmEngine(private val context: Context) {
         llm = null
     }
 
-    private fun generateDeterministic(engine: LlmInference, formattedPrompt: String): String {
+    private fun generateDeterministic(engine: LlmInference, prompt: String): String {
         val sessionAttempt = runCatching {
             val options = LlmInferenceSession.LlmInferenceSessionOptions.builder()
-                .setTemperature(0.0f)
-                .setTopK(1)
+                .setTemperature(0.2f)
+                .setTopK(20)
                 .build()
             LlmInferenceSession.createFromOptions(engine, options).use { session ->
-                session.addQueryChunk(formattedPrompt)
+                session.addQueryChunk(prompt)
                 session.generateResponse().orEmpty()
             }
         }
-        return sessionAttempt.getOrElse { err ->
+        val first = sessionAttempt.getOrElse { err ->
             Log.w(TAG, "LlmInferenceSession fallback to generateResponse: ${err.message}")
-            engine.generateResponse(formattedPrompt).orEmpty()
+            ""
         }
+        if (cleanModelText(first).isNotEmpty()) return first
+        return runCatching { engine.generateResponse(prompt).orEmpty() }.getOrDefault("")
+    }
+
+    private fun generateSmart(
+        engine: LlmInference,
+        userPrompt: String,
+        systemPrompt: String,
+    ): String {
+        // 1. Try plain prompt first: MediaPipe .task bundles (Gemma 3 / Qwen 2.5) often embed
+        //    their own chat template & stop tokens; injecting raw <end_of_turn> can trigger instant EOS.
+        val plain = "$systemPrompt\n\n$userPrompt"
+        val plainOut = generateDeterministic(engine, plain)
+        if (cleanModelText(plainOut).isNotEmpty()) return plainOut
+
+        // 2. Fallback to explicit family chat template for raw .bin/.task bundles without embedded template.
+        val formatted = formatPrompt(family = activeFamily, userPrompt = userPrompt, systemPrompt = systemPrompt)
+        return generateDeterministic(engine, formatted)
     }
 
     private fun rewriteWithLlm(engine: LlmInference, rules: String, rawText: String): String {
-        val compactRules = if (activeMaxTokens <= 1280 && rules.length > 1600) {
-            rules.take(1600).substringBeforeLast('\n').trim()
+        val compactRules = if (activeMaxTokens <= 1280 && rules.length > 1400) {
+            rules.take(1400).substringBeforeLast('\n').trim()
         } else {
             rules.trim()
         }
         val userPrompt = buildString {
             append(compactRules)
-            append("\n\nEntrada: ")
+            append("\n\nRedacta ahora este aviso en español (una sola frase clara, máximo 180 caracteres, sin comillas):\n")
             append(EditorialRules.normalize(rawText))
-            append("\nSalida:")
         }
-        val formatted = formatPrompt(
-            family = activeFamily,
+        val rawOutput = generateSmart(
+            engine = engine,
             userPrompt = userPrompt,
-            systemPrompt = "Eres un redactor de megafonía ferroviaria en España. Devuelve únicamente el aviso final en español, claro, natural y fiel a los datos.",
+            systemPrompt = "Eres un redactor de megafonía ferroviaria en España. Devuelve únicamente el aviso final en español.",
         )
-        val rawOutput = generateDeterministic(engine, formatted)
         val cleaned = cleanSingleLineOutput(rawOutput)
         require(cleaned.isNotEmpty()) { "Respuesta vacía del LLM" }
         return EditorialRules.normalize(cleaned)
@@ -465,12 +481,13 @@ class LocalLlmEngine(private val context: Context) {
 
                 Aviso: $spanishText
             """.trimIndent()
-            val formatted = formatPrompt(
-                family = activeFamily,
-                userPrompt = userPrompt,
-                systemPrompt = "Traduce con precisión al gallego y al japonés. Responde únicamente con las 2 líneas solicitadas.",
+            parseTranslations(
+                generateSmart(
+                    engine = engine,
+                    userPrompt = userPrompt,
+                    systemPrompt = "Traduce con precisión al gallego y al japonés. Responde únicamente con las 2 líneas solicitadas.",
+                ),
             )
-            parseTranslations(generateDeterministic(engine, formatted))
         }.onFailure { err ->
             Log.w(TAG, "Batch translation failed: ${err.message}")
         }.getOrDefault(emptyMap())
@@ -516,12 +533,12 @@ class LocalLlmEngine(private val context: Context) {
 
             Aviso: $spanishText
         """.trimIndent()
-        val formatted = formatPrompt(
-            family = activeFamily,
+        val raw = generateSmart(
+            engine = engine,
             userPrompt = userPrompt,
             systemPrompt = "Eres un traductor ferroviario. Devuelve únicamente la traducción solicitada.",
         )
-        val output = cleanSingleLineOutput(generateDeterministic(engine, formatted))
+        val output = cleanSingleLineOutput(raw)
         return if (isAcceptableTranslation(code, output, spanishText)) output else ""
     }
 

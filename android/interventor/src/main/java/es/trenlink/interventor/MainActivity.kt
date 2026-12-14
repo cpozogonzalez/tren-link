@@ -290,7 +290,7 @@ private fun InterventorScreen(
     val texts = remember { mutableStateMapOf<String, String>() }
     var warnings by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    var statusMessage by rememberSaveable { mutableStateOf("Preparado para grabar") }
+    var statusMessage by rememberSaveable { mutableStateOf("Preparado para emitir") }
     var isRecording by remember { mutableStateOf(false) }
     var isBusy by remember { mutableStateOf(false) }
     var autoSend by rememberSaveable { mutableStateOf(false) }
@@ -303,7 +303,7 @@ private fun InterventorScreen(
     var trainState by remember { mutableStateOf(TrainState.EN_MARCHA) }
     var trainSpeedKmh by remember { mutableIntStateOf(250) }
     var trainDelayMin by remember { mutableIntStateOf(0) }
-    var nextStopIndex by remember { mutableIntStateOf(255) }
+    var nextStopIndex by remember { mutableIntStateOf(0) }
     var flagTsr by remember { mutableStateOf(false) }
     var statusSeq by remember { mutableIntStateOf(1) }
     var statusSending by remember { mutableStateOf(false) }
@@ -596,14 +596,14 @@ private fun InterventorScreen(
                 // Card 0: Live Train Status (BLE TL\x02\x05)
                 SectionCard {
                     val stationOptions = listOf(
-                        255 to "Actual",
+                        0 to "Madrid Atocha",
                         1 to "Córdoba",
                         2 to "Puente Genil-Herrera",
                         3 to "Antequera-Santa Ana",
                         4 to "Antequera AV",
                         5 to "Granada",
                     )
-                    val selectedStationLabel = stationOptions.firstOrNull { it.first == nextStopIndex }?.second ?: "Actual"
+                    val selectedStationLabel = stationOptions.firstOrNull { it.first == nextStopIndex }?.second ?: "Madrid Atocha"
                     var stateMenuOpen by remember { mutableStateOf(false) }
                     var stationMenuOpen by remember { mutableStateOf(false) }
 
