@@ -6,7 +6,7 @@ struct TrenLinkApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainTabView()
+            EnRutaRootView()
                 .environment(store)
                 .tint(EnRutaStyle.purple)
                 .task {

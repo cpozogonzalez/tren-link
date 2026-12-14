@@ -61,40 +61,6 @@ final class TrenLinkCoreTests: XCTestCase {
         XCTAssertNil(PicoV2PADecoder.decodeNotice(payload: #"{"es":"Hola","en":"Hi"}"#))
     }
 
-    func testCercaniasRoutesLoadingOccupancyPMRAndObras() throws {
-        let packageRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let routesURL = packageRoot.appendingPathComponent("TrenLink/Resources/routes.json")
-        let routesData = try Data(contentsOf: routesURL)
-        let routes = try CercaniasRouteLoader.decode(from: routesData)
-
-        XCTAssertEqual(routes.count, 21)
-        XCTAssertEqual(routes.filter { $0.stops.first == "Chamartín" }.count, 11)
-        XCTAssertEqual(routes.filter { $0.stops.first == "Atocha" }.count, 10)
-
-        let pkt = CercaniasPacket(train: "27345", occupancy: [82, 63, 91, 48, 22, 36])
-        XCTAssertEqual(pkt.best(pmr: false), 5)
-        XCTAssertEqual(pkt.best(pmr: true), 5)
-
-        let pkt2 = CercaniasPacket(train: "27345", occupancy: [64, 27, 83, 44, 72, 41])
-        XCTAssertEqual(pkt2.best(pmr: false), 2)
-        let pkt3 = CercaniasPacket(train: "27345", occupancy: [43, 52, 80, 18, 35, 60])
-        XCTAssertEqual(pkt3.best(pmr: false), 4)
-        XCTAssertEqual(pkt3.best(pmr: true), 5)
-
-        XCTAssertEqual(CercaniasEngine.directionText(from: 3, to: 3), "Estás en el coche recomendado")
-        XCTAssertEqual(CercaniasEngine.directionText(from: 3, to: 2), "1 coche hacia la cabeza del tren")
-        XCTAssertEqual(CercaniasEngine.directionText(from: 3, to: 5), "2 coches hacia la cola del tren")
-
-        let c4 = try XCTUnwrap(routes.first { $0.line == "C-4a" })
-        XCTAssertTrue(CercaniasEngine.isLimit(tick: 25))
-        XCTAssertEqual(CercaniasEngine.speed(route: c4, tick: 25), 25)
-        XCTAssertEqual(CercaniasEngine.delayMinutes(tick: 25), 5)
-        XCTAssertEqual(CercaniasEngine.speed(route: c4, tick: c4.end), 0)
-    }
-
     func testAVEEnRutaScheduleSpeedDelayAndStops() {
         XCTAssertEqual(AVEEnRutaData.clock(minute: 0), "07:20")
         XCTAssertEqual(AVEEnRutaData.clock(minute: 214), "10:54")

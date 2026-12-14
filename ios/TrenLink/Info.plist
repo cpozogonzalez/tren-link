@@ -26,9 +26,6 @@
 	<true/>
 	<key>UIAppFonts</key>
 	<array>
-		<string>cercanias_sans_400_regular.otf</string>
-		<string>cercanias_sans_500_medium.otf</string>
-		<string>cercanias_sans_700_bold.otf</string>
 		<string>renfe_sans_regular.ttf</string>
 		<string>renfe_sans_medium.ttf</string>
 		<string>renfe_sans_bold.ttf</string>

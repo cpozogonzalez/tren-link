@@ -1,19 +1,19 @@
 # TrenLink · iOS (`ios/`)
 
-Réplica nativa en iPhone (**iOS 17+**) equivalente punto por punto a las aplicaciones Android (**MZA · En ruta** y **MZA Cercanías**), con recepción BLE real de la baliza **Raspberry Pi Pico 2 W** (`megafonia/`) y **Live Activities / Dynamic Island**.
+Réplica nativa en iPhone (**iOS 17+**) equivalente punto por punto a `android/enruta/` (**MZA · En ruta**, AVE 02076 Madrid–Granada), con recepción BLE real de la baliza **Raspberry Pi Pico 2 W** (`megafonia/`) y **Live Activities / Dynamic Island**.
 
-## Experiencias incluidas (2 pestañas)
+## Pantallas y funcionamiento
 
-1. **En ruta (`MZA · En ruta`, AVE 02076 Madrid–Granada)**
-   - **Tu billete**: billete demo AVE 02076 (`07:20 Madrid-Puerta de Atocha → 10:54 Granada`), código QR demo, Coche 5 · Plaza 12A (`DEMO-AVE`), panel **Avisos** en 6 idiomas con botón **Ver historial de avisos** y botón **En ruta**.
-   - **En ruta**: cabecera `MZA` con indicador verde en directo cuando el receptor BLE está activo, panel **Avisos**, botón **Ver billete**, mapa geográfico vectorial propio (`madrid-granada.json`) con **Acercar al tren** / **Ver trayecto**, indicador de retraso (`En hora` / `+8 min`), barra de paradas, **Velocidad · km/h**, lista de paradas desplegable, simulación acelerada, avance por paradas y control de **Live Update** (Live Activity + Dynamic Island en iOS).
+1. **Tu billete**
+   - Billete demo AVE 02076 (`07:20 Madrid-Puerta de Atocha → 10:54 Granada`), código QR demo, Coche 5 · Plaza 12A (`DEMO-AVE`).
+   - Panel **Avisos** en 6 idiomas (**Español**, **Català**, **Euskara**, **Galego**, **Français**, **English**) con botón **Ver historial de avisos** / **Ocultar historial**.
+   - Botón **En ruta** para iniciar el seguimiento en vivo.
 
-2. **Cercanías (`MZA Cercanías`, Chamartín ↔ Atocha)**
-   - **Planificador**: inversión de sentido Chamartín ↔ Atocha, filtros (`Todas`, `Por Sol`, `Por Recoletos`), los 21 trayectos reales (`routes.json`) y botón **Megafonía en vivo**.
-   - **Detalle de trayecto**: mapa esquemático (`madrid.webp`) con trazo de línea, tiempos y cronología de paradas.
-   - **En el andén**: flujo de 3 pasos (*Este no es tu tren* → *Cambio de vía* → *Este es tu tren*), ocupación de 6 coches con **Solo PMR** (coches 2 y 5) y **Simular subida**, selector de coche, tarjeta de megafonía en 6 idiomas y hoja modal **TrenLink**.
-   - **En camino**: seguimiento animado sobre `madrid.webp`, velocidad en vivo con paso por **Obras** (`25 km/h`, `+5 min`), próxima parada, servicios a bordo y **Live Activity / Dynamic Island**.
-   - **Megafonía en vivo**: receptor directo BLE de la Pico 2 W con historial y notificaciones en los 6 idiomas (**Español**, **English**, **Français**, **Català**, **Euskara**, **Galego**).
+2. **En ruta**
+   - Cabecera `MZA` con indicador verde en directo cuando la escucha BLE está activa.
+   - Panel **Avisos** sincronizado con la Pico 2 W y notificaciones de sistema.
+   - Mapa vectorial geográfico (`madrid-granada.json`) con **Acercar al tren** / **Ver trayecto**, indicador **En hora** / **+8 min**, barra de paradas, **Velocidad · km/h** y lista desplegable de paradas.
+   - Controles de demo: simulación acelerada, **Avanzar a la próxima parada**, **Simular +8 min** / **Quitar retraso**, **Reiniciar** y **Activar / Detener Live Update** (Live Activity + Dynamic Island en iOS).
 
 ## Protocolo BLE Pico 2 W
 

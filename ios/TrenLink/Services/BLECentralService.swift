@@ -12,8 +12,6 @@ public final class BLECentralService {
     public var isScanning: Bool = false
     /// Mirrors `Announcements.status` in `android/enruta/` (`nil` while receiving/ready).
     public var enRutaStatus: String? = nil
-    /// Mirrors `LivePA.kt` status string in `android/cercanias/`.
-    public var cercaniasStatus: String = "Preparando TrenLink"
 
     public var onPicoPAReceived: ((PicoDecodedNotice) -> Void)?
 
@@ -35,7 +33,6 @@ public final class BLECentralService {
         case .poweredOn:
             isScanning = true
             enRutaStatus = nil
-            cercaniasStatus = "Escuchando · TrenLink"
             centralManager.scanForPeripherals(
                 withServices: nil,
                 options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
@@ -43,21 +40,12 @@ public final class BLECentralService {
         case .unauthorized:
             isScanning = false
             enRutaStatus = "Autoriza los dispositivos cercanos"
-            cercaniasStatus = "Autoriza los dispositivos cercanos para recibir avisos"
         case .poweredOff, .unsupported:
             isScanning = false
             enRutaStatus = "Activa los dispositivos cercanos"
-            cercaniasStatus = "Activa la radio del móvil"
         default:
             isScanning = false
-            cercaniasStatus = "Preparando TrenLink"
         }
-    }
-
-    public func stopScanning() {
-        isScanning = false
-        centralManager.stopScan()
-        cercaniasStatus = "Desconectado"
     }
 
     fileprivate func handleStateUpdate(_ state: CBManagerState) {
@@ -68,16 +56,13 @@ public final class BLECentralService {
                 startScanning()
             } else {
                 enRutaStatus = nil
-                cercaniasStatus = "Escuchando · TrenLink"
             }
         case .unauthorized:
             isScanning = false
             enRutaStatus = "Autoriza los dispositivos cercanos"
-            cercaniasStatus = "Autoriza los dispositivos cercanos para recibir avisos"
         case .poweredOff, .unsupported:
             isScanning = false
             enRutaStatus = "Activa los dispositivos cercanos"
-            cercaniasStatus = "Activa la radio del móvil"
         default:
             break
         }
@@ -93,7 +78,6 @@ public final class BLECentralService {
         }
         lastPicoMessageId = notice.id
         enRutaStatus = nil
-        cercaniasStatus = "Señal recibida · TrenLink"
         onPicoPAReceived?(notice)
     }
 }

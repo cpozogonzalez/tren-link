@@ -23,18 +23,6 @@ public enum PALanguage: String, Codable, Sendable, CaseIterable, Identifiable {
         }
     }
 
-    /// Title used in `MZA Cercanías` (`Protocol.kt` `titles`).
-    public var cercaniasTitle: String {
-        switch self {
-        case .es: return "Megafonía"
-        case .en: return "Announcements"
-        case .fr: return "Annonces"
-        case .ca: return "Megafonia"
-        case .eu: return "Megafonia"
-        case .gl: return "Megafonía"
-        }
-    }
-
     /// Title used in `MZA · En ruta` (`Announcements.kt` `alertTitles`).
     public var enRutaAlertTitle: String {
         switch self {

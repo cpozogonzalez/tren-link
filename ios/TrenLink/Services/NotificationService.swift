@@ -4,7 +4,6 @@ import UserNotifications
 @MainActor
 public final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     private let aveIdentifierPrefix = "trenlink-ave-pa-"
-    private let livePAIdentifier = "trenlink-cercanias-livepa"
 
     public override init() {
         super.init()
@@ -52,27 +51,6 @@ public final class NotificationService: NSObject, UNUserNotificationCenterDelega
                 center.removeDeliveredNotifications(withIdentifiers: ids)
             }
         }
-    }
-
-    public func postCercaniasLivePA(title: String, text: String) {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = text
-        content.sound = .default
-        content.interruptionLevel = .timeSensitive
-
-        let request = UNNotificationRequest(
-            identifier: livePAIdentifier,
-            content: content,
-            trigger: nil
-        )
-        UNUserNotificationCenter.current().add(request)
-    }
-
-    public func cancelCercaniasLivePA() {
-        let center = UNUserNotificationCenter.current()
-        center.removeDeliveredNotifications(withIdentifiers: [livePAIdentifier])
-        center.removePendingNotificationRequests(withIdentifiers: [livePAIdentifier])
     }
 
     public nonisolated func userNotificationCenter(

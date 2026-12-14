@@ -48,9 +48,6 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIAppFonts:
-          - cercanias_sans_400_regular.otf
-          - cercanias_sans_500_medium.otf
-          - cercanias_sans_700_bold.otf
           - renfe_sans_regular.ttf
           - renfe_sans_medium.ttf
           - renfe_sans_bold.ttf

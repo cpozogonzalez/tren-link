@@ -8,9 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		012E54B112BFBB331CB8895C /* TrenLinkActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */; };
-		148A2EB49FEF1ADE8D64A37D /* routes.json in Resources */ = {isa = PBXBuildFile; fileRef = C149BF3153C13F11F73F37A5 /* routes.json */; };
 		1A2894A861EB78A698D3989F /* TrenLinkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 13F2F622BDF05A1BD1615DA5 /* TrenLinkCore */; };
-		1FE68DFA63E2EB2C34CA841A /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608DF7F2570DBF0FF1BDDE8D /* MainTabView.swift */; };
 		2299567545F9D220FC4DFDBC /* TrenLinkLiveActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071D5170169F35BAE311EECC /* TrenLinkLiveActivityBundle.swift */; };
 		22D257D04F98578251E26A70 /* renfe_sans_medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1CCE459B413F274BA989F5AB /* renfe_sans_medium.ttf */; };
 		2A89BC48658479A1105BCB41 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 825888A94342169299AB27E2 /* NotificationService.swift */; };
@@ -18,26 +16,17 @@
 		3243B12FF748B7F777430B38 /* TrenLinkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9ECCE2116BD9A3C3003D28C /* TrenLinkApp.swift */; };
 		3A0AAFE060A30B8C26A3D9C7 /* BrandTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444D71A047D5A34C8D30B4D0 /* BrandTheme.swift */; };
 		41EB6C227340E3CD4DAD4F66 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6330930263F198475D1051B7 /* Assets.xcassets */; };
-		420A5707332DEF67D4B9D7B6 /* CercaniasComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6DB4F038952CAF9C16B017F /* CercaniasComponents.swift */; };
-		512B25104A970D6CA174ECED /* CercaniasMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B8C90F4A43B1EC6AB0DAB1 /* CercaniasMapView.swift */; };
 		5844E82C7DB00F69E9925928 /* renfe_sans_regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4D34E0AEC3ED795F5D54C53E /* renfe_sans_regular.ttf */; };
 		5B9C96EE0F626804CCA7CB14 /* renfe_sans_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 91C357B6712B4B9BCF958E03 /* renfe_sans_bold.ttf */; };
-		62998DB2409E790EFFF3CAE0 /* cercanias_sans_400_regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = D19BF99E8144A29124EA77BD /* cercanias_sans_400_regular.otf */; };
 		74CFDD25290777156A4CA7FF /* TrenLinkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2305F198F9EB759D08E4714C /* TrenLinkStore.swift */; };
 		77567CBE5B7EB0D7983B099D /* madrid-granada.json in Resources */ = {isa = PBXBuildFile; fileRef = 2DFAEB2966870B14EAAEE697 /* madrid-granada.json */; };
 		8554D79D2FA6BE5B99DF8921 /* AVEGeographicMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005834CB147A53C1534804B4 /* AVEGeographicMapView.swift */; };
 		907A07621F8C6A129D29D34E /* BLECentralService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9C97A215D33200D5BF26208 /* BLECentralService.swift */; };
 		95078674AF94B05A6E4147E3 /* TrenLinkLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B598F4F44F3CF12F8CC46340 /* TrenLinkLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		C5A0F63DF80C92CDE1395FC5 /* madrid.webp in Resources */ = {isa = PBXBuildFile; fileRef = DFA331295243F7C4E69F27B2 /* madrid.webp */; };
 		C97A34206A9751825BAC3A85 /* LiveActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97099736AE7D9526DC547DD3 /* LiveActivityService.swift */; };
 		CA33BC34995B037C5605F4EA /* TrenLinkActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */; };
-		CEE6FC18AC69BB627C5FF0F6 /* CercaniasJourneyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C9D78BB7739FF0C9A7D919 /* CercaniasJourneyViews.swift */; };
-		D0625BC8DF22F39A0F3552F1 /* CercaniasJourneyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2563BBB31059E96E482712C3 /* CercaniasJourneyStore.swift */; };
 		D6E2520D1BA61B33DE16A7AC /* TrenLinkLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7094718D510438D63C2252DB /* TrenLinkLiveActivityWidget.swift */; };
 		DEDDCBF017E71927DE5C4D6B /* AVEEnRutaStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0DAA8ADC0BE932261A77F95 /* AVEEnRutaStore.swift */; };
-		F0D69A3C5A481A48DCF2E1B9 /* CercaniasPlannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 975F77DB480923CFD4632860 /* CercaniasPlannerView.swift */; };
-		F5DBA9D97E16104C44A479B9 /* cercanias_sans_500_medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = D911948F7B45132EAAD65EBC /* cercanias_sans_500_medium.otf */; };
-		F8217635B6287208A56DBDE5 /* cercanias_sans_700_bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = C6C8B672EE783D0ADDBD05C6 /* cercanias_sans_700_bold.otf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,32 +59,21 @@
 		1CCE459B413F274BA989F5AB /* renfe_sans_medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = renfe_sans_medium.ttf; sourceTree = "<group>"; };
 		2305F198F9EB759D08E4714C /* TrenLinkStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkStore.swift; sourceTree = "<group>"; };
 		23B7BAC2427729908A795924 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		2563BBB31059E96E482712C3 /* CercaniasJourneyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CercaniasJourneyStore.swift; sourceTree = "<group>"; };
 		2DFAEB2966870B14EAAEE697 /* madrid-granada.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "madrid-granada.json"; sourceTree = "<group>"; };
 		444D71A047D5A34C8D30B4D0 /* BrandTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandTheme.swift; sourceTree = "<group>"; };
 		4D34E0AEC3ED795F5D54C53E /* renfe_sans_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = renfe_sans_regular.ttf; sourceTree = "<group>"; };
 		5835E12EF9EDE36D4540F79E /* ios */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ios; path = .; sourceTree = SOURCE_ROOT; };
-		608DF7F2570DBF0FF1BDDE8D /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
-		62C9D78BB7739FF0C9A7D919 /* CercaniasJourneyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CercaniasJourneyViews.swift; sourceTree = "<group>"; };
 		6330930263F198475D1051B7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		7094718D510438D63C2252DB /* TrenLinkLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkLiveActivityWidget.swift; sourceTree = "<group>"; };
 		825888A94342169299AB27E2 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		91C357B6712B4B9BCF958E03 /* renfe_sans_bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = renfe_sans_bold.ttf; sourceTree = "<group>"; };
 		97099736AE7D9526DC547DD3 /* LiveActivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityService.swift; sourceTree = "<group>"; };
-		975F77DB480923CFD4632860 /* CercaniasPlannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CercaniasPlannerView.swift; sourceTree = "<group>"; };
 		B598F4F44F3CF12F8CC46340 /* TrenLinkLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TrenLinkLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B9C97A215D33200D5BF26208 /* BLECentralService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLECentralService.swift; sourceTree = "<group>"; };
-		C149BF3153C13F11F73F37A5 /* routes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = routes.json; sourceTree = "<group>"; };
-		C4B8C90F4A43B1EC6AB0DAB1 /* CercaniasMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CercaniasMapView.swift; sourceTree = "<group>"; };
-		C6C8B672EE783D0ADDBD05C6 /* cercanias_sans_700_bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = cercanias_sans_700_bold.otf; sourceTree = "<group>"; };
 		CE9BC2020407D1C38842033D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CFB00F6B41AE0F2CD0F9CFC7 /* EnRutaRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnRutaRootView.swift; sourceTree = "<group>"; };
 		D0DAA8ADC0BE932261A77F95 /* AVEEnRutaStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AVEEnRutaStore.swift; sourceTree = "<group>"; };
-		D19BF99E8144A29124EA77BD /* cercanias_sans_400_regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = cercanias_sans_400_regular.otf; sourceTree = "<group>"; };
-		D911948F7B45132EAAD65EBC /* cercanias_sans_500_medium.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = cercanias_sans_500_medium.otf; sourceTree = "<group>"; };
 		DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkActivityAttributes.swift; sourceTree = "<group>"; };
-		DFA331295243F7C4E69F27B2 /* madrid.webp */ = {isa = PBXFileReference; path = madrid.webp; sourceTree = "<group>"; };
-		E6DB4F038952CAF9C16B017F /* CercaniasComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CercaniasComponents.swift; sourceTree = "<group>"; };
 		F9ECCE2116BD9A3C3003D28C /* TrenLinkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkApp.swift; sourceTree = "<group>"; };
 		FD047384E20B962AC7A58508 /* TrenLink.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TrenLink.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -140,8 +118,6 @@
 		2622BF49DFD445348E569E50 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				608DF7F2570DBF0FF1BDDE8D /* MainTabView.swift */,
-				8A7982E690D76B5A95308F38 /* Cercanias */,
 				FFD1A7F77437E45A4622ED6F /* EnRuta */,
 			);
 			path = Views;
@@ -174,17 +150,6 @@
 			path = Theme;
 			sourceTree = "<group>";
 		};
-		8A7982E690D76B5A95308F38 /* Cercanias */ = {
-			isa = PBXGroup;
-			children = (
-				E6DB4F038952CAF9C16B017F /* CercaniasComponents.swift */,
-				62C9D78BB7739FF0C9A7D919 /* CercaniasJourneyViews.swift */,
-				C4B8C90F4A43B1EC6AB0DAB1 /* CercaniasMapView.swift */,
-				975F77DB480923CFD4632860 /* CercaniasPlannerView.swift */,
-			);
-			path = Cercanias;
-			sourceTree = "<group>";
-		};
 		C13A38354235BBA0FF644856 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
@@ -206,7 +171,6 @@
 			isa = PBXGroup;
 			children = (
 				D0DAA8ADC0BE932261A77F95 /* AVEEnRutaStore.swift */,
-				2563BBB31059E96E482712C3 /* CercaniasJourneyStore.swift */,
 				2305F198F9EB759D08E4714C /* TrenLinkStore.swift */,
 			);
 			path = State;
@@ -225,15 +189,10 @@
 		F15031013EA2210942D24895 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				D19BF99E8144A29124EA77BD /* cercanias_sans_400_regular.otf */,
-				D911948F7B45132EAAD65EBC /* cercanias_sans_500_medium.otf */,
-				C6C8B672EE783D0ADDBD05C6 /* cercanias_sans_700_bold.otf */,
 				2DFAEB2966870B14EAAEE697 /* madrid-granada.json */,
-				DFA331295243F7C4E69F27B2 /* madrid.webp */,
 				91C357B6712B4B9BCF958E03 /* renfe_sans_bold.ttf */,
 				1CCE459B413F274BA989F5AB /* renfe_sans_medium.ttf */,
 				4D34E0AEC3ED795F5D54C53E /* renfe_sans_regular.ttf */,
-				C149BF3153C13F11F73F37A5 /* routes.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -337,15 +296,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				41EB6C227340E3CD4DAD4F66 /* Assets.xcassets in Resources */,
-				62998DB2409E790EFFF3CAE0 /* cercanias_sans_400_regular.otf in Resources */,
-				F5DBA9D97E16104C44A479B9 /* cercanias_sans_500_medium.otf in Resources */,
-				F8217635B6287208A56DBDE5 /* cercanias_sans_700_bold.otf in Resources */,
 				77567CBE5B7EB0D7983B099D /* madrid-granada.json in Resources */,
-				C5A0F63DF80C92CDE1395FC5 /* madrid.webp in Resources */,
 				5B9C96EE0F626804CCA7CB14 /* renfe_sans_bold.ttf in Resources */,
 				22D257D04F98578251E26A70 /* renfe_sans_medium.ttf in Resources */,
 				5844E82C7DB00F69E9925928 /* renfe_sans_regular.ttf in Resources */,
-				148A2EB49FEF1ADE8D64A37D /* routes.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -370,14 +324,8 @@
 				8554D79D2FA6BE5B99DF8921 /* AVEGeographicMapView.swift in Sources */,
 				907A07621F8C6A129D29D34E /* BLECentralService.swift in Sources */,
 				3A0AAFE060A30B8C26A3D9C7 /* BrandTheme.swift in Sources */,
-				420A5707332DEF67D4B9D7B6 /* CercaniasComponents.swift in Sources */,
-				D0625BC8DF22F39A0F3552F1 /* CercaniasJourneyStore.swift in Sources */,
-				CEE6FC18AC69BB627C5FF0F6 /* CercaniasJourneyViews.swift in Sources */,
-				512B25104A970D6CA174ECED /* CercaniasMapView.swift in Sources */,
-				F0D69A3C5A481A48DCF2E1B9 /* CercaniasPlannerView.swift in Sources */,
 				3037137448C44C40767D0CC0 /* EnRutaRootView.swift in Sources */,
 				C97A34206A9751825BAC3A85 /* LiveActivityService.swift in Sources */,
-				1FE68DFA63E2EB2C34CA841A /* MainTabView.swift in Sources */,
 				2A89BC48658479A1105BCB41 /* NotificationService.swift in Sources */,
 				012E54B112BFBB331CB8895C /* TrenLinkActivityAttributes.swift in Sources */,
 				3243B12FF748B7F777430B38 /* TrenLinkApp.swift in Sources */,
