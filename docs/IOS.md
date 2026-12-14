@@ -34,7 +34,7 @@ cd ios
 xcodegen generate
 open TrenLink.xcodeproj
 ```
-El proyecto está intencionadamente sin certificados ni Team ID (`CODE_SIGN_STYLE = Manual`, `CODE_SIGNING_ALLOWED = NO`) en el repositorio. Para instalarlo en un iPhone físico con cuenta gratuita de Apple ID: en Xcode cambia localmente **Signing & Capabilities** a *Automatically manage signing* con tu Personal Team en ambos targets (`TrenLink` y `TrenLinkLiveActivity`).
+El proyecto está configurado con `CODE_SIGN_STYLE = Automatic` y sin Team ID en el repositorio (`DEVELOPMENT_TEAM = ""`). Para instalarlo en un iPhone físico con cuenta gratuita de Apple ID solo tienes que elegir tu **Personal Team** en **Signing & Capabilities** (y ajustar un *Bundle Identifier* único si hiciera falta) en ambos targets (`TrenLink` y `TrenLinkLiveActivity`) y pulsar **`⌘R`** — sin tocar Build Settings.
 
 ### 2. Lanzar el Centro de Control Web en macOS (`TrenLinkBeaconSim`)
 ```bash
@@ -43,12 +43,12 @@ swift run TrenLinkBeaconSim
 ```
 Abre automáticamente **`http://localhost:8765`** para controlar la Dynamic Island, el Always-On Display y enviar avisos BLE reales hacia el iPhone incluso en Modo Avión con Bluetooth activo.
 
-### 3. Tests y verificación por CLI
+### 3. Tests y verificación por CLI (sin firma)
 ```bash
 cd ios
 swift test
-xcodebuild -project TrenLink.xcodeproj -scheme TrenLink -destination 'generic/platform=iOS' build
-xcodebuild -project TrenLink.xcodeproj -scheme TrenLink -destination 'generic/platform=iOS Simulator' build
+xcodebuild -project TrenLink.xcodeproj -scheme TrenLink -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project TrenLink.xcodeproj -scheme TrenLink -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
 ## Especificación de protocolo

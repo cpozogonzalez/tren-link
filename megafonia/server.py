@@ -1,6 +1,15 @@
 from pathlib import Path
-import io
 import json
+from accel import (
+    ASREngine,
+    acceleration_summary,
+    allowed_hosts,
+    load_llm,
+    perf_cpu_count,
+    print_startup_banner,
+    probe_ports,
+    server_port,
+)
 from translate import translate, languages
 from redaccion import CONTEXT, OUTPUT, RULES, checks, rewrite
 import threading
@@ -8,26 +17,27 @@ import time
 import zlib
 
 import serial
-from serial.tools import list_ports
 from flask import Flask, request, send_file, abort
 from waitress import serve
-from faster_whisper import WhisperModel
-from llama_cpp import Llama
 
 ROOT = Path(__file__).parent
+INITIAL_PROMPT = (
+    "El tren con destino a Madrid Atocha saldrá por la vía indicada. Por obras en la vía. "
+    "AVE Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada. "
+    "El transbordo se realizará en la estación. Coche, vía y andén."
+)
 console = Flask("operador", static_folder=None)
 console.config["MAX_CONTENT_LENGTH"] = 4_000_000
 inference = threading.Lock()
 publish_lock = threading.Lock()
-asr = WhisperModel(str(ROOT/"models/small"), device="cpu", compute_type="int8", cpu_threads=4)
-editor = Llama(model_path=str(ROOT/"models/gemma.gguf"), n_ctx=CONTEXT, n_threads=4, verbose=False)
+asr = ASREngine(ROOT)
+editor, llm_info = load_llm(ROOT / "models/gemma.gguf", n_ctx=CONTEXT)
+accel_info = acceleration_summary(asr, llm_info, perf_cpu_count())
 
 def send_probe(payload):
-    for port in list_ports.comports():
-        if port.vid != 0x2e8a or port.pid != 0x0005:
-            continue
+    for device in probe_ports():
         try:
-            with serial.Serial(port.device,115200,timeout=1,write_timeout=1,exclusive=True) as usb:
+            with serial.Serial(device, 115200, timeout=1, write_timeout=1, exclusive=True) as usb:
                 usb.reset_input_buffer()
                 usb.write(b"TL?\n")
                 if usb.readline().strip()!=b"TL2":
@@ -45,7 +55,7 @@ def send_probe(payload):
 
 @console.before_request
 def local_only():
-    if request.host not in ("127.0.0.1:8765","localhost:8765"):
+    if request.host not in allowed_hosts():
         abort(403)
     if request.method=="POST" and request.headers.get("X-TrenLink")!="1":
         abort(403)
@@ -63,17 +73,14 @@ def font(weight):
 
 @console.get("/config")
 def config():
-    return dict(rules=RULES, context=editor.n_ctx(), reserved=OUTPUT)
+    return dict(rules=RULES, context=editor.n_ctx(), reserved=OUTPUT, acceleration=accel_info)
 
 @console.post("/process")
 def process():
     with inference:
         text=request.form.get("text","").strip()
         if "audio" in request.files:
-            segments,_=asr.transcribe(io.BytesIO(request.files["audio"].read()), language="es",
-                                      initial_prompt="El tren con destino a Madrid Atocha saldrá por la vía indicada. Por obras en la vía. AVE Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada. El transbordo se realizará en la estación. Coche, vía y andén.",
-                                      beam_size=4, vad_filter=True, condition_on_previous_text=False)
-            text=" ".join(segment.text.strip() for segment in segments)
+            text = asr.transcribe_bytes(request.files["audio"].read(), initial_prompt=INITIAL_PROMPT)
         if not text or len(text)>750:
             return {"error":"Graba una frase clara de hasta 30 segundos."},400
         instructions = request.form.get("rules", "").strip() or RULES
@@ -119,4 +126,6 @@ def clear():
         return dict(probe=send_probe(None))
 
 if __name__=="__main__":
-    serve(console,host="127.0.0.1",port=8765)
+    port = server_port()
+    print_startup_banner(accel_info, port)
+    serve(console, host="127.0.0.1", port=port)

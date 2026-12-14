@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ "$(uname -s)" = "Darwin" ]; then
+    exec ./install-macos.sh "$@"
+fi
 uv venv --allow-existing --python 3.12
 uv pip install -r requirements.txt
 mkdir -p models/small

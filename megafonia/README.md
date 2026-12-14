@@ -16,6 +16,21 @@ La consola escucha en el portátil, en 127.0.0.1:8765. El audio se procesa en me
 
 Las [reglas de redacción](reglas.txt) se aplican al español antes de traducir. La consola cuenta los tokens del prompt completo con Gemma y reserva 224 de 4096 para responder. Si se supera el límite, pide abreviar. Se admiten 180 caracteres por idioma. Revisa las seis versiones antes de emitir, especialmente las negaciones, causas y estaciones. Los controles automáticos solo detectan algunas discrepancias.
 
+La [consola del interventor](http://127.0.0.1:8765) también cuenta con soporte acelerado en **macOS (Apple Silicon · M1/M2/M3/M4)** usando **Apple Metal GPU**:
+
+- **Gemma 3 4B (`llama.cpp`)**: descarga automática de capas en GPU Metal (`n_gpu_layers=-1`, `flash_attn=True`).
+- **Whisper Small**: en Apple Silicon usa `whisper.cpp` con GPU Metal (`models/ggml-small-q8_0.bin`) decodificando el audio en memoria vía `PyAV` (sin archivos temporales ni `ffmpeg` externo) y con respaldo en `mlx-whisper` o `faster-whisper`.
+- **NLLB 600M INT8 (`ctranslate2`)**: ejecución nativa `arm64` con ajuste automático a los núcleos de rendimiento (`hw.perflevel0.physicalcpu`).
+- **Sonda Pico 2 W por USB en macOS**: usa el puerto `/dev/cu.usbmodem*` (evitando `/dev/tty.*`) para evitar bloqueos al abrir el puerto serie.
+
+```sh
+cd megafonia
+./install-macos.sh   # instala .venv con Metal GPU y descarga modelos (~3,9 GB)
+./start-macos.sh     # arranca http://127.0.0.1:8765 con aceleración Metal
+```
+
+Variables opcionales: `TRENLINK_ASR` (`auto`, `metal`, `mlx`, `cpu`), `TRENLINK_GPU_LAYERS` (`-1` por defecto en Metal, `0` para solo CPU) y `TRENLINK_PORT` (`8765` por defecto).
+
 ## Android
 
 En MZA En ruta, abre el billete Madrid–Granada y concede permisos de dispositivos cercanos y notificaciones. El servicio de escucha permanece en primer plano con un indicador silencioso, incluso al bloquear el móvil. La Live Update y las alertas de alta importancia tienen canales independientes. El sonido, la vibración y la ventana emergente dependen de los ajustes del dispositivo. Si fuerzas el cierre, vuelve a abrir la app. Cada emisión lleva un campo adicional `_id` para distinguir dos envíos del mismo texto. Los fragmentos repetidos de una misma emisión se agrupan.
