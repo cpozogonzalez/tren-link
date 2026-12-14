@@ -575,35 +575,15 @@ private fun InterventorScreen(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Header row: Megafonía + Fullscreen button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Megafonía",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp,
-                        ),
-                        color = Ink,
-                    )
-                    OutlinedButton(
-                        onClick = { fullscreenStage = true },
-                        border = BorderStroke(1.5.dp, Purple),
-                        shape = RoundedCornerShape(32.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.OpenInFull,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Pantalla completa", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
+                // Header title: Megafonía
+                Text(
+                    text = "Megafonía",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp,
+                    ),
+                    color = Ink,
+                )
 
                 // Stage Hero Card (matching megafonia/index.html)
                 StageHeroCard(
@@ -615,6 +595,18 @@ private fun InterventorScreen(
 
                 // Card 0: Live Train Status (BLE TL\x02\x05)
                 SectionCard {
+                    val stationOptions = listOf(
+                        255 to "Actual",
+                        1 to "Córdoba",
+                        2 to "Puente Genil-Herrera",
+                        3 to "Antequera-Santa Ana",
+                        4 to "Antequera AV",
+                        5 to "Granada",
+                    )
+                    val selectedStationLabel = stationOptions.firstOrNull { it.first == nextStopIndex }?.second ?: "Actual"
+                    var stateMenuOpen by remember { mutableStateOf(false) }
+                    var stationMenuOpen by remember { mutableStateOf(false) }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -630,24 +622,79 @@ private fun InterventorScreen(
                             color = Purple,
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
+
+                    // Estado & Estación dropdowns side by side
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        TrainState.entries.forEach { st ->
-                            FilterChip(
-                                selected = trainState == st,
-                                onClick = {
-                                    trainState = st
-                                    trainSpeedKmh = st.defaultSpeedKmh
-                                },
-                                label = { Text(st.label, fontSize = 12.sp) },
-                            )
+                        Box(modifier = Modifier.weight(1f)) {
+                            OutlinedButton(
+                                onClick = { stateMenuOpen = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Edge),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = "Estado: ${trainState.label} ▾",
+                                    fontSize = 12.sp,
+                                    color = Ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = stateMenuOpen,
+                                onDismissRequest = { stateMenuOpen = false },
+                            ) {
+                                TrainState.entries.forEach { st ->
+                                    DropdownMenuItem(
+                                        text = { Text(st.label) },
+                                        onClick = {
+                                            trainState = st
+                                            trainSpeedKmh = st.defaultSpeedKmh
+                                            stateMenuOpen = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+
+                        Box(modifier = Modifier.weight(1f)) {
+                            OutlinedButton(
+                                onClick = { stationMenuOpen = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Edge),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = "Estación: $selectedStationLabel ▾",
+                                    fontSize = 12.sp,
+                                    color = Ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = stationMenuOpen,
+                                onDismissRequest = { stationMenuOpen = false },
+                            ) {
+                                stationOptions.forEach { (idx, label) ->
+                                    DropdownMenuItem(
+                                        text = { Text(label) },
+                                        onClick = {
+                                            nextStopIndex = idx
+                                            stationMenuOpen = false
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
+
                     Spacer(Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -663,45 +710,21 @@ private fun InterventorScreen(
                         )
                     }
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("Retraso:", style = MaterialTheme.typography.labelMedium, color = Muted)
-                        listOf(0, 5, 10, 15, 20, 30).forEach { mins ->
-                            FilterChip(
-                                selected = trainDelayMin == mins,
-                                onClick = { trainDelayMin = mins },
-                                label = { Text(if (mins == 0) "En hora" else "+${mins}m", fontSize = 12.sp) },
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Estación:", style = MaterialTheme.typography.labelMedium, color = Muted)
-                        val stationOptions = listOf(
-                            255 to "Actual",
-                            1 to "Córdoba",
-                            2 to "Puente Genil",
-                            3 to "Antequera-S. Ana",
-                            4 to "Antequera AV",
-                            5 to "Granada",
+                        Text(
+                            text = if (trainDelayMin == 0) "Retraso: En hora" else "Retraso: +$trainDelayMin min",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Muted,
                         )
-                        stationOptions.forEach { (idx, label) ->
-                            FilterChip(
-                                selected = nextStopIndex == idx,
-                                onClick = { nextStopIndex = idx },
-                                label = { Text(label, fontSize = 12.sp) },
-                            )
-                        }
+                        Slider(
+                            value = trainDelayMin.toFloat(),
+                            onValueChange = { trainDelayMin = it.toInt() },
+                            valueRange = 0f..60f,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                     Spacer(Modifier.height(4.dp))
                     Row(
