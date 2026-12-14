@@ -163,15 +163,53 @@ private val LANGUAGE_OPTIONS = listOf(
     "ja" to "日本語",
 )
 
+private data class PredefinedExample(
+    val es: String,
+    val gl: String,
+    val ja: String,
+)
+
 private val QUICK_EXAMPLES = listOf(
-    "Próxima parada, Córdoba",
-    "Transbordo en Córdoba, coche 5, a las 10:15",
-    "El tren con destino a Madrid Atocha saldrá por la vía 4 a las 11:30 por obras",
-    "Eh, por obras en la vía vamos a llegar a Granada con unos 15 minutos de retraso, disculpen",
-    "Atención, estamos detenidos temporalmente por una incidencia técnica en la vía, reanudaremos en 10 minutos",
-    "Fallo del TPV en la cafetería del coche 4, solo se puede pagar en efectivo",
-    "Atención, composición invertida, el coche 1 está en la parte trasera del tren",
-    "Hemos reanudado la marcha sin retraso hacia Antequera AV",
+    PredefinedExample(
+        es = "Próxima parada, Córdoba.",
+        gl = "Próxima parada, Córdoba.",
+        ja = "次の停車駅はコルドバです。",
+    ),
+    PredefinedExample(
+        es = "Transbordo en Córdoba, coche 5, a las 10:15.",
+        gl = "Transbordo en Córdoba, coche 5, ás 10:15.",
+        ja = "コルドバで10:15に5号車から乗り換えです。",
+    ),
+    PredefinedExample(
+        es = "El tren con destino a Madrid Atocha saldrá por la vía 4 a las 11:30 por obras.",
+        gl = "O tren con destino a Madrid Atocha sairá pola vía 4 ás 11:30 por obras.",
+        ja = "工事のため、マドリード・アトーチャ行き列車は11:30に4番線から発車します。",
+    ),
+    PredefinedExample(
+        es = "Por obras en la vía, llegaremos a Granada con unos 15 minutos de retraso.",
+        gl = "Por obras na vía, chegaremos a Granada cuns 15 minutos de atraso.",
+        ja = "線路工事のため、グラナダへの到着は約15分遅れる見込みです。",
+    ),
+    PredefinedExample(
+        es = "El tren está detenido temporalmente por una incidencia técnica. Reanudaremos la marcha en 10 minutos.",
+        gl = "O tren está detido temporalmente por unha incidencia técnica. Reanudaremos a marcha en 10 minutos.",
+        ja = "技術的なトラブルにより一時停車中です。約10分後に運転を再開します。",
+    ),
+    PredefinedExample(
+        es = "El pago con tarjeta no está disponible en la cafetería del coche 4. Solo pago en efectivo.",
+        gl = "O pago con tarxeta non está dispoñible na cafetería do coche 4. Só pago en efectivo.",
+        ja = "4号車のカフェテリアではカード決済がご利用いただけません。現金のみとなります。",
+    ),
+    PredefinedExample(
+        es = "El tren circula con los coches en orden inverso. El coche 1 se encuentra en la parte trasera.",
+        gl = "O tren circula cos coches en orde inversa. O coche 1 atópase na parte traseira.",
+        ja = "この列車は車両編成が逆順で運行しています。1号車は最後尾です。",
+    ),
+    PredefinedExample(
+        es = "Hemos reanudado la marcha sin retraso hacia Antequera AV.",
+        gl = "Reanudamos a marcha sen atraso cara a Antequera AV.",
+        ja = "アンテケラAVに向けて、遅れなく運転を再開しました。",
+    ),
 )
 
 class MainActivity : ComponentActivity() {
@@ -256,8 +294,6 @@ private fun InterventorScreen(
     var trainDelayMin by remember { mutableIntStateOf(0) }
     var nextStopIndex by remember { mutableIntStateOf(255) }
     var flagTsr by remember { mutableStateOf(false) }
-    var flagTunnel by remember { mutableStateOf(false) }
-    var flagDoorsOpen by remember { mutableStateOf(false) }
     var statusSeq by remember { mutableIntStateOf(1) }
     var statusSending by remember { mutableStateOf(false) }
 
@@ -544,8 +580,6 @@ private fun InterventorScreen(
                                 onClick = {
                                     trainState = st
                                     trainSpeedKmh = st.defaultSpeedKmh
-                                    if (st == TrainState.EN_ESTACION) flagDoorsOpen = true
-                                    else if (st == TrainState.EN_MARCHA) flagDoorsOpen = false
                                 },
                                 label = { Text(st.label, fontSize = 12.sp) },
                             )
@@ -613,9 +647,7 @@ private fun InterventorScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FilterChip(selected = flagTunnel, onClick = { flagTunnel = !flagTunnel }, label = { Text("Túnel", fontSize = 12.sp) })
-                        FilterChip(selected = flagTsr, onClick = { flagTsr = !flagTsr }, label = { Text("Limitación", fontSize = 12.sp) })
-                        FilterChip(selected = flagDoorsOpen, onClick = { flagDoorsOpen = !flagDoorsOpen }, label = { Text("Puertas abiertas", fontSize = 12.sp) })
+                        FilterChip(selected = flagTsr, onClick = { flagTsr = !flagTsr }, label = { Text("Limitación de velocidad", fontSize = 12.sp) })
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -626,9 +658,7 @@ private fun InterventorScreen(
                             onClick = {
                                 scope.launch {
                                     statusSending = true
-                                    val flags = (if (flagTsr) TrainStatus.FLAG_TSR else 0) or
-                                        (if (flagTunnel) TrainStatus.FLAG_TUNNEL else 0) or
-                                        (if (flagDoorsOpen) TrainStatus.FLAG_DOORS_OPEN else 0)
+                                    val flags = if (flagTsr) TrainStatus.FLAG_TSR else 0
                                     val nextSeq = ((statusSeq % 65000) + 1)
                                     statusSeq = nextSeq
                                     val ts = TrainStatus(
@@ -718,7 +748,7 @@ private fun InterventorScreen(
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = sample,
+                                            text = sample.es,
                                             style = MaterialTheme.typography.bodyMedium,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
@@ -727,8 +757,16 @@ private fun InterventorScreen(
                                     onClick = {
                                         examplesMenuOpen = false
                                         if (!isBusy && !isRecording) {
-                                            originalText = sample
-                                            processText(sample)
+                                            originalText = sample.es
+                                            texts.clear()
+                                            texts["es"] = sample.es
+                                            texts["gl"] = sample.gl
+                                            texts["ja"] = sample.ja
+                                            warnings = emptyList()
+                                            statusMessage = "Aviso predefinido listo (3 idiomas) · Pendiente de envío"
+                                            if (autoSend) {
+                                                sendToPico()
+                                            }
                                         }
                                     },
                                 )
@@ -872,7 +910,7 @@ private fun InterventorScreen(
                             )
                         }
                         Text(
-                            text = "$currentCharCount / 180 · ${texts.size}/6 idiomas",
+                            text = "$currentCharCount / 180 · ${texts.size}/3 idiomas",
                             style = MaterialTheme.typography.labelMedium,
                             color = if (currentCharCount > 180) Crimson else Muted,
                             fontWeight = FontWeight.Medium,

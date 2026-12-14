@@ -39,7 +39,7 @@ object PaPacketEncoder {
         }
 
         if (texts.keys != REQUIRED_LANGUAGES.toSet()) {
-            return EncodeResult.Error("Revisa las seis versiones antes de enviar.")
+            return EncodeResult.Error("Revisa las tres versiones antes de enviar.")
         }
 
         val cleaned = LinkedHashMap<String, String>(REQUIRED_LANGUAGES.size)
