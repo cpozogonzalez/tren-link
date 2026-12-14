@@ -59,6 +59,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -165,7 +167,11 @@ private val QUICK_EXAMPLES = listOf(
     "Próxima parada, Córdoba",
     "Transbordo en Córdoba, coche 5, a las 10:15",
     "El tren con destino a Madrid Atocha saldrá por la vía 4 a las 11:30 por obras",
-    "Por obras en la vía, llegaremos a Granada con unos 15 minutos de retraso",
+    "Eh, por obras en la vía vamos a llegar a Granada con unos 15 minutos de retraso, disculpen",
+    "Atención, estamos detenidos temporalmente por una incidencia técnica en la vía, reanudaremos en 10 minutos",
+    "Fallo del TPV en la cafetería del coche 4, solo se puede pagar en efectivo",
+    "Atención, composición invertida, el coche 1 está en la parte trasera del tren",
+    "Hemos reanudado la marcha sin retraso hacia Antequera AV",
 )
 
 class MainActivity : ComponentActivity() {
@@ -686,36 +692,47 @@ private fun InterventorScreen(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Quick railway examples for 1-tap demo / testing
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        QUICK_EXAMPLES.forEach { sample ->
-                            FilterChip(
-                                selected = false,
-                                onClick = {
-                                    if (!isBusy && !isRecording) {
-                                        originalText = sample
-                                        processText(sample)
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        text = sample,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        fontSize = 12.sp,
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Lilac,
-                                    labelColor = Purple,
-                                ),
-                                border = null,
+                    // Dropdown selector with railway PA examples
+                    var examplesMenuOpen by remember { mutableStateOf(false) }
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { examplesMenuOpen = true },
+                            enabled = !isBusy && !isRecording,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Purple),
+                        ) {
+                            Text(
+                                text = "Seleccionar ejemplo de megafonía ▾",
+                                fontWeight = FontWeight.Medium,
+                                color = Purple,
+                                modifier = Modifier.weight(1f),
                             )
+                        }
+                        DropdownMenu(
+                            expanded = examplesMenuOpen,
+                            onDismissRequest = { examplesMenuOpen = false },
+                            modifier = Modifier.fillMaxWidth(0.88f),
+                        ) {
+                            QUICK_EXAMPLES.forEach { sample ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = sample,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                    onClick = {
+                                        examplesMenuOpen = false
+                                        if (!isBusy && !isRecording) {
+                                            originalText = sample
+                                            processText(sample)
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
 
