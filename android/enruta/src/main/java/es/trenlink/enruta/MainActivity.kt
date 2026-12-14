@@ -142,7 +142,15 @@ private fun RouteDemo(onClose: () -> Unit) {
             } else {
                 val prevMin = stops[idx - 1].minute + if (idx - 1 == 0) 0 else newDelay
                 val targetMin = stops[idx].minute + newDelay
-                ((prevMin + targetMin) / 2).coerceIn(prevMin, targetMin - 1)
+                val legProgress = when {
+                    ts.state == TrainState.EN_ESTACION -> 0.98f
+                    ts.state == TrainState.LLEGANDO -> 0.80f
+                    ts.state == TrainState.RETRASADO && ts.hasSpeedRestriction && idx == 1 -> 0.85f
+                    ts.state == TrainState.RETRASADO && ts.hasSpeedRestriction && idx == 5 -> 0.62f
+                    ts.state == TrainState.PARADO && idx == 1 -> 0.58f
+                    else -> 0.50f
+                }
+                (prevMin + ((targetMin - prevMin) * legProgress).toInt()).coerceIn(prevMin, targetMin - 1)
             }
         }
         val stopped = ts.state == TrainState.PARADO ||
@@ -155,16 +163,17 @@ private fun RouteDemo(onClose: () -> Unit) {
             accelerated = true
         }
     }
-    // Sync simulation with PA announcements from the interventor (delays, stops, resumptions)
+    // Sync simulation with PA announcements from the interventor (only when live TrainStatus is absent)
     LaunchedEffect(pa.latestId) {
         val es = pa.latestEs ?: return@LaunchedEffect
         val lower = es.lowercase()
+        if (pa.trainStatus != null) return@LaunchedEffect
         val delayMatch = Regex("""(\d{1,3})\s*(?:min|minutos?)""").find(lower)
         if (delayMatch != null && (lower.contains("retraso") || lower.contains("demora"))) {
             delay = delayMatch.groupValues[1].toIntOrNull()?.coerceIn(0, 999) ?: delay
         }
         when {
-            Regex("""\b(parado|detenido|aver[ií]a|transbordo|interrumpid[oa])\b""").containsMatchIn(lower) -> {
+            Regex("""\b(parado|detenido|aver[ií]a|interrumpid[oa])\b""").containsMatchIn(lower) -> {
                 accelerated = false
                 liveSpeedOverride = 0
                 liveStatusLabel = stringsFor(pa.language).stoppedByNotice

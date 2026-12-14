@@ -321,44 +321,33 @@ class LocalLlmEngine(private val context: Context) {
             val activeEngine = engine
             val extraWarnings = mutableListOf<String>()
 
-            // 1. Rewrite Spanish announcement according to editorial rules
-            var rewriteUsedLlm = false
-            val rewrittenEs = if (activeEngine != null) {
-                runCatching {
-                    rewriteWithLlm(activeEngine, rules, cleanedOriginal).also { rewriteUsedLlm = true }
-                }.getOrElse { err ->
-                    Log.w(TAG, "rewriteWithLlm failed, falling back to rules: ${err.message}", err)
-                    extraWarnings += "Redacción local aplicada (${err.localizedMessage ?: "respaldo"})."
-                    EditorialRules.fallbackRewrite(cleanedOriginal)
-                }
-            } else {
-                EditorialRules.fallbackRewrite(cleanedOriginal)
-            }
+            // 1. Keep the operator's Spanish text verbatim (rules only translate es -> gl, ja)
+            val spanishText = cleanedOriginal
 
             // 2. Translate to all 3 languages (deterministic templates first, then LiteRT-LM)
-            val templateMatch = EditorialRules.translateTemplate(rewrittenEs)
+            val templateMatch = EditorialRules.translateTemplate(spanishText)
             val texts: Map<String, String>
 
             if (templateMatch != null) {
-                texts = templateMatch
+                texts = templateMatch + ("es" to spanishText)
             } else if (activeEngine != null) {
-                val (translated, missingCount) = translateAllLanguagesWithLlm(activeEngine, rewrittenEs)
+                val (translated, missingCount) = translateAllLanguagesWithLlm(activeEngine, rules, spanishText)
                 texts = translated
                 if (missingCount > 0) {
                     extraWarnings += "Revisa las traducciones ($missingCount idioma(s) requirieron respaldo)."
                 }
             } else {
                 extraWarnings += "Sin modelo LLM cargado: revisa las traducciones manualmente o carga un modelo (.litertlm)."
-                texts = PaPacketEncoder.REQUIRED_LANGUAGES.associateWith { rewrittenEs }
+                texts = PaPacketEncoder.REQUIRED_LANGUAGES.associateWith { spanishText }
             }
 
             val warnings = EditorialRules.checks(cleanedOriginal, texts) + extraWarnings
             ProcessingOutcome(
                 original = cleanedOriginal,
-                rewrittenEs = texts["es"] ?: rewrittenEs,
+                rewrittenEs = spanishText,
                 texts = texts,
                 warnings = warnings,
-                usedLlm = activeEngine != null && (rewriteUsedLlm || templateMatch == null),
+                usedLlm = activeEngine != null && templateMatch == null,
                 usedTemplate = templateMatch != null,
             )
         }
@@ -409,46 +398,17 @@ class LocalLlmEngine(private val context: Context) {
 
     private suspend fun translateAllLanguagesWithLlm(
         activeEngine: Engine,
+        rules: String,
         spanishText: String,
     ): Pair<Map<String, String>, Int> {
         val result = LinkedHashMap<String, String>(3)
         result["es"] = spanishText
 
-        // Pass 1: Fast batch translation for Galician (gl) and Japanese (ja)
-        val batchParsed = runCatching {
-            val userPrompt = """
-                Traduce este aviso ferroviario del español al gallego (gl) y al japonés (ja, usando escritura japonesa 日本語).
-                Conserva exactamente cifras, horas, trenes, vías, andenes y coches. Máximo 180 caracteres por idioma.
-                Responde SOLO con estas 2 líneas exactas:
-                gl: <traducción en gallego>
-                ja: <traducción en japonés en escritura japonesa>
-
-                Aviso en español: $spanishText
-            """.trimIndent()
-            parseTranslations(
-                askConversation(
-                    activeEngine = activeEngine,
-                    systemPrompt = "Eres un traductor ferroviario profesional. Traduce con precisión al gallego y al japonés (日本語).",
-                    userPrompt = userPrompt,
-                ),
-            )
-        }.onFailure { err ->
-            Log.w(TAG, "Batch translation failed: ${err.message}")
-        }.getOrDefault(emptyMap())
-
-        for ((code, _) in TARGET_LANGUAGES) {
-            val candidate = batchParsed[code]?.let(::cleanSingleLineOutput).orEmpty()
-            if (isAcceptableTranslation(code, candidate, spanishText)) {
-                result[code] = candidate
-            }
-        }
-
-        // Pass 2: Targeted single-language translation for any missing or non-Japanese output
+        // Dedicated separate LLM request per target language (1: Galician, 2: Japanese)
         var fallbackCount = 0
         for ((code, languageName) in TARGET_LANGUAGES) {
-            if (code in result) continue
             val single = runCatching {
-                translateSingleLanguage(activeEngine, spanishText, code, languageName)
+                translateSingleLanguage(activeEngine, rules, spanishText, code, languageName)
             }.onFailure { err ->
                 Log.w(TAG, "Single translation for $code failed: ${err.message}")
             }.getOrNull().orEmpty()
@@ -466,25 +426,25 @@ class LocalLlmEngine(private val context: Context) {
 
     private suspend fun translateSingleLanguage(
         activeEngine: Engine,
+        rules: String,
         spanishText: String,
         code: String,
         languageName: String,
     ): String {
+        val rulesBlock = rules.trim().takeIf { it.isNotEmpty() }?.let { "$it\n\n" }.orEmpty()
         val userPrompt = if (code == "ja") {
             """
-                Translate this Spanish railway announcement into natural Japanese (日本語).
-                Keep all numbers, times, platform/track numbers, and coach numbers exact.
-                Output ONLY the Japanese sentence in Japanese script (kanji/hiragana/katakana), with no quotes or romaji.
+                ${rulesBlock}Translate the following Spanish text literally into Japanese (日本語).
+                Output ONLY the literal Japanese translation in Japanese script (kanji/hiragana/katakana) on a single line, with no quotes or romaji.
 
-                Spanish: $spanishText
+                Text: $spanishText
             """.trimIndent()
         } else {
             """
-                Traduce ao galego este aviso ferroviario en español.
-                Conserva exactamente todas as cifras, horas, vías, andéns e coches.
-                Devolve SÓ a tradución en galego nunha soa liña, sen comiñas nin explicacións.
+                ${rulesBlock}Traduce literalmente ao galego o seguinte texto en español.
+                Devolve SÓ a tradución literal en galego nunha soa liña, sen comiñas nin explicacións.
 
-                Aviso: $spanishText
+                Texto: $spanishText
             """.trimIndent()
         }
         val systemPrompt = if (code == "ja") {

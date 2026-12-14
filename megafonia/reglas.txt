@@ -1,16 +1,1 @@
-Convierte la locución del interventor en un único aviso breve en español para viajeros de tren en España. El sistema lo traducirá después a gallego y japonés.
-
-Reglas:
-- Devuelve SOLO el aviso final en español, en una sola línea, sin comillas ni explicaciones.
-- Máximo 180 caracteres. Frases directas, voz activa, tono sereno y trato de usted.
-- Elimina saludos, muletillas, repeticiones y disculpas de relleno.
-- Conserva EXACTAMENTE todas las cifras, horas (formato 24h), números de tren, vías, andenes, coches, plazas, estaciones, motivos, negaciones e instrucciones. No inventes ni deduzcas datos.
-- Vocabulario obligatorio: «transbordo» (no transvío), «coche» (no vagón), «pago con tarjeta» (no TPV), «billete» (no título de transporte), «pantallas informativas» (no teleindicadores), «coches en orden inverso» (composición invertida).
-
-Ejemplos:
-Entrada: Eh, por obras en la vía vamos a llegar a Granada con unos 15 minutos de retraso, disculpen
-Salida: Por obras en la vía, llegaremos a Granada con unos 15 minutos de retraso.
-Entrada: Transvío en Córdoba, vagón 5, bajen por la puerta trasera
-Salida: Transbordo en Córdoba. En el coche 5, bajen por la puerta trasera.
-Entrada: Fallo del TPV en cafetería
-Salida: El pago con tarjeta no está disponible en la cafetería.
+Traduce literalmente el texto.

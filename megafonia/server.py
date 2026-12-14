@@ -19,8 +19,8 @@ from accel import (
     probe_ports,
     server_port,
 )
-from ble_local import LocalBleBroadcaster
 from protocol import (
+    DEMO_SCENARIOS,
     FLAG_TSR,
     LANGUAGE_OPTIONS,
     PREDEFINED_EXAMPLES,
@@ -33,7 +33,7 @@ from protocol import (
     encode_train_status,
     normalize_pa_texts,
 )
-from redaccion import CONTEXT, OUTPUT, RULES, checks, fallback_rewrite, rewrite
+from redaccion import CONTEXT, OUTPUT, RULES, checks, fallback_rewrite, translate_with_llm
 
 ROOT = Path(__file__).parent
 INITIAL_PROMPT = (
@@ -43,6 +43,7 @@ INITIAL_PROMPT = (
 )
 BROADCAST_SECONDS = 120.0
 STATUS_BROADCAST_SECONDS = 600.0
+MAX_HISTORY_ITEMS = 50
 
 console = Flask("operador", static_folder=None)
 console.config["MAX_CONTENT_LENGTH"] = 4_000_000
@@ -57,18 +58,23 @@ accel_info: dict[str, Any] = {}
 _translate_fn: Any = None
 _translate_template_fn: Any = None
 
-local_ble: LocalBleBroadcaster | None = None
-current_mode: str = "pico"
-
 active_payload: bytes | None = None
 active_until: float = 0.0
 active_status_frame: bytes | None = None
 active_status_until: float = 0.0
 status_seq: int = 0
 sent_history: list[dict[str, Any]] = []
-MAX_HISTORY_ITEMS = 50
 active_llm_name: str = ""
 _watchdog_started: bool = False
+
+
+def resolve_llm_path() -> Path:
+    override = os.environ.get("TRENLINK_LLM", "").strip()
+    if override:
+        path = Path(override)
+        return path if path.is_absolute() else ROOT / path
+    best = ROOT / "models/gemma.gguf"
+    return best if best.exists() else ROOT / "models/gemma-3-1b-it.gguf"
 
 
 def discover_llm_models() -> list[dict[str, Any]]:
@@ -88,11 +94,11 @@ def discover_llm_models() -> list[dict[str, Any]]:
     return found
 
 
-def _record_history(texts: dict[str, str], transport: str, frame_count: int) -> dict[str, Any]:
+def _record_history(texts: dict[str, str], frame_count: int) -> dict[str, Any]:
     item = {
         "id": time.time_ns(),
         "timestamp": time.strftime("%H:%M:%S"),
-        "transport": transport,
+        "transport": "Baliza",
         "texts": dict(texts),
         "frame_count": frame_count,
     }
@@ -102,28 +108,10 @@ def _record_history(texts: dict[str, str], transport: str, frame_count: int) -> 
     return item
 
 
-def resolve_llm_path() -> Path:
-    override = os.environ.get("TRENLINK_LLM", "").strip()
-    if override:
-        path = Path(override)
-        return path if path.is_absolute() else ROOT / path
-    best = ROOT / "models/gemma.gguf"
-    return best if best.exists() else ROOT / "models/gemma-3-1b-it.gguf"
-
-
-def _ensure_ble() -> LocalBleBroadcaster:
-    global local_ble, current_mode
-    if local_ble is None:
-        local_ble = LocalBleBroadcaster()
-        current_mode = "ble" if local_ble.is_available() else "pico"
-    return local_ble
-
-
 def init_runtime() -> None:
-    """Load ASR, LLM, translator, local BLE broadcaster, and start Pico watchdog."""
+    """Load ASR, LLM, translator, and start the Pico 2 W watchdog."""
     global asr, editor, accel_info, active_llm_name, _translate_fn, _translate_template_fn, _watchdog_started
     with runtime_lock:
-        _ensure_ble()
         if asr is None:
             asr = ASREngine(ROOT)
         if editor is None:
@@ -198,7 +186,7 @@ def check_probe(verify_handshake: bool = False) -> dict[str, Any]:
             "connected": False,
             "verified": False,
             "device": None,
-            "label": "Conecta la Pico 2 W por USB",
+            "label": "Conecta la baliza por USB",
         }
     device = ports[0]
     if not verify_handshake:
@@ -206,7 +194,7 @@ def check_probe(verify_handshake: bool = False) -> dict[str, Any]:
             "connected": True,
             "verified": False,
             "device": device,
-            "label": f"Pico 2 W detectada ({device})",
+            "label": f"Baliza detectada ({device})",
         }
     for dev in ports:
         try:
@@ -216,7 +204,7 @@ def check_probe(verify_handshake: bool = False) -> dict[str, Any]:
                         "connected": True,
                         "verified": True,
                         "device": dev,
-                        "label": f"Sonda TrenLink verificada · TL2 ({dev})",
+                        "label": f"Baliza verificada · TL2 ({dev})",
                     }
         except serial.SerialException:
             continue
@@ -258,13 +246,6 @@ def _probe_watchdog() -> None:
                     send_probe(pa, attempts=2)
 
 
-def _resolve_mode(requested: str | None) -> str:
-    mode = (requested or current_mode or "pico").strip().lower()
-    if mode not in {"ble", "pico"}:
-        return current_mode
-    return mode
-
-
 def _parse_bool(raw: Any) -> bool:
     if isinstance(raw, bool):
         return raw
@@ -304,7 +285,6 @@ def font(weight):
 
 @console.get("/config")
 def config():
-    ble = _ensure_ble()
     ctx = editor.n_ctx() if editor is not None else CONTEXT
     return dict(
         rules=RULES,
@@ -314,6 +294,7 @@ def config():
         acceleration=accel_info,
         languages=LANGUAGE_OPTIONS,
         examples=PREDEFINED_EXAMPLES,
+        demo_scenarios=DEMO_SCENARIOS,
         train_states=[
             {
                 "code": s.code,
@@ -324,13 +305,18 @@ def config():
             for s in TRAIN_STATES
         ],
         stations=STATION_OPTIONS,
-        mode=current_mode,
-        local_ble=ble.status(),
         probe=check_probe(verify_handshake=False),
         history=list(sent_history),
         models=discover_llm_models(),
         active_model=active_llm_name or resolve_llm_path().name,
     )
+
+
+@console.get("/probe")
+@console.post("/probe/check")
+def probe_status():
+    verify = request.method == "POST" or _parse_bool(request.args.get("verify"))
+    return dict(probe=check_probe(verify_handshake=verify))
 
 
 @console.get("/history")
@@ -378,40 +364,6 @@ def select_model():
     )
 
 
-@console.get("/probe")
-@console.post("/probe/check")
-def probe_status():
-    ble = _ensure_ble()
-    verify = request.method == "POST" or _parse_bool(request.args.get("verify"))
-    probe = check_probe(verify_handshake=verify)
-    return dict(
-        probe=probe,
-        local_ble=ble.status(),
-        mode=current_mode,
-    )
-
-
-@console.post("/mode")
-def set_mode():
-    global current_mode
-    ble = _ensure_ble()
-    requested = str(_read_param("mode", "")).strip().lower()
-    if requested not in {"ble", "pico"}:
-        return {"error": "Modo inválido. Usa 'ble' o 'pico'."}, 400
-    if requested == "ble" and not ble.is_available():
-        return {"error": ble.status()["label"]}, 400
-    with publish_lock:
-        if requested == "pico":
-            ble.stop_all()
-        current_mode = requested
-    return dict(
-        ok=True,
-        mode=current_mode,
-        local_ble=ble.status(),
-        probe=check_probe(verify_handshake=False),
-    )
-
-
 @console.post("/process")
 def process():
     init_runtime()
@@ -424,30 +376,37 @@ def process():
             return {"error": "Graba una frase clara de hasta 30 segundos."}, 400
 
         instructions = request.form.get("rules", "").strip() or RULES
+        result = text
         used_llm = False
         used_template = False
         extra_warnings: list[str] = []
         used_tokens = 0
 
-        try:
-            result, used_tokens = rewrite(editor, instructions, text)
-            used_llm = True
-        except ValueError as exc:
-            return {"error": str(exc)}, 400
-        except Exception:
-            result = fallback_rewrite(text)
-            extra_warnings.append("El modelo local no respondió; se aplicaron las reglas locales.")
-
         template_hit = _translate_template_fn(result) if _translate_template_fn else None
         if template_hit:
-            texts = template_hit
+            texts = {**template_hit, "es": result}
             used_template = True
         else:
+            llm_texts: dict[str, str] = {"es": result}
             try:
-                texts = _translate_fn(result)
+                llm_texts, used_tokens = translate_with_llm(editor, instructions, result)
+                used_llm = True
+            except ValueError as exc:
+                return {"error": str(exc)}, 400
             except Exception:
-                texts = {code: result for code in REQUIRED_LANGUAGES}
-                extra_warnings.append("La traducción automática falló; se enviará la versión en español.")
+                extra_warnings.append("El modelo LLM no respondió; se usó traducción de respaldo.")
+
+            missing = [code for code in REQUIRED_LANGUAGES if not llm_texts.get(code)]
+            if missing:
+                try:
+                    fallback_map = _translate_fn(result) if _translate_fn else {}
+                except Exception:
+                    fallback_map = {}
+                for code in missing:
+                    llm_texts[code] = fallback_map.get(code) or result
+                if used_llm:
+                    extra_warnings.append(f"Se completó con respaldo: {', '.join(missing)}.")
+            texts = llm_texts
 
         warnings = extra_warnings + checks(text, texts)
         ctx = editor.n_ctx() if editor is not None else CONTEXT
@@ -468,8 +427,6 @@ def process():
 @console.post("/publish")
 def publish():
     global active_payload, active_until
-    ble = _ensure_ble()
-    mode = _resolve_mode(_read_param("mode"))
 
     text = str(_read_param("text", "")).strip()
     raw_texts = _read_param("texts")
@@ -511,41 +468,21 @@ def publish():
         return {"error": str(exc)}, 400
 
     with publish_lock:
-        if mode == "ble":
-            ok, count, detail = ble.publish_pa(packet)
-            if not ok:
-                return {"error": detail, "ok": False, "mode": mode, "local_ble": ble.status()}, 400
-            _record_history(texts, "BLE portátil", count)
-            return dict(
-                ok=True,
-                mode="ble",
-                ble=True,
-                probe=False,
-                raw_size=raw_size,
-                frame_count=count,
-                detail=f"Emitiendo desde el Bluetooth del portátil ({count} tramas · 120 s)",
-                local_ble=ble.status(),
-                history=list(sent_history),
-            )
-
         active_payload = packet
         active_until = time.monotonic() + BROADCAST_SECONDS
         sent = send_probe(packet)
         if sent:
-            _record_history(texts, "Pico 2 W", frame_count)
+            _record_history(texts, frame_count)
     return dict(
         ok=sent,
-        mode="pico",
         probe=sent,
-        ble=False,
         raw_size=raw_size,
         frame_count=frame_count,
         detail=(
-            f"Emitiendo en la sonda TrenLink ({frame_count} tramas · 120 s)"
+            f"Emitiendo en la baliza ({frame_count} tramas · 120 s)"
             if sent
-            else "Envío sin confirmar · Revisa la Pico por USB"
+            else "Envío sin confirmar · Revisa la baliza por USB"
         ),
-        local_ble=ble.status(),
         history=list(sent_history),
     )
 
@@ -553,37 +490,20 @@ def publish():
 @console.post("/clear")
 def clear():
     global active_payload, active_until
-    ble = _ensure_ble()
-    mode = _resolve_mode(_read_param("mode"))
     with publish_lock:
         active_payload = None
         active_until = 0.0
-        if mode == "ble":
-            ok, _ = ble.stop_pa()
-            return dict(
-                ok=ok,
-                mode="ble",
-                ble=ok,
-                probe=False,
-                detail="Aviso retirado del Bluetooth del portátil",
-                local_ble=ble.status(),
-            )
         sent = send_probe(None)
     return dict(
         ok=sent,
-        mode="pico",
         probe=sent,
-        ble=False,
-        detail="Aviso retirado de la sonda Pico 2 W" if sent else "Retirada sin confirmar · Revisa la Pico",
-        local_ble=ble.status(),
+        detail="Aviso retirado de la baliza" if sent else "Retirada sin confirmar · Revisa la baliza",
     )
 
 
 @console.post("/status")
 def publish_status():
     global active_status_frame, active_status_until, status_seq
-    ble = _ensure_ble()
-    mode = _resolve_mode(_read_param("mode"))
 
     try:
         state_code = int(_read_param("state", 0))
@@ -611,70 +531,91 @@ def publish_status():
         )
         frame = encode_train_status(ts)
         summary = ts.summary
-
-        if mode == "ble":
-            ok, detail = ble.publish_status(frame, summary)
-            if not ok:
-                return {"error": detail, "ok": False, "mode": mode, "local_ble": ble.status()}, 400
-            return dict(
-                ok=True,
-                mode="ble",
-                ble=True,
-                probe=False,
-                seq=ts.seq,
-                summary=summary,
-                frame_hex=frame.hex(),
-                detail=f"Estado emitido desde el portátil: {summary}",
-                local_ble=ble.status(),
-            )
-
         active_status_frame = frame
         active_status_until = time.monotonic() + STATUS_BROADCAST_SECONDS
         sent = send_probe_status(frame)
 
     return dict(
         ok=sent,
-        mode="pico",
         probe=sent,
-        ble=False,
         seq=ts.seq,
         summary=summary,
         frame_hex=frame.hex(),
         detail=(
-            f"Estado emitido por Pico 2 W: {summary}"
+            f"Estado emitido por la baliza: {summary}"
             if sent
-            else "Error emitiendo estado BLE · Revisa la Pico por USB"
+            else "Error emitiendo estado BLE · Revisa la baliza por USB"
         ),
-        local_ble=ble.status(),
     )
 
 
 @console.post("/status/clear")
 def clear_status():
     global active_status_frame, active_status_until
-    ble = _ensure_ble()
-    mode = _resolve_mode(_read_param("mode"))
     with publish_lock:
         active_status_frame = None
         active_status_until = 0.0
-        if mode == "ble":
-            ok, _ = ble.stop_status()
-            return dict(
-                ok=ok,
-                mode="ble",
-                ble=ok,
-                probe=False,
-                detail="Emisión de estado detenida",
-                local_ble=ble.status(),
-            )
         sent = send_probe_status(None)
     return dict(
         ok=sent,
-        mode="pico",
         probe=sent,
-        ble=False,
-        detail="Emisión de estado detenida" if sent else "No se pudo detener el estado en la Pico",
-        local_ble=ble.status(),
+        detail="Emisión de estado detenida" if sent else "No se pudo detener el estado en la baliza",
+    )
+
+
+@console.post("/demo")
+def trigger_demo_scenario():
+    global active_payload, active_until, active_status_frame, active_status_until, status_seq
+    scenario_id = str(_read_param("id", "")).strip()
+    scenario = next((s for s in DEMO_SCENARIOS if s["id"] == scenario_id), None)
+    if scenario is None:
+        return {"error": "Escenario de demo no encontrado."}, 404
+
+    texts = dict(scenario["texts"])  # type: ignore[arg-type]
+    try:
+        packet, raw_size, frame_count = encode_pa_packet(texts)
+    except ValueError as exc:
+        return {"error": str(exc)}, 400
+
+    flags = FLAG_TSR if scenario["flag_tsr"] else 0
+    with publish_lock:
+        status_seq = (status_seq % 65000) + 1
+        ts = TrainStatus(
+            seq=status_seq,
+            state_code=int(scenario["state"]),  # type: ignore[arg-type]
+            speed_kmh=int(scenario["speed_kmh"]),  # type: ignore[arg-type]
+            delay_minutes=int(scenario["delay_minutes"]),  # type: ignore[arg-type]
+            flags=flags,
+            next_stop_index=int(scenario["next_stop_index"]),  # type: ignore[arg-type]
+        )
+        frame = encode_train_status(ts)
+        summary = ts.summary
+        active_status_frame = frame
+        active_status_until = time.monotonic() + STATUS_BROADCAST_SECONDS
+        status_sent = send_probe_status(frame)
+
+        active_payload = packet
+        active_until = time.monotonic() + BROADCAST_SECONDS
+        pa_sent = send_probe(packet)
+        if pa_sent:
+            _record_history(texts, frame_count)
+
+    ok = status_sent and pa_sent
+    return dict(
+        ok=ok,
+        status_sent=status_sent,
+        pa_sent=pa_sent,
+        seq=ts.seq,
+        summary=summary,
+        frame_count=frame_count,
+        raw_size=raw_size,
+        scenario=scenario,
+        detail=(
+            f"Demo emitida ({summary} · {frame_count} tramas)"
+            if ok
+            else "Envío parcial o sin confirmar · Revisa la baliza por USB"
+        ),
+        history=list(sent_history),
     )
 
 
@@ -682,6 +623,4 @@ if __name__ == "__main__":
     init_runtime()
     port = server_port()
     print_startup_banner(accel_info, port)
-    ble_status = _ensure_ble().status()
-    print(f"  Local BLE  : {ble_status['label']}")
     serve(console, host="127.0.0.1", port=port)

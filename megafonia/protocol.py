@@ -100,6 +100,129 @@ PREDEFINED_EXAMPLES: list[dict[str, str]] = [
         "gl": "Reanudamos a marcha sen atraso cara a Antequera AV.",
         "ja": "アンテケラAVに向けて、遅れなく運転を再開しました。",
     },
+    {
+        "es": "Por motivos previstos de regulación de tráfico, nos encontramos parados en Brazatortas.",
+        "gl": "Por motivos previstos de regulación de tráfico, atopámonos parados en Brazatortas.",
+        "ja": "予定された運行調整のため、現在ブラサトルタスで停車しております。",
+    },
+    {
+        "es": "Por limitaciones temporales de velocidad de Adif, el tren circula con 14 minutos de retraso.",
+        "gl": "Por limitacións temporais de velocidade de Adif, o tren circula con 14 minutos de atraso.",
+        "ja": "Adifの臨時速度制限のため、この列車は約14分遅れて運転しています。",
+    },
+    {
+        "es": "Los viajeros con destino Málaga deberán realizar transbordo en la próxima estación, Antequera-Santa Ana, por la vía 3.",
+        "gl": "Os viaxeiros con destino Málaga deberán realizar transbordo na próxima estación, Antequera-Santa Ana, pola vía 3.",
+        "ja": "マラガ行きのお客様は、次のアンテケラ・サンタアナ駅の3番線でお乗り換えください。",
+    },
+    {
+        "es": "Por limitaciones de la infraestructura, el tren circula con 20 minutos de retraso.",
+        "gl": "Por limitacións da infraestrutura, o tren circula con 20 minutos de atraso.",
+        "ja": "インフラ設備の制限により、この列車は約20分遅れて運転しています。",
+    },
+    {
+        "es": "Hemos llegado a la estación de Granada, final de trayecto. Comprueben no olvidar sus pertenencias al descender.",
+        "gl": "Chegamos á estación de Granada, final de traxecto. Comproben non esquecer as súas pertenzas ao descender.",
+        "ja": "終点のグラナダ駅に到着いたしました。お降りの際は、お忘れ物のないようご注意ください。",
+    },
+    {
+        "es": "En breves instantes realizaremos el control de billetes. Tengan preparada su documentación.",
+        "gl": "En breves instantes realizaremos o control de billetes. Teñan preparada a súa documentación.",
+        "ja": "まもなく車内改札を行います。乗車券をご準備ください。",
+    },
+    {
+        "es": "El servicio de cafetería del coche 4 ya está abierto para todos los viajeros.",
+        "gl": "O servizo de cafetería do coche 4 xa está aberto para todos os viaxeiros.",
+        "ja": "4号車のカフェテリアの営業を開始いたしました。",
+    },
+    {
+        "es": "Les recordamos que el coche 1 es coche en silencio. Rogamos silenciar los teléfonos móviles.",
+        "gl": "Lembrámoslles que o coche 1 é coche en silencio. Rogamos silenciar os teléfonos móbiles.",
+        "ja": "1号車は静音車両です。携帯電話はマナーモードに設定してください。",
+    },
+    {
+        "es": "La asistencia para personas con movilidad reducida estará esperando en el andén de Córdoba junto al coche 5.",
+        "gl": "A asistencia para persoas con mobilidade reducida estará agardando na plataforma de Córdoba xunto ao coche 5.",
+        "ja": "お身体の不自由なお客様への介助スタッフは、コルドバ駅ホームの5号車付近でお待ちしております。",
+    },
+    {
+        "es": "Próxima parada, Puente Genil-Herrera. La salida se efectuará por el lado derecho en sentido de la marcha.",
+        "gl": "Próxima parada, Puente Genil-Herrera. A saída efectuarase polo lado dereito no sentido da marcha.",
+        "ja": "次の停車駅はプエンテ・ヘニル・エレーラです。進行方向右側のドアが開きます。",
+    },
+]
+
+DEMO_SCENARIOS: list[dict[str, object]] = [
+    {
+        "id": "brazatortas",
+        "title": "1. Brazatortas · Parado por regulación de tráfico (0 km/h)",
+        "state": 1,  # Parado
+        "speed_kmh": 0,
+        "delay_minutes": 0,
+        "next_stop_index": 1,  # Córdoba (tramo Madrid -> Córdoba)
+        "flag_tsr": False,
+        "texts": {
+            "es": "Por motivos previstos de regulación de tráfico, nos encontramos parados en Brazatortas.",
+            "gl": "Por motivos previstos de regulación de tráfico, atopámonos parados en Brazatortas.",
+            "ja": "予定された運行調整のため、現在ブラサトルタスで停車しております。",
+        },
+    },
+    {
+        "id": "cordoba_ltv",
+        "title": "2. Entrada de Córdoba · LTV Adif (+14 min · 110 km/h)",
+        "state": 5,  # Circulando con retraso
+        "speed_kmh": 110,
+        "delay_minutes": 14,
+        "next_stop_index": 1,  # Córdoba
+        "flag_tsr": True,
+        "texts": {
+            "es": "Por limitaciones temporales de velocidad de Adif, el tren circula con 14 minutos de retraso.",
+            "gl": "Por limitacións temporais de velocidade de Adif, o tren circula con 14 minutos de atraso.",
+            "ja": "Adifの臨時速度制限のため、この列車は約14分遅れて運転しています。",
+        },
+    },
+    {
+        "id": "antequera_malaga",
+        "title": "3. Próxima Antequera-Santa Ana · Transbordo Málaga vía 3 (+14 min · 140 km/h)",
+        "state": 3,  # Llegando a estación
+        "speed_kmh": 140,
+        "delay_minutes": 14,
+        "next_stop_index": 3,  # Antequera-Santa Ana
+        "flag_tsr": False,
+        "texts": {
+            "es": "Los viajeros con destino Málaga deberán realizar transbordo en la próxima estación, Antequera-Santa Ana, por la vía 3.",
+            "gl": "Os viaxeiros con destino Málaga deberán realizar transbordo na próxima estación, Antequera-Santa Ana, pola vía 3.",
+            "ja": "マラガ行きのお客様は、次のアンテケラ・サンタアナ駅の3番線でお乗り換えください。",
+        },
+    },
+    {
+        "id": "loja_infraestructura",
+        "title": "4. Entrando a Loja · Limitaciones infraestructura (+20 min · 90 km/h)",
+        "state": 5,  # Circulando con retraso
+        "speed_kmh": 90,
+        "delay_minutes": 20,
+        "next_stop_index": 5,  # Granada (tramo Antequera AV -> Granada)
+        "flag_tsr": True,
+        "texts": {
+            "es": "Por limitaciones de la infraestructura, el tren circula con 20 minutos de retraso.",
+            "gl": "Por limitacións da infraestrutura, o tren circula con 20 minutos de atraso.",
+            "ja": "インフラ設備の制限により、この列車は約20分遅れて運転しています。",
+        },
+    },
+    {
+        "id": "granada_llegada",
+        "title": "5. Llegada a Granada · Final de trayecto (+20 min · 0 km/h)",
+        "state": 4,  # En estación
+        "speed_kmh": 0,
+        "delay_minutes": 20,
+        "next_stop_index": 5,  # Granada
+        "flag_tsr": False,
+        "texts": {
+            "es": "Hemos llegado a la estación de Granada, final de trayecto. Comprueben no olvidar sus pertenencias al descender.",
+            "gl": "Chegamos á estación de Granada, final de traxecto. Comproben non esquecer as súas pertenzas ao descender.",
+            "ja": "終点のグラナダ駅に到着いたしました。お降りの際は、お忘れ物のないようご注意ください。",
+        },
+    },
 ]
 
 

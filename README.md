@@ -5,6 +5,7 @@ Prototipo de información al viajero con verificación del tren, seguimiento del
 | Carpeta | Contenido |
 | --- | --- |
 | [megafonía](megafonia/) | Consola de grabación, modelos locales y firmware de la sonda Pico 2 W. |
+| [visor](visor/) | Visor web en vivo con `scrcpy` para 1–2 móviles Android (**Usuario** e **Interventor**) e **iOS** opcional. |
 | [android/](android/) | [AVE Madrid–Granada](docs/ANDROID.md#ave-madridgranada), MZA Cercanías y consola móvil **MZA · Interventor** (USB-OTG → Pico 2 W + LLM local). |
 | [ios/](ios/) | App SwiftUI, extensión de Live Activities, paquete Swift y simulador de balizas para macOS. |
 | [docs/](docs/) | Guías de compilación y demostración, fuentes de datos y protocolo BLE. |

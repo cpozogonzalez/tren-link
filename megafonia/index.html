@@ -107,8 +107,7 @@ small{font-size:13px;color:var(--gray)}
   <div class="bar">
     <div class="brand"><strong>MZA</strong>TrenLink</div>
     <div class="pills">
-      <button type="button" class="pill lilac" id="pill-mode" title="Pulsa para alternar entre Bluetooth directo y Pico 2 W USB"><span class="dot"></span><span id="pill-mode-text">BLE…</span></button>
-      <button type="button" class="pill" id="pill-pico" title="Pulsa para verificar la sonda Pico 2 W (TL2)"><span class="dot"></span><span id="pill-pico-text">Pico 2 W…</span></button>
+      <button type="button" class="pill" id="pill-pico" title="Pulsa para verificar la baliza por USB (TL2)"><span class="dot"></span><span id="pill-pico-text">Baliza…</span></button>
       <button type="button" class="pill lilac" id="pill-llm" title="Seleccionar modelo LLM local"><span class="dot"></span><span id="pill-llm-text">LLM…</span></button>
     </div>
   </div>
@@ -197,10 +196,10 @@ small{font-size:13px;color:var(--gray)}
       <textarea id="original" rows="4" placeholder="Graba una locución o escribe el aviso aquí." aria-label="Transcripción"></textarea>
       <nav>
         <button type="button" class="primary" id="record">Grabar</button>
-        <button type="button" id="process">Aplicar reglas</button>
+        <button type="button" id="process">Traducir aviso</button>
       </nav>
       <details>
-        <summary>Reglas de redacción</summary>
+        <summary>Reglas de traducción</summary>
         <textarea id="rules" rows="12" aria-label="Reglas"></textarea>
         <div class="rules-bar">
           <small id="budget"></small>
@@ -217,13 +216,24 @@ small{font-size:13px;color:var(--gray)}
       <div class="chips" id="lang-chips"></div>
       <textarea id="result" rows="4" aria-label="Texto para publicar" placeholder="El aviso aparecerá aquí para revisarlo"></textarea>
       <nav>
-        <button type="button" class="primary" id="send" disabled>Enviar por Bluetooth</button>
+        <button type="button" class="primary" id="send" disabled>Enviar a la baliza</button>
         <button type="button" class="linkbtn" id="clear">Retirar</button>
       </nav>
       <p id="warn"></p>
       <label class="toggle-row"><input type="checkbox" id="auto"> Enviar automáticamente tras procesar</label>
     </section>
   </article>
+
+  <!-- Escenarios de demo (debajo del todo) -->
+  <section class="card full" style="margin-bottom:36px">
+    <div class="row">
+      <h2><svg class="glyph" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>Guion de demo</h2>
+      <small id="demo-meta">Cambia estado del tren y emite el aviso correspondiente</small>
+    </div>
+    <select id="demo-scenario" class="accent" aria-label="Seleccionar escenario de demo">
+      <option value="">Seleccionar escenario de demo (emite estado + megafonía) ▾</option>
+    </select>
+  </section>
 </main>
 
 <!-- Modal: Historial de avisos enviados -->
@@ -257,8 +267,8 @@ const statusText = text => { el('state').textContent = text }
 const REQUIRED_LANGS = ['es', 'gl', 'ja']
 
 let recorder, timer, busy = false, statusBusy = false
-let texts = {}, selectedLang = 'es', defaultRules = '', examples = []
-let currentMode = 'pico', localBleState = { available: false, active: false, label: '' }, probeState = { connected: false, verified: false, label: '' }
+let texts = {}, selectedLang = 'es', defaultRules = '', examples = [], demoScenarios = []
+let probeState = { connected: false, verified: false, label: '' }
 let trainStates = [], stations = [], sentHistory = [], llmModels = [], activeModel = ''
 let tsStateCode = 0, tsSpeed = 250, tsDelay = 0, tsStopIdx = 0, tsFlagTsr = false
 
@@ -299,27 +309,16 @@ function renderLangChips() {
 }
 
 function updateTransportUi() {
-  const pillMode = el('pill-mode')
   const modeStatus = el('mode-status')
-  if (currentMode === 'ble') {
-    pillMode.className = 'pill ' + (localBleState.active ? 'ok' : 'lilac')
-    el('pill-mode-text').textContent = localBleState.active ? 'BT directo · Emitiendo' : 'BT directo · Toca para Pico USB'
-    modeStatus.textContent = localBleState.label || 'Bluetooth del portátil'
-    modeStatus.classList.toggle('active', Boolean(localBleState.active))
-    el('send').textContent = 'Enviar por Bluetooth'
-  } else {
-    pillMode.className = 'pill ' + (probeState.connected ? 'ok' : '')
-    el('pill-mode-text').textContent = localBleState.available ? 'Pico USB · Toca para BT' : 'Pico 2 W (USB)'
-    modeStatus.textContent = probeState.label || 'Conecta la Pico 2 W por USB'
-    modeStatus.classList.toggle('active', Boolean(probeState.verified || probeState.connected))
-    el('send').textContent = 'Enviar a la Pico 2 W'
-  }
+  modeStatus.textContent = probeState.label || 'Conecta la baliza por USB'
+  modeStatus.classList.toggle('active', Boolean(probeState.verified || probeState.connected))
+  el('send').textContent = 'Enviar a la baliza'
 
   const pillPico = el('pill-pico')
   pillPico.classList.toggle('ok', Boolean(probeState.connected))
   el('pill-pico-text').textContent = probeState.verified
-    ? 'Pico 2 W · TL2'
-    : (probeState.connected ? 'Pico 2 W USB' : 'Sin Pico 2 W')
+    ? 'Baliza detectada · TL2'
+    : (probeState.connected ? 'Baliza detectada' : 'Sin baliza')
 
   el('pill-llm-text').textContent = `LLM: ${activeModel || 'Gemma'}`
   el('pill-llm').classList.toggle('ok', Boolean(activeModel))
@@ -457,7 +456,7 @@ function refresh() {
 
 function lock(flag) {
   busy = flag
-  for (const name of ['process', 'record', 'clear', 'original', 'result', 'auto', 'examples', 'rules', 'restore-rules']) {
+  for (const name of ['process', 'record', 'clear', 'original', 'result', 'auto', 'examples', 'rules', 'restore-rules', 'demo-scenario']) {
     el(name).disabled = flag
   }
   renderLangChips()
@@ -487,14 +486,12 @@ async function send() {
     snapshot[code] = val || fallbackEs
   }
   const form = new FormData()
-  form.set('mode', currentMode)
   form.set('text', snapshot.es)
   form.set('texts', JSON.stringify(snapshot))
   lock(true)
-  statusText(currentMode === 'ble' ? 'Emitiendo desde el Bluetooth del portátil…' : 'Enviando aviso a la Pico 2 W…')
+  statusText('Enviando aviso a la baliza…')
   try {
     const reply = await api('publish', form)
-    if (reply.local_ble) localBleState = reply.local_ble
     if (reply.history) sentHistory = reply.history
     statusText(reply.detail || (reply.ok ? 'Aviso emitido' : 'Envío sin confirmar'))
   } catch (e) {
@@ -512,7 +509,7 @@ async function processAudio(blob) {
   resetTexts()
   el('warn').textContent = ''
   lock(true)
-  statusText(blob ? 'Transcribiendo y redactando en el portátil…' : 'Aplicando reglas y traduciendo…')
+  statusText(blob ? 'Transcribiendo y traduciendo con Gemma…' : 'Traduciendo aviso con Gemma…')
   try {
     const reply = await api('process', form)
     el('original').value = reply.original
@@ -593,7 +590,6 @@ el('ts-send').onclick = async () => {
   statusBusy = true
   el('ts-send').disabled = el('ts-stop').disabled = true
   const form = new FormData()
-  form.set('mode', currentMode)
   form.set('state', String(tsStateCode))
   form.set('speed_kmh', String(tsSpeed))
   form.set('delay_minutes', String(tsDelay))
@@ -601,7 +597,6 @@ el('ts-send').onclick = async () => {
   form.set('flag_tsr', tsFlagTsr ? '1' : '0')
   try {
     const reply = await api('status', form)
-    if (reply.local_ble) localBleState = reply.local_ble
     statusText(reply.detail || 'Estado del tren emitido')
     updateTransportUi()
   } catch (e) {
@@ -615,11 +610,8 @@ el('ts-stop').onclick = async () => {
   if (statusBusy) return
   statusBusy = true
   el('ts-send').disabled = el('ts-stop').disabled = true
-  const form = new FormData()
-  form.set('mode', currentMode)
   try {
-    const reply = await api('status/clear', form)
-    if (reply.local_ble) localBleState = reply.local_ble
+    const reply = await api('status/clear', new FormData())
     statusText(reply.detail || 'Emisión de estado detenida')
     updateTransportUi()
   } catch (e) {
@@ -630,33 +622,11 @@ el('ts-stop').onclick = async () => {
   }
 }
 
-el('pill-mode').onclick = async () => {
-  if (busy) return
-  const target = currentMode === 'ble' ? 'pico' : 'ble'
-  if (target === 'ble' && !localBleState.available) {
-    statusText(localBleState.label || 'Bluetooth local no disponible')
-    return
-  }
-  const form = new FormData()
-  form.set('mode', target)
-  try {
-    const reply = await api('mode', form)
-    currentMode = reply.mode
-    if (reply.local_ble) localBleState = reply.local_ble
-    if (reply.probe) probeState = reply.probe
-    updateTransportUi()
-    statusText(currentMode === 'ble' ? 'Modo activo: Bluetooth directo (sin Pico)' : 'Modo activo: Sonda Pico 2 W (USB)')
-  } catch (e) {
-    statusText(e.message)
-  }
-}
-
 el('pill-pico').onclick = async () => {
-  statusText('Verificando sonda Pico 2 W por USB (TL2)…')
+  statusText('Verificando baliza por USB (TL2)…')
   try {
     const reply = await api('probe/check', new FormData())
     if (reply.probe) probeState = reply.probe
-    if (reply.local_ble) localBleState = reply.local_ble
     updateTransportUi()
     statusText(probeState.label)
   } catch (e) {
@@ -750,15 +720,12 @@ el('result').oninput = () => {
 }
 el('restore-rules').onclick = () => {
   el('rules').value = defaultRules
-  statusText('Reglas de redacción restauradas')
+  statusText('Reglas de traducción restauradas')
 }
 el('clear').onclick = async () => {
-  const form = new FormData()
-  form.set('mode', currentMode)
   lock(true)
   try {
-    const reply = await api('clear', form)
-    if (reply.local_ble) localBleState = reply.local_ble
+    const reply = await api('clear', new FormData())
     resetTexts()
     el('original').value = el('warn').textContent = ''
     statusText(reply.detail || (reply.ok ? 'Aviso retirado' : 'Retirada sin confirmar'))
@@ -786,12 +753,55 @@ fetch('/config').then(r => r.json()).then(data => {
     sel.appendChild(opt)
   })
 
+  demoScenarios = data.demo_scenarios || []
+  const demoSel = el('demo-scenario')
+  demoScenarios.forEach(sc => {
+    const opt = document.createElement('option')
+    opt.value = sc.id
+    opt.textContent = sc.title
+    demoSel.appendChild(opt)
+  })
+
+  demoSel.onchange = async () => {
+    const id = demoSel.value
+    if (!id || busy) return
+    const sc = demoScenarios.find(item => item.id === id)
+    if (!sc) return
+    tsStateCode = sc.state
+    tsSpeed = sc.speed_kmh
+    tsDelay = sc.delay_minutes
+    tsStopIdx = sc.next_stop_index
+    tsFlagTsr = Boolean(sc.flag_tsr)
+    updateTrainSummary()
+
+    el('original').value = sc.texts.es
+    texts = { es: sc.texts.es, gl: sc.texts.gl, ja: sc.texts.ja }
+    selectedLang = 'es'
+    el('result').value = sc.texts.es
+    el('warn').textContent = ''
+    renderLangChips()
+    refresh()
+
+    lock(true)
+    statusText(`Emitiendo escenario: ${sc.title}…`)
+    try {
+      const form = new FormData()
+      form.set('id', sc.id)
+      const reply = await api('demo', form)
+      if (reply.history) sentHistory = reply.history
+      el('demo-meta').textContent = `${reply.summary || ''} · ${reply.ok ? 'Emitido en baliza' : 'Revisa la baliza'}`
+      statusText(reply.detail || 'Escenario de demo emitido')
+    } catch (e) {
+      statusText(e.message)
+    } finally {
+      lock(false)
+    }
+  }
+
   trainStates = data.train_states || []
   stations = data.stations || []
   renderTrainControls()
 
-  currentMode = data.mode || 'pico'
-  if (data.local_ble) localBleState = data.local_ble
   if (data.probe) probeState = data.probe
   renderLangChips()
   refresh()

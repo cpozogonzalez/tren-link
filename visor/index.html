@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor de dispositivos · TrenLink</title>
+<style>
+@font-face{font-family:RenfeSans;src:url(/fonts/regular);font-weight:400;font-display:swap}
+@font-face{font-family:RenfeSans;src:url(/fonts/medium);font-weight:500;font-display:swap}
+@font-face{font-family:RenfeSans;src:url(/fonts/bold);font-weight:700;font-display:swap}
+:root{
+  --purple:#5b064b;
+  --active:#81005e;
+  --tint:#efe6ee;
+  --blue:#064e91;
+  --bluebg:#e8f1fb;
+  --edge:#dbdce2;
+  --gray:#60636c;
+  --crimson:#aa213c;
+  --crimsonbg:#fcecef;
+  --ok:#137333;
+  --okbg:#e6f4ea;
+  --warn:#81400a;
+  --warnbg:#fff2dc;
+  --bg:#f6f6f8;
+  --ink:#161519;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 RenfeSans,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+main,.bar{width:min(1360px,94%);margin:0 auto}
+main{flex:1;padding-bottom:32px}
+header{background:white;border-bottom:1px solid var(--edge);position:sticky;top:0;z-index:30}
+.bar,.row,.route,button,.brand,.pills,.chips,.toolbar,.slot-head{display:flex;align-items:center;gap:10px}
+.bar,.row,.slot-head{justify-content:space-between}
+.bar{min-height:66px;flex-wrap:wrap;padding:8px 0}
+.brand{font-size:20px;color:var(--purple);font-weight:500}
+.brand strong{font:bold italic 31px Arial;letter-spacing:-3px;padding-right:18px;border-right:1px solid var(--edge)}
+.brand small{font-size:13px;color:var(--gray);font-weight:500;margin-left:2px}
+.pills{flex-wrap:wrap;gap:8px}
+.pill{border:1px solid var(--edge);background:#f9f9fb;color:var(--gray);border-radius:20px;padding:6px 13px;min-height:34px;font-size:13px;font-weight:600;gap:7px}
+.pill:hover:enabled{background:var(--tint);color:var(--purple);border-color:#d2b7cd}
+.pill.ok{background:var(--okbg);border-color:#b7dfc3;color:var(--ok)}
+.pill.lilac{background:var(--tint);border-color:#d9bdd5;color:var(--purple)}
+.pill.blue{background:var(--bluebg);border-color:#b9d4f2;color:var(--blue)}
+.pill.crimson{background:var(--crimsonbg);border-color:#efc2cb;color:var(--crimson)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+h1,h2,h3,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:1.5px solid var(--purple);background:white;color:var(--purple);font-weight:700;border-radius:32px;padding:0 15px;min-height:36px;font-size:13px;justify-content:center;transition:background .18s,border-color .18s,color .18s,transform .12s}
+button:hover:enabled{background:var(--tint)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #bb79ab;outline-offset:2px}
+button:disabled{background:#e8e8ec;border-color:#e8e8ec;color:#73747d;cursor:default}
+.primary{color:white;background:var(--purple)}
+.primary:hover:enabled{background:var(--active)}
+.danger{color:var(--crimson);border-color:var(--crimson);background:white}
+.danger:hover:enabled{background:var(--crimsonbg)}
+.ghost{border-color:var(--edge);color:var(--ink);background:white;font-weight:600}
+.ghost:hover:enabled{background:var(--tint);border-color:#d2b7cd;color:var(--purple)}
+button svg,.glyph{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Compact AVE stage banner matching megafonia/index.html */
+#hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(112deg,#46083e,#660650 62%,#8c1266);
+  color:white;border-radius:18px;padding:18px 26px;margin:18px 0 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+}
+#hero-bg{position:absolute;width:44%;max-width:460px;right:0;bottom:-6px;z-index:-1;pointer-events:none;opacity:.32}
+.route{font-size:15px;font-weight:500;flex-wrap:wrap;opacity:.92;margin-bottom:4px}
+.route svg{width:46px;height:20px}
+.route .number{font-size:13px;opacity:.85;border-right:1px solid #ffffff55;padding-right:11px}
+#hero h1{font-size:clamp(22px,2.4vw,30px);letter-spacing:-.5px;line-height:1.15}
+.hero-sub{font-size:13px;opacity:.85;margin-top:3px}
+.hero-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero-select{
+  background:#ffffff1c;color:white;border:1px solid #ffffff44;border-radius:24px;
+  padding:7px 14px;font-size:13px;font-weight:600;min-height:36px;
+}
+.hero-select option{color:var(--ink);background:white}
+.hero-btn{background:#ffffff1c;color:white;border-color:#ffffff55}
+.hero-btn:hover:enabled{background:#ffffff30;color:white}
+
+/* Banner warning for missing adb/scrcpy */
+#global-warn:not(:empty){
+  margin:0 0 16px;padding:12px 16px;background:var(--warnbg);color:var(--warn);
+  border:1px solid #f0d2a0;border-radius:14px;font-size:14px;font-weight:500;
+}
+
+/* Device Stage Grid */
+.stage-grid{
+  display:grid;gap:20px;align-items:stretch;justify-content:center;
+}
+.stage-grid[data-cols="1"]{grid-template-columns:minmax(320px,460px)}
+.stage-grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(310px,470px))}
+.stage-grid[data-cols="3"]{grid-template-columns:repeat(3,minmax(280px,420px))}
+
+.device-card{
+  background:white;border:1px solid #e4e3e8;border-radius:20px;padding:16px 18px 18px;
+  box-shadow:0 4px 16px #370c3008;display:flex;flex-direction:column;gap:12px;
+  transition:border-color .2s,box-shadow .2s;
+}
+.device-card[hidden]{display:none}
+.device-card.live{border-color:#d4b6cf;box-shadow:0 8px 24px #5b064b12}
+.device-card.role-ios.live{border-color:#b6d1ee;box-shadow:0 8px 24px #064e9114}
+
+.slot-title{display:flex;align-items:center;gap:9px}
+.slot-title h2{font-size:18px;letter-spacing:-.2px}
+.role-badge{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:12px;letter-spacing:.1px}
+.role-usuario .role-badge{background:var(--tint);color:var(--purple)}
+.role-interventor .role-badge{background:var(--crimsonbg);color:var(--crimson)}
+.role-ios .role-badge{background:var(--bluebg);color:var(--blue)}
+
+.status-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--gray)}
+.status-tag .dot{width:7px;height:7px;border-radius:50%;background:#b0b3bc}
+.status-tag.live{color:var(--ok)}
+.status-tag.live .dot{background:var(--ok);box-shadow:0 0 0 4px #13733322}
+.status-tag.connecting{color:var(--purple)}
+.status-tag.connecting .dot{background:var(--purple);animation:pulse 1s infinite}
+.status-tag.error{color:var(--crimson)}
+.status-tag.error .dot{background:var(--crimson)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #5b064b25}}
+
+.controls-row{display:flex;align-items:center;gap:8px}
+.controls-row select{
+  flex:1;min-width:0;border-radius:12px;background:#fafafc;color:var(--ink);
+  font-size:13px;font-weight:500;padding:8px 10px;border:1.2px solid var(--edge);
+}
+
+/* Realistic Phone Bezel */
+.bezel-wrap{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  padding:4px 0;min-height:420px;
+}
+.phone-bezel{
+  position:relative;
+  background:linear-gradient(160deg,#25242a,#121216 55%,#1d1c22);
+  border-radius:36px;padding:10px;
+  box-shadow:0 14px 34px #1615192e,inset 0 0 0 1.5px #ffffff1f;
+  display:inline-flex;align-items:center;justify-content:center;
+  max-width:100%;width:auto;height:auto;
+  transition:transform .2s ease;
+}
+.phone-screen{
+  position:relative;
+  height:min(64vh,640px);width:auto;max-width:100%;
+  aspect-ratio:var(--screen-ar, 9 / 19.5);
+  background:#0c0c10;border-radius:26px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.phone-bezel.landscape .phone-screen{
+  width:min(100%,420px);height:auto;max-height:52vh;
+}
+.phone-notch{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  width:12px;height:12px;border-radius:50%;background:#050507;
+  box-shadow:0 0 0 1px #ffffff1a;z-index:5;pointer-events:none;
+}
+.role-ios .phone-notch{
+  width:72px;height:18px;border-radius:12px;top:9px;
+}
+.phone-screen canvas,
+.phone-screen img.ios-img{
+  width:100%;height:100%;max-width:100%;max-height:100%;
+  object-fit:contain;object-position:center center;
+  display:block;margin:auto;
+  touch-action:none;user-select:none;outline:none;
+}
+.phone-screen img.ios-img.cover-fit{object-fit:cover}
+.phone-screen canvas{cursor:pointer}
+
+.screen-placeholder{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;padding:24px;gap:12px;color:#c7c6d1;
+  background:radial-gradient(circle at 50% 30%,#2c1028,#111015 72%);
+}
+.role-ios .screen-placeholder{
+  background:radial-gradient(circle at 50% 30%,#0c2542,#0f1218 72%);
+}
+.screen-placeholder[hidden]{display:none}
+.screen-placeholder svg{width:40px;height:40px;stroke:#ffffff88;fill:none;stroke-width:1.4}
+.screen-placeholder strong{color:white;font-size:15px}
+.screen-placeholder p{font-size:12.5px;line-height:1.45;color:#b8b7c4;max-width:230px}
+.screen-placeholder .err-msg{color:#ffb4c1;font-weight:600}
+
+.fps-badge{
+  position:absolute;bottom:10px;right:10px;z-index:6;pointer-events:none;
+  background:#0000008c;color:#ffffffdc;font-size:11px;font-weight:600;
+  padding:3px 8px;border-radius:10px;backdrop-filter:blur(4px);
+}
+.fps-badge:empty{display:none}
+
+/* Bottom phone toolbar */
+.toolbar{justify-content:center;flex-wrap:wrap;gap:6px;padding-top:2px}
+.icon-btn{
+  border:1px solid var(--edge);background:#fafafc;color:var(--ink);
+  border-radius:12px;padding:0 10px;min-height:33px;font-size:12px;font-weight:600;gap:5px;
+}
+.icon-btn:hover:enabled{background:var(--tint);border-color:#d2b7cd;color:var(--purple)}
+.icon-btn svg{width:15px;height:15px}
+
+/* iOS mode chips */
+.ios-modes{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--edge);background:white;color:#2b2a30;border-radius:10px;
+  padding:5px 10px;min-height:31px;font-size:12px;font-weight:600;
+}
+.chip:hover:enabled{background:var(--bluebg);border-color:#aac8ea;color:var(--blue)}
+.chip.active{background:var(--blue);border-color:var(--blue);color:white}
+.ios-subcontrols{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--gray)}
+.ios-subcontrols select{
+  flex:1;min-width:140px;border-radius:10px;padding:6px 9px;border:1px solid var(--edge);background:#fafafc;font-size:12px;
+}
+.ios-hint{font-size:12px;color:var(--gray);background:#f6f7fb;border:1px solid var(--edge);border-radius:10px;padding:8px 10px}
+.ios-hint code{font-family:ui-monospace,monospace;font-size:11.5px;background:#e8eaf0;padding:1px 5px;border-radius:5px}
+
+/* Presentation / Fullscreen mode */
+body.present{background:linear-gradient(135deg,#2a0425,#4d0641 55%,#6b0b57)}
+body.present header{background:#23041fcc;border-bottom-color:#ffffff22;backdrop-filter:blur(10px)}
+body.present .brand{color:white}
+body.present .brand strong{border-right-color:#ffffff33}
+body.present .brand small{color:#e6cde1}
+body.present #hero{display:none}
+body.present .device-card{background:#ffffff12;border-color:#ffffff24;color:white;backdrop-filter:blur(8px)}
+body.present .device-card.live{border-color:#ffffff4d}
+body.present .controls-row,body.present .ios-modes,body.present .ios-hint{display:none}
+body.present .status-tag{color:#e7d3e3}
+body.present .status-tag.live{color:#9ff0bf}
+body.present .icon-btn{background:#ffffff1a;border-color:#ffffff2a;color:white}
+body.present .icon-btn:hover:enabled{background:#ffffff30;color:white}
+body.present .phone-screen{height:min(76vh,780px)}
+body.present main{padding-top:16px}
+
+/* Spotlight modal */
+.spotlight-backdrop{
+  position:fixed;inset:0;background:#0e0a10cc;display:none;align-items:center;justify-content:center;
+  padding:20px;z-index:60;backdrop-filter:blur(6px);
+}
+.spotlight-backdrop.open{display:flex}
+.spotlight-box{
+  display:flex;flex-direction:column;align-items:center;gap:14px;max-width:95vw;max-height:94vh;
+}
+.spotlight-head{display:flex;align-items:center;gap:14px;color:white}
+.spotlight-head h3{font-size:18px}
+
+@media(max-width:1040px){
+  .stage-grid[data-cols="3"]{grid-template-columns:repeat(2,minmax(280px,1fr))}
+}
+@media(max-width:700px){
+  .stage-grid[data-cols="2"],.stage-grid[data-cols="3"]{grid-template-columns:minmax(260px,1fr)}
+  #hero{padding:16px 18px}
+}
+</style>
+
+<header>
+  <div class="bar">
+    <div class="brand">
+      <strong>MZA</strong>TrenLink <small>Visor</small>
+    </div>
+    <div class="pills">
+      <button type="button" class="pill" id="pill-adb" title="Pulsa para actualizar dispositivos ADB">
+        <span class="dot"></span><span id="pill-adb-text">Buscando ADB…</span>
+      </button>
+      <button type="button" class="pill" id="toggle-interventor" title="Mostrar u ocultar segundo móvil Android (Interventor)">
+        <span class="dot"></span><span id="toggle-interventor-text">Interventor</span>
+      </button>
+      <button type="button" class="pill" id="toggle-ios" title="Mostrar u ocultar pantalla de iOS">
+        <span class="dot"></span><span id="toggle-ios-text">iOS (opcional)</span>
+      </button>
+      <button type="button" class="ghost" id="btn-present" title="Modo presentación para demos">
+        <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        <span id="present-label">Presentación</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="hero">
+    <svg id="hero-bg" viewBox="0 0 680 240" fill="none" aria-hidden="true">
+      <path fill="#ffffff0d" d="M0 226L125 156L163 168L289 83L319 90L403 35L454 63L510 28L598 83L680 11V240H0Z"/>
+      <g stroke="#ffffff80" stroke-linejoin="round">
+        <path d="M680 56L380 137Q349 145 315 171L247 211Q226 225 263 224L680 148Z" fill="#720c58" stroke-width="2"/>
+        <path d="M380 137L435 139L680 75M315 171L365 170L418 142L357 146Z" fill="#ffffff33"/>
+        <path d="M680 155L160 240M680 174L228 240M680 197L351 240" stroke-opacity=".5"/>
+      </g>
+    </svg>
+    <div>
+      <div class="route">
+        <svg viewBox="0 0 58 26" fill="white" role="img" aria-label="AVE">
+          <path d="M43.07,20.123V5.869H56.982V8.376H46.097V11.632H54.913V14.12H46.097V17.615H57.154V20.122H43.07V20.123Z"/>
+          <path d="M11.398,5.869H8.955L0,20.123H3.443L5.39,17.023H14.962L16.909,20.123H20.353L11.398,5.869ZM7.197,14.147L10.175,9.407L13.153,14.147H7.196H7.197Z"/>
+          <path d="M22.469,6.797C22.898,6.377 23.355,6.003 23.843,5.694V19.251C23.355,18.941 22.898,18.57 22.469,18.15C19.267,15.015 19.263,9.931 22.469,6.797Z"/>
+          <path d="M25.73,20.206C26.504,20.356 31.589,20.906 36.188,16.306C40.822,11.671 40.258,6.601 40.108,5.827L25.729,20.206H25.73Z"/>
+        </svg>
+        <span class="number">02076</span>Madrid → Granada
+      </div>
+      <h1>Visor en vivo de dispositivos</h1>
+      <p class="hero-sub">Duplicado de pantalla con <strong>scrcpy</strong> para Usuario e Interventor, con soporte opcional para iOS.</p>
+    </div>
+    <div class="hero-controls">
+      <select id="quality-select" class="hero-select" aria-label="Calidad de vídeo scrcpy">
+        <option value="1080,60,4000000">HD · 1080p · 60 fps</option>
+        <option value="900,30,2500000">Equilibrado · 900p · 30 fps</option>
+        <option value="720,30,1500000">Ligero · 720p · 30 fps</option>
+      </select>
+      <button type="button" class="hero-btn" id="btn-refresh">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg>
+        Detectar móviles
+      </button>
+    </div>
+  </section>
+
+  <div id="global-warn" role="alert"></div>
+
+  <section class="stage-grid" id="stage-grid" data-cols="1">
+    <!-- SLOT 1: ANDROID USUARIO -->
+    <article class="device-card role-usuario" id="card-usuario">
+      <div class="slot-head">
+        <div class="slot-title">
+          <h2>Usuario</h2>
+          <span class="role-badge">Viajero · Android</span>
+        </div>
+        <span class="status-tag" id="status-usuario"><span class="dot"></span><span class="label">En espera</span></span>
+      </div>
+
+      <div class="controls-row">
+        <select id="select-usuario" aria-label="Dispositivo Android Usuario">
+          <option value="">Sin dispositivos Android…</option>
+        </select>
+        <button type="button" class="primary" id="connect-usuario">Conectar</button>
+      </div>
+
+      <div class="bezel-wrap">
+        <div class="phone-bezel" id="bezel-usuario">
+          <div class="phone-screen">
+            <div class="phone-notch"></div>
+            <canvas id="canvas-usuario" tabindex="0" aria-label="Pantalla Android Usuario"></canvas>
+            <div class="screen-placeholder" id="placeholder-usuario">
+              <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <strong>Móvil de Usuario</strong>
+              <p id="hint-usuario">Selecciona un Android conectado por USB y pulsa <b>Conectar</b>.</p>
+            </div>
+            <div class="fps-badge" id="fps-usuario"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="icon-btn" data-slot="usuario" data-key="back" title="Atrás">
+          <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Atrás
+        </button>
+        <button type="button" class="icon-btn" data-slot="usuario" data-key="home" title="Inicio">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Inicio
+        </button>
+        <button type="button" class="icon-btn" data-slot="usuario" data-key="recent" title="Recientes">
+          <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Apps
+        </button>
+        <button type="button" class="icon-btn" data-slot="usuario" data-action="wake" title="Encender pantalla">
+          <svg viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+        </button>
+        <button type="button" class="icon-btn" data-slot="usuario" data-action="restart" title="Reconectar scrcpy">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg>
+        </button>
+      </div>
+    </article>
+
+    <!-- SLOT 2: ANDROID INTERVENTOR (OPCIONAL / 2º ANDROID) -->
+    <article class="device-card role-interventor" id="card-interventor" hidden>
+      <div class="slot-head">
+        <div class="slot-title">
+          <h2>Interventor</h2>
+          <span class="role-badge">Interventor · Android</span>
+        </div>
+        <span class="status-tag" id="status-interventor"><span class="dot"></span><span class="label">En espera</span></span>
+      </div>
+
+      <div class="controls-row">
+        <select id="select-interventor" aria-label="Dispositivo Android Interventor">
+          <option value="">Sin segundo dispositivo…</option>
+        </select>
+        <button type="button" class="primary" id="connect-interventor">Conectar</button>
+      </div>
+
+      <div class="bezel-wrap">
+        <div class="phone-bezel" id="bezel-interventor">
+          <div class="phone-screen">
+            <div class="phone-notch"></div>
+            <canvas id="canvas-interventor" tabindex="0" aria-label="Pantalla Android Interventor"></canvas>
+            <div class="screen-placeholder" id="placeholder-interventor">
+              <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <strong>Móvil de Interventor</strong>
+              <p id="hint-interventor">Conecta el segundo móvil Android por USB y pulsa <b>Conectar</b>.</p>
+            </div>
+            <div class="fps-badge" id="fps-interventor"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="icon-btn" data-slot="interventor" data-key="back" title="Atrás">
+          <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Atrás
+        </button>
+        <button type="button" class="icon-btn" data-slot="interventor" data-key="home" title="Inicio">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Inicio
+        </button>
+        <button type="button" class="icon-btn" data-slot="interventor" data-key="recent" title="Recientes">
+          <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Apps
+        </button>
+        <button type="button" class="icon-btn" data-slot="interventor" data-action="wake" title="Encender pantalla">
+          <svg viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+        </button>
+        <button type="button" class="icon-btn" data-slot="interventor" data-action="restart" title="Reconectar scrcpy">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg>
+        </button>
+      </div>
+    </article>
+
+    <!-- SLOT 3: iOS (OPCIONAL) -->
+    <article class="device-card role-ios" id="card-ios" hidden>
+      <div class="slot-head">
+        <div class="slot-title">
+          <h2>iPhone</h2>
+          <span class="role-badge">Viajero · iOS</span>
+        </div>
+        <span class="status-tag" id="status-ios"><span class="dot"></span><span class="label">Inactivo</span></span>
+      </div>
+
+      <div class="controls-row">
+        <button type="button" class="primary" id="ios-start-btn" style="flex:1;background:var(--blue);border-color:var(--blue)">Iniciar AirPlay (TrenLink iOS)</button>
+        <button type="button" class="ghost" id="ios-fit-btn" title="Alternar ajuste de imagen (contener / rellenar)">Ajustar</button>
+      </div>
+
+      <div class="bezel-wrap">
+        <div class="phone-bezel" id="bezel-ios">
+          <div class="phone-screen" id="screen-ios">
+            <div class="phone-notch"></div>
+            <img id="img-ios" class="ios-img" alt="Pantalla iOS por AirPlay" hidden>
+            <div class="screen-placeholder" id="placeholder-ios">
+              <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3.5"/><line x1="10" y1="5" x2="14" y2="5"/></svg>
+              <strong>AirPlay · iOS</strong>
+              <p id="hint-ios">Pulsa <b>Iniciar AirPlay</b> y en el iPhone elige <b>Duplicar pantalla → TrenLink iOS</b>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ios-hint" id="ios-hint-bar">
+        Centro de control del iPhone → <b>Duplicar pantalla</b> → <b>TrenLink iOS</b> (misma red Wi-Fi).
+      </div>
+    </article>
+  </section>
+</main>
+
+<script>
+const WS_FLAG_CONFIG = 1;
+const WS_FLAG_KEYFRAME = 2;
+
+const state = {
+  devices: [],
+  showInterventor: localStorage.getItem('tl_visor_interventor') === '1',
+  showIos: localStorage.getItem('tl_visor_ios') === '1',
+  iosAirplayAvailable: false,
+  iosAirplayRunning: false,
+  iosCover: false,
+  present: false,
+  autoDetectedOnce: false,
+};
+
+const slots = {};
+
+function $(id) { return document.getElementById(id); }
+
+function getQualityParams() {
+  const [max_size, max_fps, bit_rate] = $('quality-select').value.split(',');
+  return { max_size, max_fps, bit_rate };
+}
+
+class AndroidSlot {
+  constructor(name) {
+    this.name = name;
+    this.card = $(`card-${name}`);
+    this.select = $(`select-${name}`);
+    this.connectBtn = $(`connect-${name}`);
+    this.statusEl = $(`status-${name}`);
+    this.bezel = $(`bezel-${name}`);
+    this.screen = this.bezel.querySelector('.phone-screen');
+    this.canvas = $(`canvas-${name}`);
+    this.ctx = this.canvas.getContext('2d');
+    this.placeholder = $(`placeholder-${name}`);
+    this.hintEl = $(`hint-${name}`);
+    this.fpsEl = $(`fps-${name}`);
+
+    this.ws = null;
+    this.decoder = null;
+    this.serial = '';
+    this.width = 0;
+    this.height = 0;
+    this.codec = 'avc1.640028';
+    this.configBytes = null;
+    this.hasKeyFrame = false;
+    this.framesInWindow = 0;
+    this.lastFpsTick = performance.now();
+    this.pointerDown = false;
+    this.connected = false;
+
+    this.connectBtn.addEventListener('click', () => {
+      if (this.ws) this.disconnect();
+      else this.connect();
+    });
+
+    this.select.addEventListener('change', () => {
+      if (this.ws && this.select.value !== this.serial) {
+        this.disconnect();
+        if (this.select.value) this.connect();
+      }
+    });
+
+    this._bindPointerAndKeyboard();
+  }
+
+  setStatus(kind, text) {
+    this.statusEl.className = `status-tag ${kind}`;
+    this.statusEl.querySelector('.label').textContent = text;
+    this.card.classList.toggle('live', kind === 'live');
+  }
+
+  _updateConnectButton() {
+    if (this.ws) {
+      this.connectBtn.textContent = 'Desconectar';
+      this.connectBtn.className = 'danger';
+    } else {
+      this.connectBtn.textContent = 'Conectar';
+      this.connectBtn.className = 'primary';
+    }
+  }
+
+  connect() {
+    const serial = this.select.value;
+    if (!serial) {
+      this.hintEl.innerHTML = 'No hay ningún dispositivo seleccionado.';
+      return;
+    }
+    if (typeof VideoDecoder === 'undefined') {
+      this.setStatus('error', 'Sin WebCodecs');
+      this.hintEl.innerHTML = '<span class="err-msg">Este navegador no soporta WebCodecs H.264. Usa Chrome, Edge, Brave o Firefox reciente.</span>';
+      return;
+    }
+
+    this.disconnect();
+    this.serial = serial;
+    this.hasKeyFrame = false;
+    this.configBytes = null;
+    this.setStatus('connecting', 'Conectando…');
+    this.hintEl.textContent = 'Iniciando scrcpy-server en el móvil…';
+    this.placeholder.hidden = false;
+
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const q = new URLSearchParams(getQualityParams());
+    const url = `${proto}://${location.host}/ws/android/${encodeURIComponent(serial)}?${q}`;
+    const ws = new WebSocket(url);
+    ws.binaryType = 'arraybuffer';
+    this.ws = ws;
+    this._updateConnectButton();
+
+    ws.onopen = () => {
+      this.connected = true;
+      this.setStatus('connecting', 'Esperando vídeo…');
+    };
+
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        this._handleMeta(JSON.parse(ev.data));
+      } else {
+        this._handleVideoFrame(ev.data);
+      }
+    };
+
+    ws.onerror = () => {
+      this.setStatus('error', 'Error de conexión');
+    };
+
+    ws.onclose = () => {
+      const wasConnected = this.connected;
+      this.connected = false;
+      this.ws = null;
+      this._closeDecoder();
+      this._updateConnectButton();
+      this.fpsEl.textContent = '';
+      if (wasConnected && this.statusEl.className.indexOf('error') === -1) {
+        this.setStatus('', 'Desconectado');
+      }
+      this.placeholder.hidden = false;
+    };
+  }
+
+  disconnect() {
+    if (this.ws) {
+      const ws = this.ws;
+      this.ws = null;
+      ws.close();
+    }
+    this._closeDecoder();
+    this.connected = false;
+    this._updateConnectButton();
+    this.fpsEl.textContent = '';
+    this.setStatus('', 'En espera');
+    this.placeholder.hidden = false;
+  }
+
+  async restart() {
+    const serial = this.select.value || this.serial;
+    this.disconnect();
+    if (!serial) return;
+    this.setStatus('connecting', 'Reiniciando…');
+    await fetch(`/api/android/${encodeURIComponent(serial)}/restart`, { method: 'POST' }).catch(() => {});
+    setTimeout(() => this.connect(), 250);
+  }
+
+  _closeDecoder() {
+    if (this.decoder) {
+      try { this.decoder.close(); } catch {}
+      this.decoder = null;
+    }
+  }
+
+  _initDecoder(codec) {
+    this._closeDecoder();
+    this.codec = codec || 'avc1.640028';
+    this.hasKeyFrame = false;
+    this.decoder = new VideoDecoder({
+      output: (frame) => this._renderFrame(frame),
+      error: (err) => {
+        console.error(`[${this.name}] VideoDecoder error:`, err);
+        this.hasKeyFrame = false;
+      },
+    });
+    this.decoder.configure({
+      codec: this.codec,
+      optimizeForLatency: true,
+    });
+  }
+
+  _handleMeta(msg) {
+    if (msg.type === 'meta') {
+      if (msg.width && msg.height) {
+        this._updateGeometry(msg.width, msg.height);
+      }
+      if (!this.decoder || this.codec !== msg.codec) {
+        this._initDecoder(msg.codec);
+      }
+    } else if (msg.type === 'error') {
+      this.setStatus('error', 'Error scrcpy');
+      this.hintEl.innerHTML = `<span class="err-msg">${escapeHtml(msg.message || 'Error desconocido')}</span>`;
+      this.placeholder.hidden = false;
+    } else if (msg.type === 'closed') {
+      this.setStatus('', 'Desconectado');
+      this.hintEl.textContent = msg.reason || 'Stream finalizado';
+      this.placeholder.hidden = false;
+    }
+  }
+
+  _updateGeometry(w, h) {
+    this.width = w;
+    this.height = h;
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    this.screen.style.setProperty('--screen-ar', `${w} / ${h}`);
+    this.bezel.classList.toggle('landscape', w > h);
+  }
+
+  _handleVideoFrame(buffer) {
+    const view = new DataView(buffer);
+    if (buffer.byteLength < 9) return;
+    const flags = view.getUint8(0);
+    // Read 64-bit unsigned pts (microseconds) safely as Number
+    const hi = view.getUint32(1);
+    const lo = view.getUint32(5);
+    const pts = hi * 4294967296 + lo;
+    const payload = new Uint8Array(buffer, 9);
+
+    const isConfig = (flags & WS_FLAG_CONFIG) !== 0;
+    const isKey = (flags & WS_FLAG_KEYFRAME) !== 0;
+
+    if (isConfig) {
+      this.configBytes = new Uint8Array(payload);
+      if (!this.decoder) this._initDecoder(this.codec);
+      return;
+    }
+
+    if (!this.decoder || this.decoder.state === 'closed') {
+      this._initDecoder(this.codec);
+    }
+
+    if (!this.hasKeyFrame) {
+      if (!isKey) return;
+      this.hasKeyFrame = true;
+    }
+
+    let chunkData = payload;
+    // Prepend SPS/PPS Annex-B config to keyframes so WebCodecs can always decode cleanly
+    if (isKey && this.configBytes) {
+      const merged = new Uint8Array(this.configBytes.length + payload.length);
+      merged.set(this.configBytes, 0);
+      merged.set(payload, this.configBytes.length);
+      chunkData = merged;
+    }
+
+    try {
+      this.decoder.decode(new EncodedVideoChunk({
+        type: isKey ? 'key' : 'delta',
+        timestamp: pts,
+        data: chunkData,
+      }));
+    } catch (err) {
+      console.warn(`[${this.name}] decode error:`, err);
+      this.hasKeyFrame = false;
+    }
+  }
+
+  _renderFrame(frame) {
+    const fw = frame.displayWidth || frame.codedWidth;
+    const fh = frame.displayHeight || frame.codedHeight;
+    if (fw && fh && (fw !== this.width || fh !== this.height)) {
+      this._updateGeometry(fw, fh);
+    }
+    this.ctx.drawImage(frame, 0, 0, this.canvas.width, this.canvas.height);
+    frame.close();
+
+    if (!this.placeholder.hidden) {
+      this.placeholder.hidden = true;
+      this.setStatus('live', 'En vivo');
+    }
+
+    this.framesInWindow++;
+    const now = performance.now();
+    if (now - this.lastFpsTick >= 1000) {
+      const fps = Math.round((this.framesInWindow * 1000) / (now - this.lastFpsTick));
+      this.fpsEl.textContent = `${this.width}×${this.height} · ${fps} fps`;
+      this.framesInWindow = 0;
+      this.lastFpsTick = now;
+    }
+  }
+
+  sendControl(obj) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(obj));
+    }
+  }
+
+  _canvasToDevice(ev) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height || !this.width || !this.height) return null;
+    const scale = Math.min(rect.width / this.width, rect.height / this.height);
+    const drawnW = this.width * scale;
+    const drawnH = this.height * scale;
+    const offsetX = (rect.width - drawnW) / 2;
+    const offsetY = (rect.height - drawnH) / 2;
+    const x = Math.round(((ev.clientX - rect.left - offsetX) / drawnW) * this.width);
+    const y = Math.round(((ev.clientY - rect.top - offsetY) / drawnH) * this.height);
+    return {
+      x: Math.max(0, Math.min(this.width - 1, x)),
+      y: Math.max(0, Math.min(this.height - 1, y)),
+      width: this.width,
+      height: this.height,
+    };
+  }
+
+  _bindPointerAndKeyboard() {
+    this.canvas.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || !this.ws) return;
+      this.canvas.focus();
+      this.canvas.setPointerCapture(ev.pointerId);
+      const pt = this._canvasToDevice(ev);
+      if (!pt) return;
+      this.pointerDown = true;
+      this.sendControl({ type: 'touch', action: 'down', ...pt });
+    });
+
+    this.canvas.addEventListener('pointermove', (ev) => {
+      if (!this.pointerDown || !this.ws) return;
+      const pt = this._canvasToDevice(ev);
+      if (pt) this.sendControl({ type: 'touch', action: 'move', ...pt });
+    });
+
+    const release = (ev) => {
+      if (!this.pointerDown) return;
+      this.pointerDown = false;
+      const pt = this._canvasToDevice(ev);
+      if (pt) this.sendControl({ type: 'touch', action: 'up', ...pt });
+    };
+    this.canvas.addEventListener('pointerup', release);
+    this.canvas.addEventListener('pointercancel', release);
+
+    this.canvas.addEventListener('wheel', (ev) => {
+      if (!this.ws) return;
+      ev.preventDefault();
+      const pt = this._canvasToDevice(ev);
+      if (!pt) return;
+      const vscroll = Math.max(-1, Math.min(1, -ev.deltaY / 120));
+      const hscroll = Math.max(-1, Math.min(1, -ev.deltaX / 120));
+      this.sendControl({ type: 'scroll', ...pt, hscroll, vscroll });
+    }, { passive: false });
+
+    this.canvas.addEventListener('keydown', (ev) => {
+      if (!this.ws) return;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        this.sendControl({ type: 'key', key: 'back' });
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        this.sendControl({ type: 'key', key: 'enter' });
+      } else if (ev.key === 'Backspace') {
+        ev.preventDefault();
+        this.sendControl({ type: 'key', key: 'backspace' });
+      } else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        ev.preventDefault();
+        this.sendControl({ type: 'text', text: ev.key });
+      }
+    });
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function updateLayout() {
+  $('card-interventor').hidden = !state.showInterventor;
+  $('card-ios').hidden = !state.showIos;
+
+  const visibleCount = 1 + (state.showInterventor ? 1 : 0) + (state.showIos ? 1 : 0);
+  $('stage-grid').dataset.cols = String(visibleCount);
+
+  $('toggle-interventor').className = state.showInterventor ? 'pill crimson' : 'pill';
+  $('toggle-interventor-text').textContent = state.showInterventor ? 'Interventor · Activo' : '+ Interventor';
+
+  $('toggle-ios').className = state.showIos ? 'pill blue' : 'pill';
+  $('toggle-ios-text').textContent = state.showIos ? 'iOS · Activo' : '+ iOS';
+
+  localStorage.setItem('tl_visor_interventor', state.showInterventor ? '1' : '0');
+  localStorage.setItem('tl_visor_ios', state.showIos ? '1' : '0');
+}
+
+function populateDeviceSelects(devices) {
+  const ready = devices.filter((d) => d.state === 'device');
+  const prevUser = slots.usuario.select.value;
+  const prevInt = slots.interventor.select.value;
+
+  const buildOptions = (sel, emptyText) => {
+    sel.innerHTML = '';
+    if (!devices.length) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = emptyText;
+      sel.appendChild(opt);
+      return;
+    }
+    for (const d of devices) {
+      const opt = document.createElement('option');
+      opt.value = d.serial;
+      const roleHint = d.suggested_role ? ` [${d.suggested_role}]` : '';
+      const stateSuffix = d.state !== 'device' ? ` (${d.state})` : '';
+      opt.textContent = `${d.label}${roleHint}${stateSuffix}`;
+      opt.disabled = d.state !== 'device';
+      sel.appendChild(opt);
+    }
+  };
+
+  buildOptions(slots.usuario.select, 'Sin dispositivos Android…');
+  buildOptions(slots.interventor.select, 'Sin segundo dispositivo…');
+
+  // Preserve selections if still present, otherwise smart-assign without duplicates
+  const serials = new Set(ready.map((d) => d.serial));
+  if (prevUser && serials.has(prevUser)) {
+    slots.usuario.select.value = prevUser;
+  } else if (ready.length) {
+    const userHint = ready.find((d) => d.suggested_role === 'usuario') || ready[0];
+    slots.usuario.select.value = userHint.serial;
+  }
+
+  if (prevInt && serials.has(prevInt)) {
+    slots.interventor.select.value = prevInt;
+  } else if (ready.length >= 2) {
+    const intHint = ready.find((d) => d.suggested_role === 'interventor' && d.serial !== slots.usuario.select.value)
+      || ready.find((d) => d.serial !== slots.usuario.select.value)
+      || ready[0];
+    slots.interventor.select.value = intHint.serial;
+  } else if (ready.length === 1) {
+    slots.interventor.select.value = ready[0].serial;
+  }
+
+  // If 2 Android phones are plugged in on first load, automatically show Interventor
+  if (!state.autoDetectedOnce && ready.length >= 2 && !state.showInterventor) {
+    state.showInterventor = true;
+    updateLayout();
+  }
+  state.autoDetectedOnce = true;
+}
+
+async function refreshDevices(detectRoles = false) {
+  try {
+    const res = await fetch(`/api/devices?detect_roles=${detectRoles ? 'true' : 'false'}`);
+    const data = await res.json();
+    state.devices = data.android || [];
+    state.iosAirplayAvailable = Boolean(data.ios && data.ios.airplay_available);
+    updateIosHint();
+
+    const readyCount = state.devices.filter((d) => d.state === 'device').length;
+    const pill = $('pill-adb');
+    const pillText = $('pill-adb-text');
+    if (!data.adb_available) {
+      pill.className = 'pill crimson';
+      pillText.textContent = 'ADB no disponible';
+    } else if (readyCount > 0) {
+      pill.className = 'pill ok';
+      pillText.textContent = `ADB · ${readyCount} ${readyCount === 1 ? 'móvil' : 'móviles'}`;
+    } else {
+      pill.className = 'pill';
+      pillText.textContent = 'ADB · 0 móviles';
+    }
+
+    const warnings = [];
+    if (!data.adb_available) warnings.push('No se encontró `adb` en el sistema.');
+    if (!data.scrcpy_server_ready) warnings.push('Falta `scrcpy-server`. Ejecuta `./install.sh` dentro de `visor/`.');
+    const unauthorized = state.devices.filter((d) => d.state === 'unauthorized');
+    if (unauthorized.length) {
+      warnings.push(`Acepta la depuración USB en el móvil (${unauthorized.map((d) => d.serial).join(', ')}).`);
+    }
+    $('global-warn').textContent = warnings.join(' ');
+
+    populateDeviceSelects(state.devices);
+  } catch (err) {
+    $('pill-adb').className = 'pill crimson';
+    $('pill-adb-text').textContent = 'Servidor desconectado';
+  }
+}
+
+/* ==================== iOS Optional Slot (AirPlay only) ==================== */
+function setIosStatus(kind, text) {
+  const el = $('status-ios');
+  el.className = `status-tag ${kind}`;
+  el.querySelector('.label').textContent = text;
+  $('card-ios').classList.toggle('live', kind === 'live');
+}
+
+function updateIosHint() {
+  const hintBar = $('ios-hint-bar');
+  hintBar.innerHTML = state.iosAirplayAvailable
+    ? 'Centro de control del iPhone → <b>Duplicar pantalla</b> → <b>TrenLink iOS</b> (misma red Wi-Fi).'
+    : 'AirPlay requiere <b>UxPlay</b> en este equipo. Instálalo con <code>sudo dnf install uxplay</code> (Fedora) o <code>brew install uxplay</code> (macOS).';
+}
+
+async function stopIos() {
+  state.iosAirplayRunning = false;
+  const img = $('img-ios');
+  img.src = '';
+  img.hidden = true;
+  await fetch('/api/ios/airplay/stop', { method: 'POST' }).catch(() => {});
+  $('placeholder-ios').hidden = false;
+  setIosStatus('', 'Inactivo');
+  $('ios-start-btn').textContent = 'Iniciar AirPlay (TrenLink iOS)';
+  $('ios-start-btn').className = 'primary';
+  $('ios-start-btn').style.background = 'var(--blue)';
+  $('ios-start-btn').style.borderColor = 'var(--blue)';
+}
+
+async function toggleIosStart() {
+  if (state.iosAirplayRunning) {
+    await stopIos();
+    return;
+  }
+
+  setIosStatus('connecting', 'Iniciando AirPlay…');
+  const res = await fetch('/api/ios/airplay/start', { method: 'POST' });
+  const data = await res.json();
+  if (!data.ok) {
+    setIosStatus('error', 'UxPlay requerido');
+    $('hint-ios').innerHTML = `<span class="err-msg">${escapeHtml(data.error || 'No se pudo iniciar AirPlay')}</span>`;
+    return;
+  }
+
+  state.iosAirplayRunning = true;
+  const img = $('img-ios');
+  img.onload = () => {
+    if (img.naturalWidth && img.naturalHeight) {
+      $('screen-ios').style.setProperty('--screen-ar', `${img.naturalWidth} / ${img.naturalHeight}`);
+      $('bezel-ios').classList.toggle('landscape', img.naturalWidth > img.naturalHeight);
+    }
+  };
+  img.src = `/api/ios/stream?t=${Date.now()}`;
+  img.hidden = false;
+  $('placeholder-ios').hidden = true;
+  setIosStatus('live', 'AirPlay activo');
+  $('ios-start-btn').textContent = 'Detener AirPlay';
+  $('ios-start-btn').className = 'danger';
+  $('ios-start-btn').style.background = '';
+  $('ios-start-btn').style.borderColor = '';
+}
+
+/* ==================== Bootstrap ==================== */
+slots.usuario = new AndroidSlot('usuario');
+slots.interventor = new AndroidSlot('interventor');
+
+$('pill-adb').addEventListener('click', () => refreshDevices(true));
+$('btn-refresh').addEventListener('click', () => refreshDevices(true));
+
+$('toggle-interventor').addEventListener('click', () => {
+  state.showInterventor = !state.showInterventor;
+  if (!state.showInterventor) slots.interventor.disconnect();
+  updateLayout();
+});
+
+$('toggle-ios').addEventListener('click', () => {
+  state.showIos = !state.showIos;
+  if (!state.showIos) stopIos();
+  updateLayout();
+});
+
+$('btn-present').addEventListener('click', async () => {
+  state.present = !state.present;
+  document.body.classList.toggle('present', state.present);
+  $('present-label').textContent = state.present ? 'Salir' : 'Presentación';
+  if (state.present && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else if (!state.present && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && state.present) {
+    state.present = false;
+    document.body.classList.remove('present');
+    $('present-label').textContent = 'Presentación';
+  }
+});
+
+document.querySelectorAll('.icon-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const slot = slots[btn.dataset.slot];
+    if (!slot) return;
+    if (btn.dataset.key) {
+      slot.sendControl({ type: 'key', key: btn.dataset.key });
+    } else if (btn.dataset.action === 'wake') {
+      slot.sendControl({ type: 'power', on: true });
+      slot.sendControl({ type: 'key', key: 'power' });
+    } else if (btn.dataset.action === 'restart') {
+      slot.restart();
+    }
+  });
+});
+
+$('ios-start-btn').addEventListener('click', toggleIosStart);
+$('ios-fit-btn').addEventListener('click', () => {
+  state.iosCover = !state.iosCover;
+  $('img-ios').classList.toggle('cover-fit', state.iosCover);
+  $('ios-fit-btn').textContent = state.iosCover ? 'Contener' : 'Rellenar';
+});
+
+updateLayout();
+updateIosHint();
+refreshDevices(true);
+setInterval(() => refreshDevices(false), 5000);
+</script>
+</html>

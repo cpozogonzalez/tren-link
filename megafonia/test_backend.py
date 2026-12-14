@@ -12,56 +12,6 @@ import redaccion
 import server
 
 
-class _FakeBle:
-    def __init__(self, available: bool = True) -> None:
-        self._available = available
-        self.pa_payloads: list[bytes] = []
-        self.status_frames: list[tuple[bytes, str]] = []
-        self.pa_stopped = 0
-        self.status_stopped = 0
-        self.all_stopped = 0
-
-    def is_available(self) -> bool:
-        return self._available
-
-    def status(self) -> dict:
-        return {
-            "available": self._available,
-            "active": bool(self.pa_payloads or self.status_frames),
-            "label": "Bluetooth del portátil listo (sin Pico 2 W)" if self._available else "No disponible",
-            "pa_active": bool(self.pa_payloads),
-            "status_active": bool(self.status_frames),
-        }
-
-    def publish_pa(self, payload: bytes):
-        if not self._available:
-            return False, 0, "No disponible"
-        frames = protocol.build_pa_frames(payload)
-        self.pa_payloads.append(payload)
-        return True, len(frames), f"BLE ok ({len(frames)} tramas)"
-
-    def stop_pa(self):
-        self.pa_payloads.clear()
-        self.pa_stopped += 1
-        return True, "PA detenido"
-
-    def publish_status(self, frame: bytes, summary: str):
-        if not self._available:
-            return False, "No disponible"
-        self.status_frames.append((frame, summary))
-        return True, f"Estado BLE: {summary}"
-
-    def stop_status(self):
-        self.status_frames.clear()
-        self.status_stopped += 1
-        return True, "Estado detenido"
-
-    def stop_all(self):
-        self.pa_payloads.clear()
-        self.status_frames.clear()
-        self.all_stopped += 1
-
-
 class ProtocolTests(unittest.TestCase):
     def test_train_status_roundtrip_and_crc(self):
         ts = protocol.TrainStatus(
@@ -78,7 +28,6 @@ class ProtocolTests(unittest.TestCase):
         decoded = protocol.decode_train_status(frame)
         self.assertEqual(decoded, ts)
 
-        # Corrupting a byte must fail CRC validation.
         bad = bytearray(frame)
         bad[6] ^= 0x01
         self.assertIsNone(protocol.decode_train_status(bytes(bad)))
@@ -119,9 +68,6 @@ class ServerApiTests(unittest.TestCase):
     POST_HEADERS = {"X-TrenLink": "1"}
 
     def setUp(self):
-        self.fake_ble = _FakeBle(available=True)
-        server.local_ble = self.fake_ble
-        server.current_mode = "ble"
         server.active_payload = None
         server.active_until = 0.0
         server.active_status_frame = None
@@ -136,30 +82,31 @@ class ServerApiTests(unittest.TestCase):
         data = res.get_json()
         self.assertEqual(len(data["languages"]), 3)
         self.assertEqual([l["code"] for l in data["languages"]], ["es", "gl", "ja"])
-        self.assertEqual(len(data["examples"]), 8)
+        self.assertEqual(len(data["examples"]), 18)
         self.assertEqual(len(data["train_states"]), 6)
         self.assertEqual(len(data["stations"]), 6)
         self.assertEqual(data["stations"][0], {"index": 0, "label": "Madrid Atocha"})
-        self.assertEqual(data["mode"], "ble")
-        self.assertTrue(data["local_ble"]["available"])
+        self.assertIn("probe", data)
         self.assertIn("history", data)
         self.assertIn("models", data)
+        self.assertNotIn("local_ble", data)
 
-    def test_publish_and_clear_via_local_ble_and_partial_spanish_fallback(self):
-        res = self.client.post(
-            "/publish",
-            base_url=self.BASE_URL,
-            headers=self.POST_HEADERS,
-            data={"mode": "ble", "text": "Próxima parada, Córdoba.", "texts": json.dumps({"es": "Próxima parada, Córdoba."})},
-        )
-        self.assertEqual(res.status_code, 200)
-        body = res.get_json()
-        self.assertTrue(body["ok"])
-        self.assertEqual(body["mode"], "ble")
-        self.assertGreater(body["frame_count"], 0)
-        self.assertEqual(len(self.fake_ble.pa_payloads), 1)
-        self.assertEqual(len(body["history"]), 1)
-        self.assertEqual(body["history"][0]["transport"], "BLE portátil")
+    def test_publish_clear_and_history_via_pico(self):
+        with mock.patch.object(server, "send_probe", return_value=True) as mock_pa:
+            res = self.client.post(
+                "/publish",
+                base_url=self.BASE_URL,
+                headers=self.POST_HEADERS,
+                data={"text": "Próxima parada, Córdoba.", "texts": json.dumps({"es": "Próxima parada, Córdoba."})},
+            )
+            self.assertEqual(res.status_code, 200)
+            body = res.get_json()
+            self.assertTrue(body["ok"])
+            self.assertTrue(body["probe"])
+            self.assertGreater(body["frame_count"], 0)
+            self.assertEqual(len(body["history"]), 1)
+            self.assertEqual(body["history"][0]["transport"], "Baliza")
+            mock_pa.assert_called_once()
 
         hist = self.client.get("/history", base_url=self.BASE_URL).get_json()
         self.assertEqual(len(hist["history"]), 1)
@@ -167,96 +114,116 @@ class ServerApiTests(unittest.TestCase):
         cleared = self.client.post("/history/clear", base_url=self.BASE_URL, headers=self.POST_HEADERS).get_json()
         self.assertEqual(cleared["history"], [])
 
-        res_clear = self.client.post(
-            "/clear",
-            base_url=self.BASE_URL,
-            headers=self.POST_HEADERS,
-            data={"mode": "ble"},
-        )
-        self.assertEqual(res_clear.status_code, 200)
-        self.assertEqual(self.fake_ble.pa_stopped, 1)
+        with mock.patch.object(server, "send_probe", return_value=True) as mock_stop:
+            res_clear = self.client.post("/clear", base_url=self.BASE_URL, headers=self.POST_HEADERS)
+            self.assertEqual(res_clear.status_code, 200)
+            mock_stop.assert_called_once_with(None)
 
-    def test_train_status_publish_and_clear_via_ble_and_pico(self):
-        res = self.client.post(
-            "/status",
-            base_url=self.BASE_URL,
-            headers=self.POST_HEADERS,
-            data={
-                "mode": "ble",
-                "state": "5",
-                "speed_kmh": "180",
-                "delay_minutes": "15",
-                "next_stop_index": "4",
-                "flag_tsr": "1",
-            },
-        )
-        self.assertEqual(res.status_code, 200)
-        body = res.get_json()
-        self.assertTrue(body["ok"])
-        self.assertEqual(body["seq"], 1)
-        self.assertIn("180 km/h", body["summary"])
-        self.assertIn("+15m", body["summary"])
-        decoded = protocol.decode_train_status(bytes.fromhex(body["frame_hex"]))
-        self.assertIsNotNone(decoded)
-        assert decoded is not None
-        self.assertEqual(decoded.flags, protocol.FLAG_TSR)
-        self.assertEqual(decoded.next_stop_index, 4)
-
-        res_stop = self.client.post(
-            "/status/clear",
-            base_url=self.BASE_URL,
-            headers=self.POST_HEADERS,
-            data={"mode": "ble"},
-        )
-        self.assertEqual(res_stop.status_code, 200)
-        self.assertEqual(self.fake_ble.status_stopped, 1)
-
-        # Switch to Pico mode and test TS / TSSTOP delegation.
-        res_mode = self.client.post(
-            "/mode",
-            base_url=self.BASE_URL,
-            headers=self.POST_HEADERS,
-            data={"mode": "pico"},
-        )
-        self.assertEqual(res_mode.status_code, 200)
-        self.assertEqual(server.current_mode, "pico")
-        self.assertEqual(self.fake_ble.all_stopped, 1)
-
+    def test_train_status_publish_and_clear_via_pico(self):
         with mock.patch.object(server, "send_probe_status", return_value=True) as mock_ts:
-            res_pico = self.client.post(
+            res = self.client.post(
                 "/status",
                 base_url=self.BASE_URL,
                 headers=self.POST_HEADERS,
-                data={"state": "3", "speed_kmh": "60", "delay_minutes": "0", "next_stop_index": "5"},
+                data={
+                    "state": "5",
+                    "speed_kmh": "180",
+                    "delay_minutes": "15",
+                    "next_stop_index": "4",
+                    "flag_tsr": "1",
+                },
             )
-            self.assertEqual(res_pico.status_code, 200)
-            self.assertTrue(res_pico.get_json()["probe"])
+            self.assertEqual(res.status_code, 200)
+            body = res.get_json()
+            self.assertTrue(body["ok"])
+            self.assertTrue(body["probe"])
+            self.assertEqual(body["seq"], 1)
+            self.assertIn("180 km/h", body["summary"])
+            self.assertIn("+15m", body["summary"])
+            decoded = protocol.decode_train_status(bytes.fromhex(body["frame_hex"]))
+            self.assertIsNotNone(decoded)
+            assert decoded is not None
+            self.assertEqual(decoded.flags, protocol.FLAG_TSR)
+            self.assertEqual(decoded.next_stop_index, 4)
             mock_ts.assert_called_once()
-            sent_frame = mock_ts.call_args[0][0]
-            self.assertEqual(len(sent_frame), 15)
 
-    def test_process_falls_back_when_llm_fails(self):
+        with mock.patch.object(server, "send_probe_status", return_value=True) as mock_ts_stop:
+            res_stop = self.client.post("/status/clear", base_url=self.BASE_URL, headers=self.POST_HEADERS)
+            self.assertEqual(res_stop.status_code, 200)
+            mock_ts_stop.assert_called_once_with(None)
+
+    def test_process_translates_without_rewriting_spanish_and_falls_back(self):
         with (
             mock.patch.object(server, "init_runtime", lambda: None),
-            mock.patch.object(server, "rewrite", side_effect=RuntimeError("boom")),
-            mock.patch.object(server, "_translate_template_fn", lambda t: None),
             mock.patch.object(
                 server,
-                "_translate_fn",
-                lambda t: {"es": t, "gl": t, "ja": t},
+                "translate_with_llm",
+                return_value=(
+                    {
+                        "es": "Por motivos de tráfico, parados en Brazatortas.",
+                        "gl": "Por motivos de tráfico, parados en Brazatortas.",
+                        "ja": "運行調整のため、ブラサトルタスで停車中です。",
+                    },
+                    120,
+                ),
             ),
+            mock.patch.object(server, "_translate_template_fn", lambda t: None),
         ):
             res = self.client.post(
                 "/process",
                 base_url=self.BASE_URL,
                 headers=self.POST_HEADERS,
-                data={"text": "Eh, fallo del TPV en cafetería"},
+                data={"text": "Por motivos de tráfico, parados en Brazatortas."},
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.get_json()
+            self.assertTrue(data["used_llm"])
+            self.assertEqual(data["result"], "Por motivos de tráfico, parados en Brazatortas.")
+            self.assertEqual(data["texts"]["es"], "Por motivos de tráfico, parados en Brazatortas.")
+            self.assertIn("ブラサトルタス", data["texts"]["ja"])
+
+        with (
+            mock.patch.object(server, "init_runtime", lambda: None),
+            mock.patch.object(server, "translate_with_llm", side_effect=RuntimeError("boom")),
+            mock.patch.object(server, "_translate_template_fn", lambda t: None),
+            mock.patch.object(server, "_translate_fn", lambda t: {"es": t, "gl": f"GL:{t}", "ja": f"JA:{t}"}),
+        ):
+            res = self.client.post(
+                "/process",
+                base_url=self.BASE_URL,
+                headers=self.POST_HEADERS,
+                data={"text": "Aviso de prueba sin reescritura."},
             )
             self.assertEqual(res.status_code, 200)
             data = res.get_json()
             self.assertFalse(data["used_llm"])
-            self.assertIn("pago con tarjeta", data["result"])
-            self.assertTrue(any("reglas locales" in w for w in data["warnings"]))
+            self.assertEqual(data["result"], "Aviso de prueba sin reescritura.")
+            self.assertEqual(data["texts"]["gl"], "GL:Aviso de prueba sin reescritura.")
+            self.assertTrue(any("respaldo" in w for w in data["warnings"]))
+
+    def test_demo_scenarios_emit_status_and_pa(self):
+        cfg = self.client.get("/config", base_url=self.BASE_URL).get_json()
+        self.assertEqual(len(cfg["demo_scenarios"]), 5)
+        with (
+            mock.patch.object(server, "send_probe_status", return_value=True) as mock_ts,
+            mock.patch.object(server, "send_probe", return_value=True) as mock_pa,
+        ):
+            for sc in cfg["demo_scenarios"]:
+                res = self.client.post(
+                    "/demo",
+                    base_url=self.BASE_URL,
+                    headers=self.POST_HEADERS,
+                    data={"id": sc["id"]},
+                )
+                self.assertEqual(res.status_code, 200)
+                body = res.get_json()
+                self.assertTrue(body["ok"])
+                self.assertTrue(body["status_sent"])
+                self.assertTrue(body["pa_sent"])
+                self.assertGreater(body["frame_count"], 0)
+            self.assertEqual(mock_ts.call_count, 5)
+            self.assertEqual(mock_pa.call_count, 5)
+            self.assertEqual(len(server.sent_history), 5)
 
 
 if __name__ == "__main__":

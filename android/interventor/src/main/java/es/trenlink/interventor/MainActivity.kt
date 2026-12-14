@@ -223,6 +223,140 @@ private val QUICK_EXAMPLES = listOf(
         gl = "Reanudamos a marcha sen atraso cara a Antequera AV.",
         ja = "アンテケラAVに向けて、遅れなく運転を再開しました。",
     ),
+    PredefinedExample(
+        es = "Por motivos previstos de regulación de tráfico, nos encontramos parados en Brazatortas.",
+        gl = "Por motivos previstos de regulación de tráfico, atopámonos parados en Brazatortas.",
+        ja = "予定された運行調整のため、現在ブラサトルタスで停車しております。",
+    ),
+    PredefinedExample(
+        es = "Por limitaciones temporales de velocidad de Adif, el tren circula con 14 minutos de retraso.",
+        gl = "Por limitacións temporais de velocidade de Adif, o tren circula con 14 minutos de atraso.",
+        ja = "Adifの臨時速度制限のため、この列車は約14分遅れて運転しています。",
+    ),
+    PredefinedExample(
+        es = "Los viajeros con destino Málaga deberán realizar transbordo en la próxima estación, Antequera-Santa Ana, por la vía 3.",
+        gl = "Os viaxeiros con destino Málaga deberán realizar transbordo na próxima estación, Antequera-Santa Ana, pola vía 3.",
+        ja = "マラガ行きのお客様は、次のアンテケラ・サンタアナ駅の3番線でお乗り換えください。",
+    ),
+    PredefinedExample(
+        es = "Por limitaciones de la infraestructura, el tren circula con 20 minutos de retraso.",
+        gl = "Por limitacións da infraestrutura, o tren circula con 20 minutos de atraso.",
+        ja = "インフラ設備の制限により、この列車は約20分遅れて運転しています。",
+    ),
+    PredefinedExample(
+        es = "Hemos llegado a la estación de Granada, final de trayecto. Comprueben no olvidar sus pertenencias al descender.",
+        gl = "Chegamos á estación de Granada, final de traxecto. Comproben non esquecer as súas pertenzas ao descender.",
+        ja = "終点のグラナダ駅に到着いたしました。お降りの際は、お忘れ物のないようご注意ください。",
+    ),
+    PredefinedExample(
+        es = "En breves instantes realizaremos el control de billetes. Tengan preparada su documentación.",
+        gl = "En breves instantes realizaremos o control de billetes. Teñan preparada a súa documentación.",
+        ja = "まもなく車内改札を行います。乗車券をご準備ください。",
+    ),
+    PredefinedExample(
+        es = "El servicio de cafetería del coche 4 ya está abierto para todos los viajeros.",
+        gl = "O servizo de cafetería do coche 4 xa está aberto para todos os viaxeiros.",
+        ja = "4号車のカフェテリアの営業を開始いたしました。",
+    ),
+    PredefinedExample(
+        es = "Les recordamos que el coche 1 es coche en silencio. Rogamos silenciar los teléfonos móviles.",
+        gl = "Lembrámoslles que o coche 1 é coche en silencio. Rogamos silenciar os teléfonos móbiles.",
+        ja = "1号車は静音車両です。携帯電話はマナーモードに設定してください。",
+    ),
+    PredefinedExample(
+        es = "La asistencia para personas con movilidad reducida estará esperando en el andén de Córdoba junto al coche 5.",
+        gl = "A asistencia para persoas con mobilidade reducida estará agardando na plataforma de Córdoba xunto ao coche 5.",
+        ja = "お身体の不自由なお客様への介助スタッフは、コルドバ駅ホームの5号車付近でお待ちしております。",
+    ),
+    PredefinedExample(
+        es = "Próxima parada, Puente Genil-Herrera. La salida se efectuará por el lado derecho en sentido de la marcha.",
+        gl = "Próxima parada, Puente Genil-Herrera. A saída efectuarase polo lado dereito no sentido da marcha.",
+        ja = "次の停車駅はプエンテ・ヘニル・エレーラです。進行方向右側のドアが開きます。",
+    ),
+)
+
+private data class DemoScenario(
+    val id: String,
+    val title: String,
+    val state: TrainState,
+    val speedKmh: Int,
+    val delayMinutes: Int,
+    val nextStopIndex: Int,
+    val flagTsr: Boolean,
+    val texts: Map<String, String>,
+)
+
+private val DEMO_SCENARIOS = listOf(
+    DemoScenario(
+        id = "brazatortas",
+        title = "1. Brazatortas · Parado por regulación de tráfico (0 km/h)",
+        state = TrainState.PARADO,
+        speedKmh = 0,
+        delayMinutes = 0,
+        nextStopIndex = 1,
+        flagTsr = false,
+        texts = mapOf(
+            "es" to "Por motivos previstos de regulación de tráfico, nos encontramos parados en Brazatortas.",
+            "gl" to "Por motivos previstos de regulación de tráfico, atopámonos parados en Brazatortas.",
+            "ja" to "予定された運行調整のため、現在ブラサトルタスで停車しております。",
+        ),
+    ),
+    DemoScenario(
+        id = "cordoba_ltv",
+        title = "2. Entrada de Córdoba · LTV Adif (+14 min · 110 km/h)",
+        state = TrainState.RETRASADO,
+        speedKmh = 110,
+        delayMinutes = 14,
+        nextStopIndex = 1,
+        flagTsr = true,
+        texts = mapOf(
+            "es" to "Por limitaciones temporales de velocidad de Adif, el tren circula con 14 minutos de retraso.",
+            "gl" to "Por limitacións temporais de velocidade de Adif, o tren circula con 14 minutos de atraso.",
+            "ja" to "Adifの臨時速度制限のため、この列車は約14分遅れて運転しています。",
+        ),
+    ),
+    DemoScenario(
+        id = "antequera_malaga",
+        title = "3. Próxima Antequera-Santa Ana · Transbordo Málaga vía 3 (+14 min · 140 km/h)",
+        state = TrainState.LLEGANDO,
+        speedKmh = 140,
+        delayMinutes = 14,
+        nextStopIndex = 3,
+        flagTsr = false,
+        texts = mapOf(
+            "es" to "Los viajeros con destino Málaga deberán realizar transbordo en la próxima estación, Antequera-Santa Ana, por la vía 3.",
+            "gl" to "Os viaxeiros con destino Málaga deberán realizar transbordo na próxima estación, Antequera-Santa Ana, pola vía 3.",
+            "ja" to "マラガ行きのお客様は、次のアンテケラ・サンタアナ駅の3番線でお乗り換えください。",
+        ),
+    ),
+    DemoScenario(
+        id = "loja_infraestructura",
+        title = "4. Entrando a Loja · Limitaciones infraestructura (+20 min · 90 km/h)",
+        state = TrainState.RETRASADO,
+        speedKmh = 90,
+        delayMinutes = 20,
+        nextStopIndex = 5,
+        flagTsr = true,
+        texts = mapOf(
+            "es" to "Por limitaciones de la infraestructura, el tren circula con 20 minutos de retraso.",
+            "gl" to "Por limitacións da infraestrutura, o tren circula con 20 minutos de atraso.",
+            "ja" to "インフラ設備の制限により、この列車は約20分遅れて運転しています。",
+        ),
+    ),
+    DemoScenario(
+        id = "granada_llegada",
+        title = "5. Llegada a Granada · Final de trayecto (+20 min · 0 km/h)",
+        state = TrainState.EN_ESTACION,
+        speedKmh = 0,
+        delayMinutes = 20,
+        nextStopIndex = 5,
+        flagTsr = false,
+        texts = mapOf(
+            "es" to "Hemos llegado a la estación de Granada, final de trayecto. Comprueben no olvidar sus pertenencias al descender.",
+            "gl" to "Chegamos á estación de Granada, final de traxecto. Comproben non esquecer as súas pertenzas ao descender.",
+            "ja" to "終点のグラナダ駅に到着いたしました。お降りの際は、お忘れ物のないようご注意ください。",
+        ),
+    ),
 )
 
 class MainActivity : ComponentActivity() {
@@ -397,18 +531,87 @@ private fun InterventorScreen(
         }
         scope.launch {
             isBusy = true
-            statusMessage = "Enviando ${packet.rawSize} B (${packet.frameCount} tramas BLE) a la Pico 2 W…"
+            statusMessage = "Enviando ${packet.rawSize} B (${packet.frameCount} tramas BLE) a la baliza…"
             val result = picoBridge.publish(packet.payload)
             isBusy = false
             statusMessage = result.fold(
                 onSuccess = {
-                    recordSent("Pico USB")
-                    "Emitiendo en la sonda TrenLink (${packet.frameCount} tramas · 120 s)"
+                    recordSent("Baliza")
+                    "Emitiendo en la baliza (${packet.frameCount} tramas · 120 s)"
                 },
                 onFailure = { err ->
-                    err.message ?: "Envío sin confirmar · Revisa la Pico por USB"
+                    err.message ?: "Envío sin confirmar · Revisa la baliza por USB"
                 },
             )
+        }
+    }
+
+    fun triggerDemoScenario(scenario: DemoScenario) {
+        processJob?.cancel()
+        processJob = null
+        trainState = scenario.state
+        trainSpeedKmh = scenario.speedKmh
+        trainDelayMin = scenario.delayMinutes
+        nextStopIndex = scenario.nextStopIndex
+        flagTsr = scenario.flagTsr
+
+        originalText = scenario.texts["es"].orEmpty()
+        texts.clear()
+        texts.putAll(scenario.texts)
+        selectedLanguage = "es"
+        warnings = emptyList()
+
+        val encodedPa = PaPacketEncoder.encode(scenario.texts)
+        if (encodedPa is PaPacketEncoder.EncodeResult.Error) {
+            statusMessage = encodedPa.message
+            return
+        }
+        val packet = encodedPa as PaPacketEncoder.EncodeResult.Success
+        val nextSeq = ((statusSeq % 65000) + 1)
+        statusSeq = nextSeq
+        val ts = TrainStatus(
+            seq = nextSeq,
+            state = scenario.state,
+            speedKmh = scenario.speedKmh,
+            delayMinutes = scenario.delayMinutes,
+            flags = if (scenario.flagTsr) TrainStatus.FLAG_TSR else 0,
+            nextStopIndex = scenario.nextStopIndex,
+        )
+        val summary = "${ts.state.label} · ${ts.speedKmh} km/h" + if (ts.delayMinutes > 0) " · +${ts.delayMinutes}m" else ""
+        val encodedStatus = encodeTrainStatus(ts)
+        val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+
+        if (usePhoneBle) {
+            if (!ensurePhoneBlePermission()) return
+            val stRes = localBleBroadcaster.publishStatus(encodedStatus, summary)
+            val paRes = localBleBroadcaster.publishPa(packet.payload)
+            if (paRes.isSuccess) {
+                sentHistory = (listOf(SentAnnouncement(time, "BT directo", scenario.texts)) + sentHistory).take(50)
+            }
+            statusMessage = if (stRes.isSuccess && paRes.isSuccess) {
+                "Demo emitida por BT directo ($summary · ${packet.frameCount} tramas)"
+            } else {
+                stRes.exceptionOrNull()?.message ?: paRes.exceptionOrNull()?.message ?: "Error emitiendo escenario de demo"
+            }
+            return
+        }
+
+        scope.launch {
+            isBusy = true
+            statusSending = true
+            statusMessage = "Emitiendo escenario en la baliza…"
+            val stRes = picoBridge.publishStatus(encodedStatus, summary)
+            val paRes = picoBridge.publish(packet.payload)
+            if (paRes.isSuccess) {
+                sentHistory = (listOf(SentAnnouncement(time, "Baliza", scenario.texts)) + sentHistory).take(50)
+            }
+            statusSending = false
+            isBusy = false
+            statusMessage = if (stRes.isSuccess && paRes.isSuccess) {
+                "Demo emitida en la baliza ($summary · ${packet.frameCount} tramas)"
+            } else {
+                stRes.exceptionOrNull()?.message ?: paRes.exceptionOrNull()?.message ?: "Revisa la baliza por USB"
+            }
         }
     }
 
@@ -421,15 +624,14 @@ private fun InterventorScreen(
         processJob?.cancel()
         processJob = scope.launch {
             isBusy = true
-            val immediateEs = EditorialRules.fallbackRewrite(trimmed)
             texts.clear()
-            texts["es"] = immediateEs
+            texts["es"] = trimmed
             selectedLanguage = "es"
             warnings = emptyList()
             statusMessage = if (llmStatus.state == LlmState.READY) {
-                "Redactando y traduciendo con ${llmStatus.modelName}… (puedes enviar ya en español)"
+                "Traduciendo con ${llmStatus.modelName}… (puedes enviar ya en español)"
             } else {
-                "Aplicando reglas y plantillas locales…"
+                "Comprobando plantillas de traducción locales…"
             }
 
             val outcome = withTimeoutOrNull(18_000L) {
@@ -441,13 +643,13 @@ private fun InterventorScreen(
                 texts.putAll(outcome.texts)
                 warnings = outcome.warnings
                 statusMessage = when {
-                    outcome.usedTemplate -> "Vista previa lista (plantilla verificada) · Pendiente de envío"
-                    outcome.usedLlm -> "Vista previa lista (LLM local) · Pendiente de envío"
+                    outcome.usedTemplate -> "Traducción lista (plantilla verificada) · Pendiente de envío"
+                    outcome.usedLlm -> "Traducción lista (LLM local) · Pendiente de envío"
                     else -> "Vista previa en español lista · Puedes enviar directamente"
                 }
             } else {
                 texts.clear()
-                PaPacketEncoder.REQUIRED_LANGUAGES.forEach { code -> texts[code] = immediateEs }
+                PaPacketEncoder.REQUIRED_LANGUAGES.forEach { code -> texts[code] = trimmed }
                 warnings = listOf("El modelo local no respondió a tiempo; se enviará la versión en español.")
                 statusMessage = "LLM sin respuesta · Listo para enviar en español"
             }
@@ -943,7 +1145,7 @@ private fun InterventorScreen(
                             shape = RoundedCornerShape(32.dp),
                             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                         ) {
-                            Text("Aplicar reglas", fontWeight = FontWeight.Bold)
+                            Text("Traducir aviso", fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -959,7 +1161,7 @@ private fun InterventorScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Reglas de redacción",
+                            text = "Reglas de traducción",
                             color = Purple,
                             fontWeight = FontWeight.Medium,
                             fontSize = 15.sp,
@@ -1149,7 +1351,7 @@ private fun InterventorScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(if (usePhoneBle) "Enviar por Bluetooth" else "Enviar a la Pico 2 W", fontWeight = FontWeight.Bold)
+                            Text(if (usePhoneBle) "Enviar por Bluetooth" else "Enviar a la baliza", fontWeight = FontWeight.Bold)
                         }
 
                         TextButton(
@@ -1164,7 +1366,7 @@ private fun InterventorScreen(
                                     statusMessage = stopped.fold(
                                         onSuccess = {
                                             if (usePhoneBle) "Aviso retirado del Bluetooth del móvil"
-                                            else "Aviso retirado de la sonda Pico 2 W"
+                                            else "Aviso retirado de la baliza"
                                         },
                                         onFailure = { "Retirada sin confirmar · ${it.message ?: "Revisa la emisión"}" },
                                     )
@@ -1220,6 +1422,60 @@ private fun InterventorScreen(
                         fontWeight = FontWeight.Bold,
                         color = Purple,
                     )
+                }
+
+                // Bottom card: Demo script dropdown (emits TrainStatus + 3-language PA)
+                SectionCard {
+                    var demoMenuOpen by remember { mutableStateOf(false) }
+                    Text(
+                        text = "Guion de demo",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Cambia el estado del tren y emite el aviso correspondiente",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { demoMenuOpen = true },
+                            enabled = !isBusy && !isRecording && !statusSending,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Purple),
+                        ) {
+                            Text(
+                                text = "Seleccionar escenario de demo ▾",
+                                fontWeight = FontWeight.Medium,
+                                color = Purple,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = demoMenuOpen,
+                            onDismissRequest = { demoMenuOpen = false },
+                            modifier = Modifier.fillMaxWidth(0.9f),
+                        ) {
+                            DEMO_SCENARIOS.forEach { scenario ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = scenario.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                    onClick = {
+                                        demoMenuOpen = false
+                                        triggerDemoScenario(scenario)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -1408,7 +1664,7 @@ private fun TopBrandBar(
                     val (btBg, btFg) = if (localBleStatus.active) OkGreenBg to OkGreen else Lilac to Purple
                     StatusPill(
                         icon = Icons.Rounded.Bluetooth,
-                        text = if (localBleStatus.active) "BT directo · Emitiendo" else "BT directo · Toca para Pico USB",
+                        text = if (localBleStatus.active) "BT directo · Emitiendo" else "BT directo · Toca para baliza",
                         bg = btBg,
                         fg = btFg,
                         onClick = onToggleBroadcastMode,
@@ -1423,10 +1679,10 @@ private fun TopBrandBar(
                     StatusPill(
                         icon = Icons.Rounded.Usb,
                         text = when (picoStatus.state) {
-                            PicoConnectionState.READY -> "Pico USB lista"
-                            PicoConnectionState.NEEDS_PERMISSION -> "Autorizar Pico USB"
-                            PicoConnectionState.ERROR -> "Error Pico USB"
-                            PicoConnectionState.DISCONNECTED -> "Pico USB · Toca para BT"
+                            PicoConnectionState.READY -> "Baliza detectada"
+                            PicoConnectionState.NEEDS_PERMISSION -> "Autorizar baliza USB"
+                            PicoConnectionState.ERROR -> "Error en baliza"
+                            PicoConnectionState.DISCONNECTED -> "Sin baliza · Toca para BT"
                         },
                         bg = picoBg,
                         fg = picoFg,
