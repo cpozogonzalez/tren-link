@@ -19,7 +19,7 @@ console = Flask("operador", static_folder=None)
 console.config["MAX_CONTENT_LENGTH"] = 4_000_000
 inference = threading.Lock()
 publish_lock = threading.Lock()
-asr = WhisperModel(str(ROOT/"models/large-v3"), device="cpu", compute_type="int8", cpu_threads=4)
+asr = WhisperModel(str(ROOT/"models/small"), device="cpu", compute_type="int8", cpu_threads=4)
 editor = Llama(model_path=str(ROOT/"models/gemma.gguf"), n_ctx=CONTEXT, n_threads=4, verbose=False)
 
 def send_probe(payload):
@@ -71,7 +71,7 @@ def process():
         text=request.form.get("text","").strip()
         if "audio" in request.files:
             segments,_=asr.transcribe(io.BytesIO(request.files["audio"].read()), language="es",
-                                      initial_prompt="AVE Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada. Transbordo, coche, vía y andén.",
+                                      initial_prompt="El tren con destino a Madrid Atocha saldrá por la vía indicada. Por obras en la vía. AVE Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada. El transbordo se realizará en la estación. Coche, vía y andén.",
                                       beam_size=4, vad_filter=True, condition_on_previous_text=False)
             text=" ".join(segment.text.strip() for segment in segments)
         if not text or len(text)>750:

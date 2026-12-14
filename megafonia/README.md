@@ -1,10 +1,10 @@
 # Megafonía en vivo
 
-El portátil ejecuta [Whisper large-v3](https://huggingface.co/Systran/faster-whisper-large-v3) en CPU int8 y [Gemma 3 4B Instruct](https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF) en Q4_K_M. Para traducir usa [NLLB 600M INT8](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) y plantillas para salidas con vía asignada. La Pico 2 W recibe el texto publicado por USB y lo repite por radio.
+El portátil ejecuta [Whisper small](https://huggingface.co/Systran/faster-whisper-small) en CPU int8 y [Gemma 3 4B Instruct](https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF) en Q4_K_M. Para traducir usa [NLLB 600M INT8](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) y plantillas para salidas con vía asignada. La Pico 2 W recibe el texto publicado por USB y lo repite por radio.
 
 ## Consola
 
-Desde esta carpeta, con uv, curl, CMake y compilador C++ instalados, ejecuta una vez `./install.sh`. Descarga aproximadamente 6,2 GB de modelos y comprueba su integridad. Para arrancar ejecuta `.venv/bin/python server.py`. En Fedora también puedes usar este servicio temporal de usuario.
+Desde esta carpeta, con uv, curl, CMake y compilador C++ instalados, ejecuta una vez `./install.sh`. Descarga aproximadamente 3,6 GB de modelos y comprueba su integridad. Para arrancar ejecuta `.venv/bin/python server.py`. En Fedora también puedes usar este servicio temporal de usuario.
 
 ```sh
 systemd-run --user --unit=trenlink-pa --collect --working-directory="$PWD" "$PWD/.venv/bin/python" server.py
