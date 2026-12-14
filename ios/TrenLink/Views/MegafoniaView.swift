@@ -5,6 +5,12 @@ struct MegafoniaView: View {
     @Environment(TrenLinkStore.self) private var store
     @Binding var showFullScreenSubtitles: Bool
 
+    private var orderedLanguages: [AppLanguage] {
+        let pico = AppLanguage.picoLanguages
+        let extras = AppLanguage.allCases.filter { !pico.contains($0) }
+        return pico + extras
+    }
+
     var body: some View {
         @Bindable var bindableStore = store
         NavigationStack {
@@ -13,10 +19,10 @@ struct MegafoniaView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Real-time PA captions")
+                                Text(store.selectedLanguage.paTitle)
                                     .font(.headline)
                                     .foregroundStyle(.white)
-                                Text("Whisper transcription + translator broadcast over BLE beacons")
+                                Text("Whisper + Qwen + NLLB · Pico 2 W BLE v2")
                                     .font(.caption)
                                     .foregroundStyle(.white.opacity(0.8))
                             }
@@ -24,18 +30,38 @@ struct MegafoniaView: View {
                             Button {
                                 showFullScreenSubtitles = true
                             } label: {
-                                Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                                Label("Pantalla completa", systemImage: "arrow.up.left.and.arrow.down.right")
                                     .font(.caption.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 7)
                                     .background(Color.white, in: Capsule())
-                                    .foregroundStyle(RenfeTheme.renfePurple)
+                                    .foregroundStyle(EnRutaStyle.purple)
                             }
                         }
 
+                        HStack(spacing: 8) {
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .font(.caption.bold())
+                            Text(store.bleCentral.picoStatusText)
+                                .font(.caption.bold())
+                            Spacer()
+                            Button(store.bleCentral.isScanning ? "Parar" : "Escuchar BLE") {
+                                if store.bleCentral.isScanning {
+                                    store.bleCentral.stopScanning()
+                                } else {
+                                    store.bleCentral.startScanning()
+                                }
+                            }
+                            .font(.caption.bold())
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.white.opacity(0.22), in: Capsule())
+                        }
+                        .foregroundStyle(.white)
+
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
-                                ForEach(AppLanguage.allCases) { lang in
+                                ForEach(orderedLanguages) { lang in
                                     let selected = store.selectedLanguage == lang
                                     Button {
                                         store.selectedLanguage = lang
@@ -45,7 +71,7 @@ struct MegafoniaView: View {
                                             .padding(.horizontal, 10)
                                             .padding(.vertical, 6)
                                             .background(selected ? Color.white : Color.white.opacity(0.18), in: Capsule())
-                                            .foregroundStyle(selected ? RenfeTheme.renfePurple : .white)
+                                            .foregroundStyle(selected ? EnRutaStyle.purple : .white)
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -69,15 +95,15 @@ struct MegafoniaView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Accessibility preferences")
+                        Text("Accesibilidad y subtítulos")
                             .font(.headline)
 
                         VStack(spacing: 10) {
-                            Toggle("Auto-read announcements aloud (TTS)", isOn: $bindableStore.autoSpeakPA)
-                            Toggle("High-contrast captions", isOn: $bindableStore.highContrastSubtitles)
-                            Toggle("Haptic feedback on new announcement", isOn: $bindableStore.hapticsEnabled)
+                            Toggle("Lectura automática en voz alta (TTS)", isOn: $bindableStore.autoSpeakPA)
+                            Toggle("Subtítulos de alto contraste", isOn: $bindableStore.highContrastSubtitles)
+                            Toggle("Vibración háptica al recibir aviso", isOn: $bindableStore.hapticsEnabled)
                             HStack {
-                                Text("Caption size")
+                                Text("Tamaño de texto")
                                 Spacer()
                                 Slider(value: $bindableStore.subtitleFontScale, in: 0.9...1.6, step: 0.1)
                                     .frame(width: 150)
@@ -90,22 +116,40 @@ struct MegafoniaView: View {
                     .padding(.horizontal, 16)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Test BLE PA announcements")
+                        Text("Probar megafonía BLE")
                             .font(.headline)
+
+                        Button {
+                            store.bleCentral.injectSimulatedPicoPA(translations: [
+                                "es": "Atención, viajeros del AVE 02076 con destino Granada: la cafetería del coche 4 permanecerá abierta durante todo el trayecto.",
+                                "en": "Attention AVE 02076 passengers to Granada: the café car in coach 4 will remain open throughout the journey.",
+                                "fr": "Attention voyageurs de l’AVE 02076 pour Grenade : la voiture-bar en voiture 4 restera ouverte pendant tout le trajet.",
+                                "ca": "Atenció, viatgers de l’AVE 02076 amb destinació a Granada: la cafeteria del cotxe 4 romandrà oberta durant tot el trajecte.",
+                                "eu": "Adi Granada helmuga duen AVE 02076ko bidaiariak: 4. bagoiko kafetegia irekita egongo da ibilbide osoan.",
+                                "gl": "Atención, viaxeiros do AVE 02076 con destino a Granada: a cafetería do coche 4 permanecerá aberta durante todo o traxecto."
+                            ])
+                        } label: {
+                            Label("Simular paquete Pico 2 W (6 idiomas zlib)", systemImage: "cpu")
+                                .font(.caption.bold())
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(EnRutaStyle.purple)
+
                         HStack(spacing: 8) {
-                            Button("Track Change") {
+                            Button("Cambio de vía") {
                                 store.receivePA(DemoScenarios.trackChangePA(), fromRealBLE: false)
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(RenfeTheme.dangerRed)
 
-                            Button("Tunnel TSR") {
+                            Button("Obras túnel") {
                                 store.receivePA(DemoScenarios.ltvTunnelPA(), fromRealBLE: false)
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(RenfeTheme.warningAmber)
 
-                            Button("Next Stop") {
+                            Button("Próx. parada") {
                                 store.receivePA(DemoScenarios.nextStopSolPA(), fromRealBLE: false)
                             }
                             .buttonStyle(.bordered)
@@ -115,7 +159,7 @@ struct MegafoniaView: View {
                     .padding(.horizontal, 16)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Announcement history")
+                        Text("Historial de avisos")
                             .font(.headline)
                         ForEach(store.announcements) { item in
                             PAHistoryRow(
@@ -132,7 +176,7 @@ struct MegafoniaView: View {
                 .padding(.bottom, 24)
             }
             .background(RenfeTheme.groupedBackground)
-            .navigationTitle("Live PA")
+            .navigationTitle("Megafonía")
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -149,7 +193,7 @@ private struct LatestPACard: View {
         switch announcement.urgency {
         case .critical: return RenfeTheme.dangerRed
         case .warning: return RenfeTheme.warningAmber
-        case .info: return RenfeTheme.renfePurple
+        case .info: return EnRutaStyle.purple
         }
     }
 
@@ -160,7 +204,7 @@ private struct LatestPACard: View {
                     .font(.caption.bold())
                     .foregroundStyle(highContrast ? .yellow : urgencyColor)
                 Spacer()
-                Text("Confidence \(Int(announcement.confidence * 100))%")
+                Text("Confianza \(Int(announcement.confidence * 100))%")
                     .font(.caption2)
                     .foregroundStyle(highContrast ? .white.opacity(0.75) : .secondary)
             }
@@ -182,11 +226,11 @@ private struct LatestPACard: View {
                     .foregroundStyle(highContrast ? .white.opacity(0.7) : .secondary)
                 Spacer()
                 Button(action: onSpeak) {
-                    Label("Listen in \(language.shortCode)", systemImage: "speaker.wave.2.fill")
+                    Label("Escuchar en \(language.shortCode)", systemImage: "speaker.wave.2.fill")
                         .font(.caption.bold())
                 }
                 .buttonStyle(.bordered)
-                .tint(highContrast ? .yellow : RenfeTheme.renfePurple)
+                .tint(highContrast ? .yellow : EnRutaStyle.purple)
             }
         }
         .padding(16)
@@ -206,7 +250,7 @@ private struct PAHistoryRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: announcement.urgency == .critical ? "exclamationmark.triangle.fill" : "captions.bubble")
-                .foregroundStyle(announcement.urgency == .critical ? RenfeTheme.dangerRed : RenfeTheme.renfePurple)
+                .foregroundStyle(announcement.urgency == .critical ? RenfeTheme.dangerRed : EnRutaStyle.purple)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -223,7 +267,7 @@ private struct PAHistoryRow: View {
             }
             Button(action: onSpeak) {
                 Image(systemName: "speaker.wave.2")
-                    .foregroundStyle(RenfeTheme.renfePurple)
+                    .foregroundStyle(EnRutaStyle.purple)
             }
         }
         .padding(12)
@@ -240,7 +284,7 @@ struct FullScreenSubtitlesView: View {
             Color.black.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
-                    Label("LIVE BLE PA CAPTIONS", systemImage: "captions.bubble.fill")
+                    Label("MEGAFONÍA BLE EN VIVO", systemImage: "captions.bubble.fill")
                         .font(.caption.bold())
                         .foregroundStyle(.yellow)
                     Spacer()
@@ -275,12 +319,12 @@ struct FullScreenSubtitlesView: View {
                 Spacer()
 
                 HStack {
-                    Picker("Language", selection: Binding(
+                    Picker("Idioma", selection: Binding(
                         get: { store.selectedLanguage },
                         set: { store.selectedLanguage = $0 }
                     )) {
-                        ForEach(AppLanguage.allCases) { lang in
-                            Text("\(lang.flag) \(lang.shortCode)").tag(lang)
+                        ForEach(AppLanguage.picoLanguages) { lang in
+                            Text("\(lang.flag) \(lang.displayName)").tag(lang)
                         }
                     }
                     .pickerStyle(.menu)
@@ -292,7 +336,7 @@ struct FullScreenSubtitlesView: View {
                         Button {
                             store.feedback.speak(latest.text(for: store.selectedLanguage), language: store.selectedLanguage)
                         } label: {
-                            Label("Read aloud", systemImage: "speaker.wave.3.fill")
+                            Label("Leer en voz alta", systemImage: "speaker.wave.3.fill")
                                 .font(.headline)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 10)

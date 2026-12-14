@@ -133,6 +133,10 @@ private struct LockScreenLiveActivityView: View {
         liveAccentColor(for: state.accentStyle)
     }
 
+    private var isSpanishMode: Bool {
+        state.liveServiceTitle.contains("MZA") || state.liveServiceTitle.contains("AVE 02076")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // Top bar: official line badge, destination, and BLE/Tunnel pill
@@ -216,7 +220,7 @@ private struct LockScreenLiveActivityView: View {
                 // Onboard Telemetry + Animated Route Progress
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("NEXT STOP")
+                        Text(isSpanishMode ? "PRÓXIMA PARADA" : "NEXT STOP")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(.white.opacity(0.62))
                         Text(state.nextStopName)
@@ -237,9 +241,16 @@ private struct LockScreenLiveActivityView: View {
                                 .background(accent.opacity(isLuminanceReduced ? 0.25 : 0.4), in: Capsule())
                                 .foregroundStyle(.white)
                         }
-                        Text("Doors \(state.doorsSide)" + (state.delayMinutes > 0 ? " · +\(state.delayMinutes) min" : " · On time"))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.82))
+                        if state.doorsSide.isEmpty {
+                            Text(state.subheadline)
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.82))
+                                .lineLimit(1)
+                        } else {
+                            Text("Doors \(state.doorsSide)" + (state.delayMinutes > 0 ? " · +\(state.delayMinutes) min" : " · On time"))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.82))
+                        }
                     }
                 }
 

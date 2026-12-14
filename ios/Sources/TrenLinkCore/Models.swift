@@ -18,12 +18,17 @@ public enum AppLanguage: String, Codable, Sendable, CaseIterable, Identifiable {
     case es
     case en
     case fr
+    case ca
+    case eu
+    case gl
     case de
     case ar
     case zh
     case uk
 
     public var id: String { rawValue }
+
+    public static let picoLanguages: [AppLanguage] = [.es, .en, .fr, .ca, .eu, .gl]
 
     public var shortCode: String { rawValue.uppercased() }
 
@@ -32,10 +37,28 @@ public enum AppLanguage: String, Codable, Sendable, CaseIterable, Identifiable {
         case .es: return "Español"
         case .en: return "English"
         case .fr: return "Français"
+        case .ca: return "Català"
+        case .eu: return "Euskara"
+        case .gl: return "Galego"
         case .de: return "Deutsch"
         case .ar: return "العربية"
         case .zh: return "中文"
         case .uk: return "Українська"
+        }
+    }
+
+    public var paTitle: String {
+        switch self {
+        case .es: return "Megafonía"
+        case .en: return "Announcements"
+        case .fr: return "Annonces"
+        case .ca: return "Megafonia"
+        case .eu: return "Megafonia"
+        case .gl: return "Megafonía"
+        case .de: return "Durchsagen"
+        case .ar: return "الإعلانات"
+        case .zh: return "列车广播"
+        case .uk: return "Оголошення"
         }
     }
 
@@ -44,6 +67,9 @@ public enum AppLanguage: String, Codable, Sendable, CaseIterable, Identifiable {
         case .es: return "🇪🇸"
         case .en: return "🇬🇧"
         case .fr: return "🇫🇷"
+        case .ca: return "🇪🇸"
+        case .eu: return "🇪🇸"
+        case .gl: return "🇪🇸"
         case .de: return "🇩🇪"
         case .ar: return "🇲🇦"
         case .zh: return "🇨🇳"
@@ -56,6 +82,9 @@ public enum AppLanguage: String, Codable, Sendable, CaseIterable, Identifiable {
         case .es: return "es-ES"
         case .en: return "en-GB"
         case .fr: return "fr-FR"
+        case .ca: return "ca-ES"
+        case .eu: return "eu-ES"
+        case .gl: return "gl-ES"
         case .de: return "de-DE"
         case .ar: return "ar-SA"
         case .zh: return "zh-CN"

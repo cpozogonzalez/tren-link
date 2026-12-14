@@ -32,7 +32,15 @@ public final class TrenLinkStore {
     public var unreadPACount: Int = 0
     public var activeFloatingPA: PAAnnouncement?
 
-    public var selectedLanguage: AppLanguage = .en
+    public var selectedLanguage: AppLanguage {
+        didSet {
+            UserDefaults.standard.set(selectedLanguage.rawValue, forKey: "trenlink_pa_language")
+            cercanias.onSyncLiveActivity?()
+            if enRuta.liveEnabled {
+                enRuta.onSyncLiveActivity?()
+            }
+        }
+    }
     public var subtitleFontScale: Double = 1.0
     public var highContrastSubtitles: Bool = false
     public var autoSpeakPA: Bool = false
@@ -47,6 +55,10 @@ public final class TrenLinkStore {
     public var openDataStatusText: String = "Ready to sync"
     public var lastOpenDataSync: Date?
 
+    public var picoLiveHistory: [PicoDecodedNotice] = []
+
+    public let cercanias = CercaniasJourneyStore()
+    public let enRuta = AVEEnRutaStore()
     public let bleCentral = BLECentralService()
     public let blePeripheral = BLEPeripheralService()
     public let liveActivity = LiveActivityService()
@@ -54,7 +66,11 @@ public final class TrenLinkStore {
     private let openDataService = RenfeOpenDataService()
 
     public var hasActiveBLESignal: Bool {
-        bleCentral.connectedBeaconName != nil || !bleCentral.discoveredBeacons.filter(\.isTrenLinkService).isEmpty || isOnboardBLELive || activePlatformBeacon != nil
+        bleCentral.connectedBeaconName != nil
+            || bleCentral.picoPacketsReceived > 0
+            || !bleCentral.discoveredBeacons.filter(\.isTrenLinkService).isEmpty
+            || isOnboardBLELive
+            || activePlatformBeacon != nil
     }
 
     public init() {
@@ -63,13 +79,61 @@ public final class TrenLinkStore {
         self.hardwareSupportsAOD = detectedAOD
         self.alwaysOnDisplayEnabled = detectedAOD
 
+        let savedCode = UserDefaults.standard.string(forKey: "trenlink_pa_language")
+        let deviceCode = Locale.current.language.languageCode?.identifier ?? "es"
+        let resolvedCode = savedCode ?? deviceCode
+        self.selectedLanguage = AppLanguage(rawValue: resolvedCode) ?? .es
+
         let initialDepartures = MadridCatalog.defaultDepartures(for: selectedStation.id, mode: serviceMode)
         self.departures = initialDepartures
         self.expectedDeparture = initialDepartures.first
         self.activePlatformBeacon = DemoScenarios.atochaConfirmed()
         self.platformMatchResult = PlatformMatcher.evaluate(expected: initialDepartures.first, beacon: DemoScenarios.atochaConfirmed())
 
+        wireJourneyStores()
         wireBLECallbacks()
+    }
+
+    private func wireJourneyStores() {
+        cercanias.onSyncLiveActivity = { [weak self] in
+            guard let self else { return }
+            let j = self.cercanias
+            guard j.screen == .platform || j.screen == .ride else {
+                if !self.enRuta.liveEnabled && !self.isOnboardBLELive {
+                    self.liveActivity.stop()
+                }
+                return
+            }
+            self.liveActivity.startOrUpdateCercanias(
+                route: j.route,
+                other: j.other,
+                screen: j.screen,
+                step: j.step,
+                tick: j.tick,
+                signal: j.signal,
+                untilNextMinutes: j.untilNext,
+                remainingMinutes: j.remaining,
+                delayMinutes: j.delay,
+                etaTime: j.eta,
+                speedKmh: j.speed,
+                limit: j.limit,
+                recommendation: j.recommendation,
+                announcement: j.announcement(for: self.selectedLanguage)
+            )
+        }
+
+        enRuta.onSyncLiveActivity = { [weak self] in
+            guard let self else { return }
+            guard self.enRuta.liveEnabled, self.enRuta.progress.nextStop != nil else {
+                if self.cercanias.screen != .platform && self.cercanias.screen != .ride && !self.isOnboardBLELive {
+                    self.liveActivity.stop()
+                }
+                return
+            }
+            let latestText = self.picoLiveHistory.first?.text(for: self.selectedLanguage)
+                ?? self.announcements.first?.text(for: self.selectedLanguage)
+            self.liveActivity.startOrUpdateAVE(progress: self.enRuta.progress, latestPA: latestText)
+        }
     }
 
     private func wireBLECallbacks() {
@@ -82,8 +146,55 @@ public final class TrenLinkStore {
         bleCentral.onPAReceived = { [weak self] announcement in
             self?.receivePA(announcement, fromRealBLE: true)
         }
+        bleCentral.onPicoPAReceived = { [weak self] notice in
+            self?.receivePicoNotice(notice)
+        }
         bleCentral.onControlEventReceived = { [weak self] event in
             self?.applyRemoteControlEvent(event, fromRealBLE: true)
+        }
+    }
+
+    public func receivePicoNotice(_ notice: PicoDecodedNotice) {
+        if picoLiveHistory.first?.id != notice.id {
+            picoLiveHistory.removeAll { $0.id == notice.id }
+            picoLiveHistory.insert(notice, at: 0)
+            if picoLiveHistory.count > 30 {
+                picoLiveHistory.removeLast(picoLiveHistory.count - 30)
+            }
+        }
+
+        cercanias.receiveLivePico(notice)
+
+        let announcement = notice.toPAAnnouncement()
+        receivePA(announcement, fromRealBLE: true)
+
+        if enRuta.liveEnabled {
+            enRuta.onSyncLiveActivity?()
+        }
+
+        let localizedText = notice.text(for: selectedLanguage)
+        let syntheticEvent = RemoteControlEvent(
+            displayMode: "pa",
+            accentStyle: "purple",
+            headline: selectedLanguage.paTitle,
+            subheadline: localizedText,
+            latestPASubtitle: localizedText,
+            sendNotification: true,
+            notificationPolicy: "smart",
+            notificationTitle: "\(selectedLanguage.paTitle) · TrenLink",
+            notificationBody: localizedText,
+            urgency: .warning
+        )
+        if NotificationDecision.shouldPostNotification(
+            event: syntheticEvent,
+            hasAlwaysOnDisplay: alwaysOnDisplayEnabled,
+            isLiveActivityActive: liveActivity.isCurrentlyActive
+        ) {
+            feedback.postNotification(
+                title: "\(selectedLanguage.paTitle) · TrenLink",
+                body: localizedText,
+                urgency: .warning
+            )
         }
     }
 
@@ -309,12 +420,18 @@ public final class TrenLinkStore {
         }
 
         if liveActivity.state == .active {
-            liveActivity.startOrUpdate(
-                telemetry: onboardTelemetry,
-                latestPA: announcement,
-                language: selectedLanguage,
-                viaBLE: fromRealBLE || hasActiveBLESignal
-            )
+            if cercanias.screen == .platform || cercanias.screen == .ride {
+                cercanias.onSyncLiveActivity?()
+            } else if enRuta.liveEnabled {
+                enRuta.onSyncLiveActivity?()
+            } else {
+                liveActivity.startOrUpdate(
+                    telemetry: onboardTelemetry,
+                    latestPA: announcement,
+                    language: selectedLanguage,
+                    viaBLE: fromRealBLE || hasActiveBLESignal
+                )
+            }
         }
     }
 

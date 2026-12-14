@@ -43,9 +43,15 @@ public final class BLECentralService {
     public var connectedBeaconName: String?
     public var frameLogs: [BLEFrameLogEntry] = []
 
+    // Pablo's Pico 2 W BLE v2 Manufacturer Data stream (0xFFFF + "TL\x02\x04")
+    public var picoStatusText: String = "Preparando TrenLink"
+    public var picoPacketsReceived: Int = 0
+    public var lastPicoMessageId: UInt32?
+
     public var onPlatformReceived: ((PlatformBeaconPayload) -> Void)?
     public var onTelemetryReceived: ((OnboardTelemetryPayload) -> Void)?
     public var onPAReceived: ((PAAnnouncement) -> Void)?
+    public var onPicoPAReceived: ((PicoDecodedNotice) -> Void)?
     public var onControlEventReceived: ((RemoteControlEvent) -> Void)?
 
     private let serviceUUID = CBUUID(string: TrenLinkBLE.serviceUUID)
@@ -59,6 +65,8 @@ public final class BLECentralService {
     private var peripheralsById: [UUID: CBPeripheral] = [:]
     private var connectedPeripheral: CBPeripheral?
     private var assembler = BLEChunkAssembler()
+    private var picoAssembler = PicoV2FragmentsAssembler()
+    private var seenPicoFragmentKeys: Set<UInt64> = []
 
     public var adapterStateDescription: String {
         switch adapterState {
@@ -81,22 +89,47 @@ public final class BLECentralService {
 
     public func startScanning() {
         guard adapterState == .poweredOn else {
+            picoStatusText = adapterState == .unauthorized
+                ? "Autoriza Bluetooth en Ajustes"
+                : (adapterState == .poweredOff ? "Activa el Bluetooth del iPhone" : "Preparando TrenLink")
             appendLog(kind: "System", summary: "Waiting for Bluetooth power on (\(adapterStateDescription))")
             return
         }
         isScanning = true
-        let services: [CBUUID]? = showAllBLEDevices ? nil : [serviceUUID]
+        picoStatusText = "Escuchando · TrenLink"
+        // Scan with services: nil so CoreBluetooth delivers non-connectable Manufacturer Data beacons
+        // (such as Pablo's Pico 2 W) alongside Mac Web Control Center GATT peripherals.
         centralManager.scanForPeripherals(
-            withServices: services,
+            withServices: nil,
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
         )
-        appendLog(kind: "Scanner", summary: showAllBLEDevices ? "Scanning all nearby BLE devices" : "Scanning for TrenLink beacons (GATT + ManufacturerData)")
+        appendLog(kind: "Scanner", summary: "Scanning BLE beacons (Pico 2 W PA v2 + TrenLink GATT)")
     }
 
     public func stopScanning() {
         isScanning = false
         centralManager.stopScan()
+        picoStatusText = "Desconectado"
         appendLog(kind: "Scanner", summary: "BLE scan stopped")
+    }
+
+    public func injectSimulatedPicoPA(translations: [String: String]) {
+        let frames = PicoV2PAEncoder.encode(translations: translations, compress: true, includeCompanyID: true)
+        guard !frames.isEmpty else { return }
+        let simAssembler = PicoV2FragmentsAssembler()
+        var decoded: PicoDecodedNotice?
+        for frame in frames {
+            if let notice = simAssembler.accept(manufacturerData: frame) {
+                decoded = notice
+            }
+        }
+        if let notice = decoded {
+            lastPicoMessageId = notice.id
+            picoPacketsReceived += 1
+            picoStatusText = "Señal recibida · TrenLink"
+            appendLog(kind: "Pico 2 W Sim", summary: "\(frames.count) frags · \(notice.text(for: .es))")
+            onPicoPAReceived?(notice)
+        }
     }
 
     private func restartScan() {
@@ -137,6 +170,9 @@ public final class BLECentralService {
             startScanning()
         } else if state != .poweredOn {
             isScanning = false
+            picoStatusText = state == .unauthorized
+                ? "Autoriza Bluetooth en Ajustes"
+                : (state == .poweredOff ? "Activa el Bluetooth del iPhone" : "Preparando TrenLink")
         }
     }
 
@@ -147,9 +183,11 @@ public final class BLECentralService {
         let advServices = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
         let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
         let compact = mfgData.flatMap { CompactBeaconAdvertisement.decode($0) }
-        let localName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? "BLE Device"
+        let isPicoFrame = mfgData.map { picoAssembler.isPicoV2Frame(manufacturerData: $0) } ?? false
+        let rawName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name
+        let localName = rawName ?? (isPicoFrame ? "Pico 2 W · TrenLink PA" : "BLE Device")
 
-        let isTrenLink = advServices.contains(serviceUUID) || compact != nil || localName.hasPrefix("TL-")
+        let isTrenLink = advServices.contains(serviceUUID) || compact != nil || isPicoFrame || localName.hasPrefix("TL-")
         if !showAllBLEDevices && !isTrenLink {
             return
         }
@@ -181,6 +219,25 @@ public final class BLECentralService {
                 return $0.isTrenLinkService && !$1.isTrenLinkService
             }
             return $0.rssi > $1.rssi
+        }
+
+        if let mfgData, isPicoFrame {
+            if let meta = picoAssembler.frameMetadata(manufacturerData: mfgData) {
+                let fragKey = (UInt64(meta.id) << 16) | UInt64(meta.index)
+                if seenPicoFragmentKeys.insert(fragKey).inserted {
+                    if seenPicoFragmentKeys.count > 64 {
+                        seenPicoFragmentKeys.removeAll()
+                    }
+                    appendLog(kind: "Pico 2 W", summary: "Frame \(meta.index + 1)/\(meta.count) · ID 0x\(String(meta.id, radix: 16))")
+                }
+            }
+            if let notice = picoAssembler.accept(manufacturerData: mfgData), notice.id != lastPicoMessageId {
+                lastPicoMessageId = notice.id
+                picoPacketsReceived += 1
+                picoStatusText = "Señal recibida · TrenLink"
+                appendLog(kind: "Pico 2 W PA", summary: notice.text(for: .es))
+                onPicoPAReceived?(notice)
+            }
         }
 
         if let compact {

@@ -1,53 +1,55 @@
-# TrenLink
+# TrenLink · iOS (`ios/`)
 
-Functional iOS prototype (**iOS 17+**) replicating a modern **Renfe / Cercanías** mobile experience enhanced with **Bluetooth Low Energy (BLE) beacon reception**, **Live Activities**, **real-time multilingual PA captions**, and **Renfe Open Data (GTFS-RT)** integration.
+Aplicación nativa de iPhone (**iOS 17+**) con paridad visual, de flujo y de protocolo BLE respecto a las aplicaciones Android (**MZA Cercanías** y **MZA · En ruta**), además de integración con **Live Activities / Dynamic Island**, **Always-On Display** y el **Control Center Web** de macOS (`TrenLinkBeaconSim`).
 
-## Key Capabilities
+Todo está integrado en **una única app (`TrenLink`)** y una única extensión (`TrenLinkLiveActivity`), ideal para compilar y probar con firma personal gratuita en Xcode sin límite de múltiples apps.
 
-1. **Platform BLE Verification (`Home`)**
-   - Instant confirmation (`THIS IS YOUR TRAIN · PLATFORM 4`) or visual + haptic warning on last-minute track changes (`NOT YOUR TRAIN · reassigned to Platform 6` at Madrid-Atocha Cercanías).
-   - Live departure and incident feed from `https://gtfsrt.renfe.com/` (`vehicle_positions.json`, `trip_updates.json`, `alerts.json`) with offline/BLE fallback inside tunnels.
+## Experiencias incluidas
 
-2. **Onboard Experience & Live Activity (`Onboard`)**
-   - Supports commuter trains (**465 Civia**, Sol Tunnel) and high-speed rail (**AVE S-103**).
-   - Live speedometer with contextual **Adif Temporary Speed Restriction (TSR)** cards, per-car occupancy with BLE car detection, restroom availability, HVAC status, café bar, PlayRenfe/Wi-Fi, upcoming stops timeline, and **Lock Screen / Dynamic Island Live Activity**.
+1. **MZA Cercanías (`Cercanías`)**
+   - Mismo flujo y estética (`#DC1B1F`, tipografía **Cercanías Sans**) que `android/cercanias/`:
+     - **Planificador**: inversión Chamartín ↔ Atocha, filtros (`Todas`, `Por Sol`, `Por Recoletos`), los 21 trayectos reales (`routes.json`) y botón **Megafonía en vivo** directo al receptor BLE de la Raspberry Pi Pico 2 W.
+     - **Detalle de trayecto**: mapa interactivo (`madrid.webp`) con polilínea, tiempos y cronología de paradas.
+     - **En el andén**: flujo de 3 pasos (*Este no es tu tren* → *Cambio de vía* → *Este es tu tren*), ocupación interactiva por los 6 coches con recomendación PMR (`Solo PMR`, coches 2 y 5) y *Simular subida*, tarjeta de megafonía en 6 idiomas y hoja modal de estado TrenLink / Live Activity.
+     - **En camino**: seguimiento animado en tiempo real sobre `madrid.webp`, velocidad en vivo con paso por **Obras (25 km/h, +5 min)**, tarjeta de próxima parada, servicios a bordo y sincronización continua con la **Live Activity / Dynamic Island**.
 
-3. **Real-Time Multilingual PA Captions (`Live PA`)**
-   - Receives transcribed and translated station/onboard announcements over BLE in **7 languages** (`ES`, `EN`, `FR`, `DE`, `AR`, `ZH`, `UK`), with a global floating banner, full-screen high-contrast mode, and `AVSpeechSynthesizer` audio playback.
+2. **MZA · En ruta — AVE 02076 Madrid–Granada (`En ruta`)**
+   - Mismo flujo y estética (`#5B064B`, tipografía **Renfe Sans**) que `android/enruta/`:
+     - **Tu billete**: billete demo AVE 02076 (`07:20 Madrid-Puerta de Atocha → 10:54 Granada`), código QR demo, Coche 5 · Plaza 12A (`DEMO-AVE`), panel de **Megafonía BLE en vivo** en 6 idiomas y acceso directo a *Seguir viaje* o *Ver plano del tren*.
+     - **En ruta**: mapa vectorial geográfico propio (`madrid-granada.json`) con botón *Acercar al tren* / *Ver trayecto*, simulación acelerada, avance por paradas, simulación de retraso `+8 min` y **Live Activity / Dynamic Island**.
+     - **Tu tren (AVE S-103)**: selector interactivo de los 8 coches, planos verticales (`s103_vertical_coche_1..8.webp`) con marcadores en vivo (`WC` / `PMR`: disponible, ocupado, fuera de servicio) y flecha verde de guiado desde la plaza 12A hasta el baño disponible más cercano, vista ampliada y visor horizontal de planos anteriores (`s103_coche_5_plaza.webp` / `s103_coche_1..8.webp`), e indicador de ocupación de cafetería (Coche 4).
 
-4. **Commuter Network Map (`Map`)**
-   - Interactive `MapKit` view of Madrid commuter corridors, underground tunnel segments, ADIF station metadata, and live GTFS-RT train markers.
+3. **Megafonía en vivo (`Megafonía`) & BLE v2 (`Pico 2 W`)**
+   - Recepción directa mediante `CoreBluetooth` (`withServices: nil`) de las tramas Manufacturer Data **`0xFFFF`** con cabecera **`TL\x02\x04`**, reensamblado de fragmentos (hasta 125 fragmentos, comprobación **CRC32**) y descompresión **zlib RFC-1950** (`TL6`) compatible bit a bit con `megafonia/pico/main.py`, `megafonia/server.py` y `android/shared/es/trenlink/pa/Protocol.kt`.
+   - Subtitulado en los 6 idiomas de la baliza (**Español**, **English**, **Français**, **Català**, **Euskara**, **Galego**), modo pantalla completa de alto contraste y lectura por voz (`AVSpeechSynthesizer`).
 
-5. **BLE Lab & Built-In Broadcasters (`BLE · Lab`)**
-   - 1-tap demo scenarios and a **"Simulate Tunnel / No Cellular Signal"** toggle.
-   - Real `CoreBluetooth` scanner with RSSI, estimated distance, and live decoded packet inspector.
-   - Built-in **2nd iPhone BLE Beacon Broadcaster** mode plus a macOS CLI broadcaster (`TrenLinkBeaconSim`).
+4. **BLE · Demo Lab & Control Web Mac (`BLE · Lab`)**
+   - Conmutador **Always-On Display** (con detección automática de modelos Pro / política inteligente de notificaciones en pantalla bloqueada), radar CoreBluetooth en vivo, inyector local de paquetes Pico 2 W para pruebas sin hardware, emisor BLE desde un 2º iPhone y compatibilidad con **`TrenLinkBeaconSim` (`http://localhost:8765`)**.
 
-## Project Setup & Testing
+## Compilación y pruebas (`ios/`)
 
-Ejecuta estos comandos desde la carpeta `ios/`.
-
-### 1. Generate the Xcode project (unsigned)
+### 1. Generar el proyecto Xcode (sin firma para el repositorio)
 ```bash
+cd ios
 xcodegen generate
 open TrenLink.xcodeproj
 ```
-The project is intentionally configured without signing identities or team IDs (`CODE_SIGNING_ALLOWED = NO`). To install onto a physical iPhone, select your personal signing team locally inside Xcode (**Signing & Capabilities**) for `TrenLink` and `TrenLinkLiveActivity`.
+El proyecto está intencionadamente sin certificados ni Team ID (`CODE_SIGN_STYLE = Manual`, `CODE_SIGNING_ALLOWED = NO`) en el repositorio. Para instalarlo en un iPhone físico con cuenta gratuita de Apple ID: en Xcode cambia localmente **Signing & Capabilities** a *Automatically manage signing* con tu Personal Team en ambos targets (`TrenLink` y `TrenLinkLiveActivity`).
 
-### 2. Visual Web Control Center over Real BLE (`TrenLinkBeaconSim`)
-Run from inside `ios/` (or execute `./ios/scripts/start-control-center.sh` from the repository root):
-1. Open **TrenLink** on your iPhone (Live Activity starts automatically so you can lock the phone on **Always-On Display** or stay on the Home Screen with **Dynamic Island**).
-2. Enable **Airplane Mode** on the iPhone and leave only **Bluetooth** turned on.
-3. Launch the macOS Web Control Center & BLE broadcaster:
-   ```bash
-   cd ios && swift run TrenLinkBeaconSim
-   ```
-   This wraps the broadcaster in `.build/TrenLinkControlCenter.app` (scoped for macOS Bluetooth privacy) and opens **`http://localhost:8765`** in your browser with a live visual control deck, an interactive iPhone mirror preview, 1-click scenarios, Lock Screen notification launcher with Always-On Display smart alert policy, Dynamic Island sliders, and an Auto-Story demo mode.
-
-### 3. Run Unit Tests
+### 2. Lanzar el Centro de Control Web en macOS (`TrenLinkBeaconSim`)
 ```bash
+cd ios
+swift run TrenLinkBeaconSim
+```
+Abre automáticamente **`http://localhost:8765`** para controlar la Dynamic Island, el Always-On Display y enviar avisos BLE reales hacia el iPhone incluso en Modo Avión con Bluetooth activo.
+
+### 3. Tests y verificación por CLI
+```bash
+cd ios
 swift test
+xcodebuild -project TrenLink.xcodeproj -scheme TrenLink -destination 'generic/platform=iOS' build
+xcodebuild -project TrenLink.xcodeproj -scheme TrenLink -destination 'generic/platform=iOS Simulator' build
 ```
 
-## Protocol Specification
-See [docs/BLE_PROTOCOL.md](BLE_PROTOCOL.md) for GATT UUIDs, 16-byte advertisement layout, and chunked framing details.
+## Especificación de protocolo
+Consulta [docs/BLE_PROTOCOL.md](BLE_PROTOCOL.md) para el formato de tramas, UUIDs GATT y compatibilidad entre dispositivos.

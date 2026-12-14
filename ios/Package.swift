@@ -26,7 +26,10 @@ let package = Package(
     targets: [
         .target(
             name: "TrenLinkCore",
-            path: "Sources/TrenLinkCore"
+            path: "Sources/TrenLinkCore",
+            linkerSettings: [
+                .linkedLibrary("z")
+            ]
         ),
         .executableTarget(
             name: "TrenLinkBeaconSim",

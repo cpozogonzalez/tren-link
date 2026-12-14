@@ -9,39 +9,33 @@ struct MainTabView: View {
     var body: some View {
         ZStack(alignment: .top) {
             TabView(selection: $selectedTab) {
-                HomeView(onOpenOnboard: { selectedTab = 1 })
+                CercaniasRootView()
                     .tabItem {
-                        Label("Home", systemImage: "house.fill")
+                        Label("Cercanías", systemImage: "tram.fill")
                     }
                     .tag(0)
 
-                OnboardView()
+                EnRutaRootView()
                     .tabItem {
-                        Label("Onboard", systemImage: "tram.fill")
+                        Label("En ruta", systemImage: "train.side.front.car")
                     }
-                    .badge(store.isOnboardBLELive ? "BLE" : nil)
                     .tag(1)
 
                 MegafoniaView(showFullScreenSubtitles: $showFullScreenSubtitles)
                     .tabItem {
-                        Label("Live PA", systemImage: "captions.bubble.fill")
+                        Label("Megafonía", systemImage: "captions.bubble.fill")
                     }
                     .badge(store.unreadPACount > 0 ? store.unreadPACount : 0)
                     .tag(2)
-
-                NetworkMapView()
-                    .tabItem {
-                        Label("Map", systemImage: "map.fill")
-                    }
-                    .tag(3)
 
                 BLELabView()
                     .tabItem {
                         Label("BLE · Lab", systemImage: "dot.radiowaves.left.and.right")
                     }
-                    .tag(4)
+                    .badge(store.bleCentral.picoPacketsReceived > 0 || store.isOnboardBLELive ? "BLE" : nil)
+                    .tag(3)
             }
-            .tint(RenfeTheme.renfePurple)
+            .tint(selectedTab == 0 ? CercaniasStyle.red : EnRutaStyle.purple)
             .onChange(of: selectedTab) { _, newValue in
                 if newValue == 2 {
                     store.markPAAsRead()
@@ -83,7 +77,7 @@ private struct FloatingPASubtitleBanner: View {
         switch announcement.urgency {
         case .critical: return RenfeTheme.dangerRed
         case .warning: return RenfeTheme.warningAmber
-        case .info: return RenfeTheme.renfePurple
+        case .info: return EnRutaStyle.purple
         }
     }
 
@@ -92,7 +86,7 @@ private struct FloatingPASubtitleBanner: View {
             HStack(spacing: 8) {
                 Image(systemName: "captions.bubble.fill")
                     .foregroundStyle(accent)
-                Text("LIVE PA BLE · \(language.shortCode)")
+                Text("MEGAFONÍA BLE · \(language.shortCode)")
                     .font(.caption2.bold())
                     .foregroundStyle(accent)
                 Spacer()

@@ -12,66 +12,87 @@ struct BLELabView: View {
         NavigationStack {
             List {
                 Section {
-                    Toggle("Simulate Tunnel / No Cellular Signal", isOn: $bindableStore.isTunnelOfflineSimulated)
-                        .tint(RenfeTheme.renfePurple)
+                    HStack {
+                        Text("Hardware Always-On Display")
+                        Spacer()
+                        Text(store.hardwareSupportsAOD ? "Compatible (Pro)" : "Sin AOD (Notificar siempre)")
+                            .font(.caption)
+                            .foregroundStyle(store.hardwareSupportsAOD ? RenfeTheme.confirmGreen : .secondary)
+                    }
+
+                    Toggle("Modo Always-On Display en el iPhone", isOn: $bindableStore.alwaysOnDisplayEnabled)
+                        .tint(EnRutaStyle.purple)
+
+                    HStack {
+                        Text("Live Activity (Dynamic Island)")
+                        Spacer()
+                        Button(store.liveActivity.state == .active ? "Detener" : "Activar") {
+                            store.toggleLiveActivity()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(store.liveActivity.state == .active ? .gray : EnRutaStyle.purple)
+                    }
+                } header: {
+                    Text("Live Activity & Always-On Display")
+                } footer: {
+                    Text("Cuando el iPhone tiene Always-On Display activo y la Live Activity visible, se suprimen notificaciones redundantes salvo emergencia.")
+                }
+
+                Section {
+                    HStack {
+                        Text("Protocolo Pico 2 W (BLE v2)")
+                        Spacer()
+                        Text("\(central.picoPacketsReceived) avisos")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(central.picoStatusText)
+                        .font(.caption)
+                        .foregroundStyle(central.picoPacketsReceived > 0 ? RenfeTheme.confirmGreen : .secondary)
+
+                    Button {
+                        central.injectSimulatedPicoPA(translations: [
+                            "es": "Próxima parada, Madrid-Atocha Cercanías. Cambio de vía para trenes de alta velocidad.",
+                            "en": "Next stop, Madrid-Atocha Cercanías. Platform change for high-speed trains.",
+                            "fr": "Prochain arrêt, Madrid-Atocha Cercanías. Changement de voie pour les trains à grande vitesse.",
+                            "ca": "Pròxima parada, Madrid-Atocha Cercanías. Canvi de via per a trens d’alta velocitat.",
+                            "eu": "Hurrengo geltokia, Madrid-Atocha Cercanías. Trenbide aldaketa abiadura handiko trenetarako.",
+                            "gl": "Próxima parada, Madrid-Atocha Cercanías. Cambio de vía para trens de alta velocidade."
+                        ])
+                    } label: {
+                        Label("Inyectar paquete Pico 2 W (0xFFFF + TL6)", systemImage: "cpu")
+                    }
+
+                    Toggle("Simular túnel / sin cobertura móvil", isOn: $bindableStore.isTunnelOfflineSimulated)
+                        .tint(EnRutaStyle.purple)
 
                     Button {
                         store.runScenarioAtochaConfirmed()
                     } label: {
-                        Label("Atocha Platform: Confirmed train (C-4a Track 4)", systemImage: "checkmark.seal.fill")
+                        Label("Escenario Control Web: C-4a Vía 4 confirmada", systemImage: "checkmark.seal.fill")
                     }
 
                     Button {
                         store.runScenarioAtochaTrackChange()
                     } label: {
-                        Label("Atocha Platform: Last-minute track change (4 → 6)", systemImage: "exclamationmark.octagon.fill")
+                        Label("Escenario Control Web: Cambio de vía (4 → 6)", systemImage: "exclamationmark.octagon.fill")
                             .foregroundStyle(RenfeTheme.dangerRed)
                     }
-
-                    Button {
-                        store.runScenarioSolTunnelLTV()
-                    } label: {
-                        Label("Onboard C-4a: Sol Tunnel + Adif TSR 45 km/h", systemImage: "tram.tunnel.fill")
-                    }
-
-                    Button {
-                        store.runScenarioAVES103()
-                    } label: {
-                        Label("Onboard AVE S-103: Café Bar + TSR 160 km/h", systemImage: "bolt.horizontal.fill")
-                    }
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("Simulated onboard speed")
-                            Spacer()
-                            Text("\(store.onboardTelemetry.speedKmh) km/h")
-                                .bold()
-                                .monospacedDigit()
-                        }
-                        Slider(
-                            value: Binding(
-                                get: { Double(store.onboardTelemetry.speedKmh) },
-                                set: { store.updateOnboardSpeed(Int($0), ltvActive: store.onboardTelemetry.ltv.isActive) }
-                            ),
-                            in: 0...Double(store.onboardTelemetry.maxSpeedKmh),
-                            step: 2
-                        )
-                    }
                 } header: {
-                    Text("1-Tap Demo Scenarios (M3)")
+                    Text("Recepción Pico 2 W & Control Web Mac")
                 } footer: {
-                    Text("Test every flow on a single iPhone, or pair with a Mac (TrenLinkBeaconSim) / 2nd iPhone over real BLE in Airplane Mode.")
+                    Text("Compatible directamente con la baliza Raspberry Pi Pico 2 W de megafonía (Manufacturer Data 0xFFFF) y con TrenLinkBeaconSim en macOS.")
                 }
 
-                Section("Beacon Broadcaster Mode (2nd iPhone)") {
+                Section("Emisor de baliza (2º iPhone)") {
                     Button {
                         showEmitterSheet = true
                     } label: {
                         HStack {
-                            Label("Turn this iPhone into a BLE Beacon", systemImage: "antenna.radiowaves.left.and.right")
+                            Label("Convertir este iPhone en baliza BLE", systemImage: "antenna.radiowaves.left.and.right")
                             Spacer()
                             if store.blePeripheral.isAdvertising {
-                                Text("BROADCASTING")
+                                Text("EMITIENDO")
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
@@ -84,16 +105,16 @@ struct BLELabView: View {
 
                 Section {
                     HStack {
-                        Text("Bluetooth Adapter")
+                        Text("Adaptador Bluetooth")
                         Spacer()
                         Text(central.adapterStateDescription)
                             .foregroundStyle(central.adapterState == .poweredOn ? RenfeTheme.confirmGreen : .secondary)
                     }
 
-                    Toggle("Show all nearby BLE devices", isOn: $central.showAllBLEDevices)
+                    Toggle("Mostrar todos los dispositivos BLE", isOn: $central.showAllBLEDevices)
 
                     HStack {
-                        Button(central.isScanning ? "Stop Scan" : "Scan BLE Beacons") {
+                        Button(central.isScanning ? "Detener escaneo" : "Escanear BLE") {
                             if central.isScanning {
                                 central.stopScanning()
                             } else {
@@ -101,11 +122,11 @@ struct BLELabView: View {
                             }
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(central.isScanning ? .gray : RenfeTheme.renfePurple)
+                        .tint(central.isScanning ? .gray : EnRutaStyle.purple)
 
                         if central.connectedBeaconName != nil {
                             Spacer()
-                            Button("Disconnect") {
+                            Button("Desconectar") {
                                 central.disconnect()
                             }
                             .buttonStyle(.bordered)
@@ -113,7 +134,7 @@ struct BLELabView: View {
                     }
 
                     if central.discoveredBeacons.isEmpty {
-                        Text("Scanning for beacons with UUID \(TrenLinkBLE.serviceUUID.prefix(8))…")
+                        Text("Escaneando Pico 2 W (0xFFFF) y servicio \(TrenLinkBLE.serviceUUID.prefix(8))…")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
@@ -132,11 +153,11 @@ struct BLELabView: View {
                                                     .font(.system(size: 9, weight: .bold))
                                                     .padding(.horizontal, 6)
                                                     .padding(.vertical, 2)
-                                                    .background(RenfeTheme.renfePurple.opacity(0.18), in: Capsule())
-                                                    .foregroundStyle(RenfeTheme.renfePurple)
+                                                    .background(EnRutaStyle.purple.opacity(0.18), in: Capsule())
+                                                    .foregroundStyle(EnRutaStyle.purple)
                                             }
                                             if beacon.isConnected {
-                                                Text("CONNECTED")
+                                                Text("CONECTADO")
                                                     .font(.system(size: 9, weight: .bold))
                                                     .padding(.horizontal, 6)
                                                     .padding(.vertical, 2)
@@ -145,11 +166,11 @@ struct BLELabView: View {
                                             }
                                         }
                                         if let compact = beacon.compactInfo {
-                                            Text("16B Frame: \(compact.lineDisplayCode) · #\(compact.trainNumber) · \(compact.speedKmh) km/h · Platform \(compact.platformNumber)")
+                                            Text("16B Frame: \(compact.lineDisplayCode) · #\(compact.trainNumber) · \(compact.speedKmh) km/h · Vía \(compact.platformNumber)")
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
                                         } else {
-                                            Text(String(format: "Est. distance: ~%.1f m", beacon.estimatedDistanceMeters))
+                                            Text(String(format: "Distancia est.: ~%.1f m", beacon.estimatedDistanceMeters))
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
                                         }
@@ -163,21 +184,21 @@ struct BLELabView: View {
                         }
                     }
                 } header: {
-                    Text("Live CoreBluetooth Radar")
+                    Text("Radar CoreBluetooth en vivo")
                 }
 
-                Section("Received BLE Frames") {
+                Section("Tramas BLE recibidas") {
                     if central.frameLogs.isEmpty {
-                        Text("No BLE frames received yet.")
+                        Text("Sin tramas BLE recibidas todavía.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
-                        ForEach(central.frameLogs.prefix(15)) { entry in
+                        ForEach(central.frameLogs.prefix(20)) { entry in
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
                                     Text(entry.kind)
                                         .font(.caption2.bold())
-                                        .foregroundStyle(RenfeTheme.renfePurple)
+                                        .foregroundStyle(EnRutaStyle.purple)
                                     Spacer()
                                     Text(entry.timestamp, style: .time)
                                         .font(.caption2)
