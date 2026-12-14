@@ -89,8 +89,27 @@ class AndroidDevice:
         }
 
 
+def _find_binary(name: str, extra_paths: tuple[Path, ...] = ()) -> str | None:
+    found = shutil.which(name)
+    if found:
+        return found
+    for path in extra_paths:
+        if path.is_file() and os.access(path, os.X_OK):
+            return str(path)
+    return None
+
+
 def find_adb() -> str | None:
-    return shutil.which("adb")
+    home = Path.home()
+    return _find_binary(
+        "adb",
+        (
+            Path("/opt/homebrew/bin/adb"),
+            Path("/usr/local/bin/adb"),
+            home / "Library/Android/sdk/platform-tools/adb",
+            home / "Android/Sdk/platform-tools/adb",
+        ),
+    )
 
 
 def find_scrcpy_server() -> tuple[Path | None, str]:
@@ -107,13 +126,14 @@ def find_scrcpy_server() -> tuple[Path | None, str]:
             ver = DEFAULT_VERSION_FILE.read_text(encoding="utf-8").strip() or ver
         return DEFAULT_SERVER_PATH, ver
 
-    # Fallback: check standard system locations
+    # Fallback: check standard Linux & macOS Homebrew locations
     for candidate in (
-        Path("/usr/share/scrcpy/scrcpy-server"),
+        Path("/opt/homebrew/share/scrcpy/scrcpy-server"),
         Path("/usr/local/share/scrcpy/scrcpy-server"),
+        Path("/usr/share/scrcpy/scrcpy-server"),
     ):
         if candidate.is_file():
-            return candidate, os.environ.get("SCRCPY_VERSION", "3.1").strip()
+            return candidate, os.environ.get("SCRCPY_VERSION", "5.1").strip()
 
     return None, ""
 

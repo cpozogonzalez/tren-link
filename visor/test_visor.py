@@ -96,3 +96,8 @@ def test_http_endpoints() -> None:
     assert r_devices.status_code == 200
     assert "android" in r_devices.json()
     assert "ios" in r_devices.json()
+
+    r_int = client.get("/api/interventor/status")
+    assert r_int.status_code == 200
+    assert "url" in r_int.json()
+    assert "online" in r_int.json()

@@ -8,54 +8,55 @@
 @font-face{font-family:RenfeSans;src:url(/fonts/medium);font-weight:500;font-display:swap}
 @font-face{font-family:RenfeSans;src:url(/fonts/bold);font-weight:700;font-display:swap}
 :root{
-  --purple:#5b064b;
-  --active:#81005e;
-  --tint:#efe6ee;
-  --blue:#064e91;
-  --bluebg:#e8f1fb;
-  --edge:#dbdce2;
-  --gray:#60636c;
-  --crimson:#aa213c;
-  --crimsonbg:#fcecef;
-  --ok:#137333;
-  --okbg:#e6f4ea;
-  --warn:#81400a;
-  --warnbg:#fff2dc;
-  --bg:#f6f6f8;
-  --ink:#161519;
+  --purple:#7a1066;
+  --active:#9c1882;
+  --tint:#2a1226;
+  --blue:#1c74d4;
+  --bluebg:#0d223c;
+  --edge:#26262e;
+  --gray:#a0a2ad;
+  --crimson:#e24a67;
+  --crimsonbg:#34121b;
+  --ok:#3dd67a;
+  --okbg:#0e2c1b;
+  --warn:#ffd28a;
+  --warnbg:#33210b;
+  --bg:#000000;
+  --surface:#0c0c0f;
+  --ink:#f5f5f7;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 RenfeSans,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 main,.bar{width:min(1360px,94%);margin:0 auto}
 main{flex:1;padding-bottom:32px}
-header{background:white;border-bottom:1px solid var(--edge);position:sticky;top:0;z-index:30}
+header{background:#09090b;border-bottom:1px solid var(--edge);position:sticky;top:0;z-index:30}
 .bar,.row,.route,button,.brand,.pills,.chips,.toolbar,.slot-head{display:flex;align-items:center;gap:10px}
 .bar,.row,.slot-head{justify-content:space-between}
 .bar{min-height:66px;flex-wrap:wrap;padding:8px 0}
-.brand{font-size:20px;color:var(--purple);font-weight:500}
-.brand strong{font:bold italic 31px Arial;letter-spacing:-3px;padding-right:18px;border-right:1px solid var(--edge)}
+.brand{font-size:20px;color:white;font-weight:500}
+.brand strong{font:bold italic 31px Arial;letter-spacing:-3px;padding-right:18px;border-right:1px solid var(--edge);color:#e48ad4}
 .brand small{font-size:13px;color:var(--gray);font-weight:500;margin-left:2px}
 .pills{flex-wrap:wrap;gap:8px}
-.pill{border:1px solid var(--edge);background:#f9f9fb;color:var(--gray);border-radius:20px;padding:6px 13px;min-height:34px;font-size:13px;font-weight:600;gap:7px}
-.pill:hover:enabled{background:var(--tint);color:var(--purple);border-color:#d2b7cd}
-.pill.ok{background:var(--okbg);border-color:#b7dfc3;color:var(--ok)}
-.pill.lilac{background:var(--tint);border-color:#d9bdd5;color:var(--purple)}
-.pill.blue{background:var(--bluebg);border-color:#b9d4f2;color:var(--blue)}
-.pill.crimson{background:var(--crimsonbg);border-color:#efc2cb;color:var(--crimson)}
+.pill{border:1px solid var(--edge);background:#141418;color:var(--gray);border-radius:20px;padding:6px 13px;min-height:34px;font-size:13px;font-weight:600;gap:7px}
+.pill:hover:enabled{background:var(--tint);color:white;border-color:#7a386e}
+.pill.ok{background:var(--okbg);border-color:#1f5e39;color:var(--ok)}
+.pill.lilac{background:var(--tint);border-color:#7a386e;color:#f3b5e6}
+.pill.blue{background:var(--bluebg);border-color:#26568c;color:#7cb8ff}
+.pill.crimson{background:var(--crimsonbg);border-color:#7a263a;color:#ff8ea3}
 .pill .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 h1,h2,h3,p{margin:0}
 button,select,input{font:inherit;color:inherit}
 button,select{cursor:pointer}
-button{border:1.5px solid var(--purple);background:white;color:var(--purple);font-weight:700;border-radius:32px;padding:0 15px;min-height:36px;font-size:13px;justify-content:center;transition:background .18s,border-color .18s,color .18s,transform .12s}
+button{border:1.5px solid var(--purple);background:#141418;color:white;font-weight:700;border-radius:32px;padding:0 15px;min-height:36px;font-size:13px;justify-content:center;transition:background .18s,border-color .18s,color .18s,transform .12s}
 button:hover:enabled{background:var(--tint)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #bb79ab;outline-offset:2px}
-button:disabled{background:#e8e8ec;border-color:#e8e8ec;color:#73747d;cursor:default}
-.primary{color:white;background:var(--purple)}
+button:disabled{background:#1b1b20;border-color:#26262e;color:#666873;cursor:default}
+.primary{color:white;background:#5b064b;border-color:#8c1d76}
 .primary:hover:enabled{background:var(--active)}
-.danger{color:var(--crimson);border-color:var(--crimson);background:white}
-.danger:hover:enabled{background:var(--crimsonbg)}
-.ghost{border-color:var(--edge);color:var(--ink);background:white;font-weight:600}
-.ghost:hover:enabled{background:var(--tint);border-color:#d2b7cd;color:var(--purple)}
+.danger{color:#ff8ea3;border-color:var(--crimson);background:var(--crimsonbg)}
+.danger:hover:enabled{background:#4b1826}
+.ghost{border-color:var(--edge);color:var(--ink);background:#141418;font-weight:600}
+.ghost:hover:enabled{background:#22222a;border-color:#444452;color:white}
 button svg,.glyph{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* Compact AVE stage banner matching megafonia/index.html */
@@ -76,7 +77,7 @@ button svg,.glyph{width:17px;height:17px;fill:none;stroke:currentColor;stroke-wi
   background:#ffffff1c;color:white;border:1px solid #ffffff44;border-radius:24px;
   padding:7px 14px;font-size:13px;font-weight:600;min-height:36px;
 }
-.hero-select option{color:var(--ink);background:white}
+.hero-select option{color:white;background:#141418}
 .hero-btn{background:#ffffff1c;color:white;border-color:#ffffff55}
 .hero-btn:hover:enabled{background:#ffffff30;color:white}
 
@@ -90,52 +91,64 @@ button svg,.glyph{width:17px;height:17px;fill:none;stroke:currentColor;stroke-wi
 .stage-grid{
   display:grid;gap:20px;align-items:stretch;justify-content:center;
 }
-.stage-grid[data-cols="1"]{grid-template-columns:minmax(320px,460px)}
-.stage-grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(310px,470px))}
-.stage-grid[data-cols="3"]{grid-template-columns:repeat(3,minmax(280px,420px))}
+.stage-grid[data-cols="1"]{grid-template-columns:minmax(320px,440px)}
+.stage-grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(310px,440px))}
+.stage-grid[data-cols="3"]{grid-template-columns:repeat(3,minmax(280px,400px))}
 
 .device-card{
-  background:white;border:1px solid #e4e3e8;border-radius:20px;padding:16px 18px 18px;
-  box-shadow:0 4px 16px #370c3008;display:flex;flex-direction:column;gap:12px;
+  background:var(--surface);border:1px solid var(--edge);border-radius:20px;padding:16px 18px 18px;
+  box-shadow:0 8px 28px #00000080;
+  display:grid;grid-template-rows:auto 40px 1fr 38px;gap:12px;align-items:center;
   transition:border-color .2s,box-shadow .2s;
 }
 .device-card[hidden]{display:none}
-.device-card.live{border-color:#d4b6cf;box-shadow:0 8px 24px #5b064b12}
-.device-card.role-ios.live{border-color:#b6d1ee;box-shadow:0 8px 24px #064e9114}
+.device-card.live{border-color:#593152;box-shadow:0 8px 28px #5b064b33}
+.device-card.role-ios.live{border-color:#26568c;box-shadow:0 8px 28px #064e9133}
+.pda-url-pill{
+  flex:1;min-width:0;border-radius:12px;background:#141418;color:var(--gray);
+  font-size:12.5px;font-weight:600;padding:8px 11px;border:1.2px solid var(--edge);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.toolbar-note{
+  font-size:12px;color:var(--gray);text-align:center;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+}
+.toolbar-note code{font-family:ui-monospace,monospace;font-size:11px;background:#1f1f26;color:#e4d0e0;padding:1px 4px;border-radius:4px}
 
 .slot-title{display:flex;align-items:center;gap:9px}
-.slot-title h2{font-size:18px;letter-spacing:-.2px}
+.slot-title h2{font-size:18px;letter-spacing:-.2px;color:white}
 .role-badge{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:12px;letter-spacing:.1px}
-.role-usuario .role-badge{background:var(--tint);color:var(--purple)}
-.role-interventor .role-badge{background:var(--crimsonbg);color:var(--crimson)}
-.role-ios .role-badge{background:var(--bluebg);color:var(--blue)}
+.role-usuario .role-badge{background:var(--tint);color:#f3b5e6}
+.role-interventor .role-badge{background:var(--crimsonbg);color:#ff8ea3}
+.role-ios .role-badge{background:var(--bluebg);color:#7cb8ff}
 
 .status-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--gray)}
-.status-tag .dot{width:7px;height:7px;border-radius:50%;background:#b0b3bc}
+.status-tag .dot{width:7px;height:7px;border-radius:50%;background:#5c5f6b}
 .status-tag.live{color:var(--ok)}
-.status-tag.live .dot{background:var(--ok);box-shadow:0 0 0 4px #13733322}
-.status-tag.connecting{color:var(--purple)}
-.status-tag.connecting .dot{background:var(--purple);animation:pulse 1s infinite}
-.status-tag.error{color:var(--crimson)}
-.status-tag.error .dot{background:var(--crimson)}
-@keyframes pulse{50%{box-shadow:0 0 0 6px #5b064b25}}
+.status-tag.live .dot{background:var(--ok);box-shadow:0 0 0 4px #3dd67a28}
+.status-tag.connecting{color:#e48ad4}
+.status-tag.connecting .dot{background:#e48ad4;animation:pulse 1s infinite}
+.status-tag.error{color:#ff8ea3}
+.status-tag.error .dot{background:#ff8ea3}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #e48ad430}}
 
 .controls-row{display:flex;align-items:center;gap:8px}
 .controls-row select{
-  flex:1;min-width:0;border-radius:12px;background:#fafafc;color:var(--ink);
+  flex:1;min-width:0;border-radius:12px;background:#141418;color:white;
   font-size:13px;font-weight:500;padding:8px 10px;border:1.2px solid var(--edge);
 }
 
-/* Realistic Phone Bezel */
+/* Realistic Phone Bezel — crisp white border on black background */
 .bezel-wrap{
   flex:1;display:flex;align-items:center;justify-content:center;
   padding:4px 0;min-height:420px;
 }
 .phone-bezel{
   position:relative;
-  background:linear-gradient(160deg,#25242a,#121216 55%,#1d1c22);
+  background:#0a0a0d;
+  border:2.5px solid #ffffff;
   border-radius:36px;padding:10px;
-  box-shadow:0 14px 34px #1615192e,inset 0 0 0 1.5px #ffffff1f;
+  box-shadow:0 16px 38px #000000cc,0 0 0 1px #ffffff26;
   display:inline-flex;align-items:center;justify-content:center;
   max-width:100%;width:auto;height:auto;
   transition:transform .2s ease;
@@ -192,10 +205,10 @@ button svg,.glyph{width:17px;height:17px;fill:none;stroke:currentColor;stroke-wi
 /* Bottom phone toolbar */
 .toolbar{justify-content:center;flex-wrap:wrap;gap:6px;padding-top:2px}
 .icon-btn{
-  border:1px solid var(--edge);background:#fafafc;color:var(--ink);
+  border:1px solid var(--edge);background:#141418;color:var(--ink);
   border-radius:12px;padding:0 10px;min-height:33px;font-size:12px;font-weight:600;gap:5px;
 }
-.icon-btn:hover:enabled{background:var(--tint);border-color:#d2b7cd;color:var(--purple)}
+.icon-btn:hover:enabled{background:var(--tint);border-color:#7a386e;color:white}
 .icon-btn svg{width:15px;height:15px}
 
 /* iOS mode chips */
@@ -213,16 +226,47 @@ button svg,.glyph{width:17px;height:17px;fill:none;stroke:currentColor;stroke-wi
 .ios-hint{font-size:12px;color:var(--gray);background:#f6f7fb;border:1px solid var(--edge);border-radius:10px;padding:8px 10px}
 .ios-hint code{font-family:ui-monospace,monospace;font-size:11.5px;background:#e8eaf0;padding:1px 5px;border-radius:5px}
 
+/* Interventor PDA frame (same size as phone screens, white border) */
+.phone-bezel.pda-bezel{
+  border-radius:30px;
+  background:#0a0a0d;
+  border:2.5px solid #ffffff;
+  box-shadow:0 16px 38px #000000cc,0 0 0 1px #ffffff26;
+}
+.phone-bezel.pda-bezel .phone-screen{
+  border-radius:20px;background:#f6f6f8;
+}
+.phone-bezel.pda-bezel .phone-notch{
+  width:46px;height:5px;border-radius:4px;top:6px;background:#1e1d23;
+  box-shadow:none;
+}
+.phone-screen iframe.pda-frame{
+  width:100%;height:100%;border:0;display:block;background:#f6f6f8;
+}
+.web-offline{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;gap:12px;padding:24px;
+  background:radial-gradient(circle at 50% 30%,#2c1028,#111015 72%);color:#e6e5ee;
+}
+.web-offline[hidden]{display:none}
+.web-offline strong{color:white;font-size:15px}
+.web-offline p{font-size:12.5px;line-height:1.45;color:#c2c1ce;max-width:230px}
+.web-offline code{
+  font-family:ui-monospace,monospace;font-size:11.5px;background:#ffffff18;
+  padding:5px 8px;border-radius:8px;color:#ffd8f4;word-break:break-all;
+}
+
 /* Presentation / Fullscreen mode */
-body.present{background:linear-gradient(135deg,#2a0425,#4d0641 55%,#6b0b57)}
-body.present header{background:#23041fcc;border-bottom-color:#ffffff22;backdrop-filter:blur(10px)}
+body.present{background:#000000}
+body.present header{background:#000000dd;border-bottom-color:#ffffff1f;backdrop-filter:blur(10px)}
 body.present .brand{color:white}
 body.present .brand strong{border-right-color:#ffffff33}
-body.present .brand small{color:#e6cde1}
+body.present .brand small{color:#c9c7d4}
 body.present #hero{display:none}
-body.present .device-card{background:#ffffff12;border-color:#ffffff24;color:white;backdrop-filter:blur(8px)}
-body.present .device-card.live{border-color:#ffffff4d}
-body.present .controls-row,body.present .ios-modes,body.present .ios-hint{display:none}
+body.present .device-card{background:#0a0a0d;border-color:#26262e;color:white;grid-template-rows:auto 1fr 38px}
+body.present .device-card.live{border-color:#444452}
+body.present .controls-row{display:none}
+body.present .toolbar-note{color:#e7d3e3}
 body.present .status-tag{color:#e7d3e3}
 body.present .status-tag.live{color:#9ff0bf}
 body.present .icon-btn{background:#ffffff1a;border-color:#ffffff2a;color:white}
@@ -260,7 +304,7 @@ body.present main{padding-top:16px}
       <button type="button" class="pill" id="pill-adb" title="Pulsa para actualizar dispositivos ADB">
         <span class="dot"></span><span id="pill-adb-text">Buscando ADB…</span>
       </button>
-      <button type="button" class="pill" id="toggle-interventor" title="Mostrar u ocultar segundo móvil Android (Interventor)">
+      <button type="button" class="pill" id="toggle-interventor" title="Mostrar u ocultar consola web de Interventor (127.0.0.1:8765)">
         <span class="dot"></span><span id="toggle-interventor-text">Interventor</span>
       </button>
       <button type="button" class="pill" id="toggle-ios" title="Mostrar u ocultar pantalla de iOS">
@@ -295,7 +339,7 @@ body.present main{padding-top:16px}
         <span class="number">02076</span>Madrid → Granada
       </div>
       <h1>Visor en vivo de dispositivos</h1>
-      <p class="hero-sub">Duplicado de pantalla con <strong>scrcpy</strong> para Usuario e Interventor, con soporte opcional para iOS.</p>
+      <p class="hero-sub">Móvil de <strong>Usuario</strong> con <strong>scrcpy</strong>, consola web de <strong>Interventor</strong> y soporte opcional para <strong>iOS</strong> por AirPlay.</p>
     </div>
     <div class="hero-controls">
       <select id="quality-select" class="hero-select" aria-label="Calidad de vídeo scrcpy">
@@ -312,7 +356,7 @@ body.present main{padding-top:16px}
 
   <div id="global-warn" role="alert"></div>
 
-  <section class="stage-grid" id="stage-grid" data-cols="1">
+  <section class="stage-grid" id="stage-grid" data-cols="2">
     <!-- SLOT 1: ANDROID USUARIO -->
     <article class="device-card role-usuario" id="card-usuario">
       <div class="slot-head">
@@ -364,58 +408,7 @@ body.present main{padding-top:16px}
       </div>
     </article>
 
-    <!-- SLOT 2: ANDROID INTERVENTOR (OPCIONAL / 2º ANDROID) -->
-    <article class="device-card role-interventor" id="card-interventor" hidden>
-      <div class="slot-head">
-        <div class="slot-title">
-          <h2>Interventor</h2>
-          <span class="role-badge">Interventor · Android</span>
-        </div>
-        <span class="status-tag" id="status-interventor"><span class="dot"></span><span class="label">En espera</span></span>
-      </div>
-
-      <div class="controls-row">
-        <select id="select-interventor" aria-label="Dispositivo Android Interventor">
-          <option value="">Sin segundo dispositivo…</option>
-        </select>
-        <button type="button" class="primary" id="connect-interventor">Conectar</button>
-      </div>
-
-      <div class="bezel-wrap">
-        <div class="phone-bezel" id="bezel-interventor">
-          <div class="phone-screen">
-            <div class="phone-notch"></div>
-            <canvas id="canvas-interventor" tabindex="0" aria-label="Pantalla Android Interventor"></canvas>
-            <div class="screen-placeholder" id="placeholder-interventor">
-              <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-              <strong>Móvil de Interventor</strong>
-              <p id="hint-interventor">Conecta el segundo móvil Android por USB y pulsa <b>Conectar</b>.</p>
-            </div>
-            <div class="fps-badge" id="fps-interventor"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="toolbar">
-        <button type="button" class="icon-btn" data-slot="interventor" data-key="back" title="Atrás">
-          <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Atrás
-        </button>
-        <button type="button" class="icon-btn" data-slot="interventor" data-key="home" title="Inicio">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Inicio
-        </button>
-        <button type="button" class="icon-btn" data-slot="interventor" data-key="recent" title="Recientes">
-          <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Apps
-        </button>
-        <button type="button" class="icon-btn" data-slot="interventor" data-action="wake" title="Encender pantalla">
-          <svg viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
-        </button>
-        <button type="button" class="icon-btn" data-slot="interventor" data-action="restart" title="Reconectar scrcpy">
-          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg>
-        </button>
-      </div>
-    </article>
-
-    <!-- SLOT 3: iOS (OPCIONAL) -->
+    <!-- SLOT 2: iOS (OPCIONAL, SOLO AIRPLAY) -->
     <article class="device-card role-ios" id="card-ios" hidden>
       <div class="slot-head">
         <div class="slot-title">
@@ -444,8 +437,59 @@ body.present main{padding-top:16px}
         </div>
       </div>
 
-      <div class="ios-hint" id="ios-hint-bar">
-        Centro de control del iPhone → <b>Duplicar pantalla</b> → <b>TrenLink iOS</b> (misma red Wi-Fi).
+      <div class="toolbar">
+        <span class="toolbar-note" id="ios-hint-bar">Duplicar pantalla → <b>TrenLink iOS</b></span>
+        <button type="button" class="icon-btn" id="ios-restart-btn" title="Reiniciar receptor AirPlay">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg>Reiniciar
+        </button>
+      </div>
+    </article>
+
+    <!-- SLOT 3: PDA INTERVENTOR (http://127.0.0.1:8765/) -->
+    <article class="device-card role-interventor" id="card-interventor">
+      <div class="slot-head">
+        <div class="slot-title">
+          <h2>Interventor</h2>
+          <span class="role-badge">PDA · Megafonía</span>
+        </div>
+        <span class="status-tag" id="status-interventor"><span class="dot"></span><span class="label">Comprobando…</span></span>
+      </div>
+
+      <div class="controls-row">
+        <span class="pda-url-pill" id="interventor-url-label">http://127.0.0.1:8765/</span>
+        <button type="button" class="primary" id="interventor-reload-top">Recargar</button>
+      </div>
+
+      <div class="bezel-wrap">
+        <div class="phone-bezel pda-bezel" id="bezel-interventor">
+          <div class="phone-screen" id="screen-interventor">
+            <div class="phone-notch"></div>
+            <iframe
+              id="frame-interventor"
+              class="pda-frame"
+              src="http://127.0.0.1:8765/"
+              title="PDA de Interventor · Megafonía TrenLink"
+              allow="microphone; autoplay; clipboard-read; clipboard-write"
+            ></iframe>
+            <div class="web-offline" id="offline-interventor" hidden>
+              <strong>PDA sin conexión</strong>
+              <p>Arranca el servidor de megafonía en <b>127.0.0.1:8765</b> para usar la PDA del interventor:</p>
+              <code>cd megafonia &amp;&amp; .venv/bin/python server.py</code>
+              <button type="button" class="primary" id="interventor-retry">Reintentar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="icon-btn" id="interventor-reload" title="Recargar PDA de Interventor">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg>Recargar
+        </button>
+        <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener" id="interventor-open" style="text-decoration:none">
+          <button type="button" class="icon-btn" title="Abrir en nueva pestaña">
+            <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>Abrir
+          </button>
+        </a>
       </div>
     </article>
   </section>
@@ -457,13 +501,14 @@ const WS_FLAG_KEYFRAME = 2;
 
 const state = {
   devices: [],
-  showInterventor: localStorage.getItem('tl_visor_interventor') === '1',
+  showInterventor: localStorage.getItem('tl_visor_interventor') !== '0',
   showIos: localStorage.getItem('tl_visor_ios') === '1',
+  interventorUrl: 'http://127.0.0.1:8765/',
+  interventorOnline: false,
   iosAirplayAvailable: false,
   iosAirplayRunning: false,
   iosCover: false,
   present: false,
-  autoDetectedOnce: false,
 };
 
 const slots = {};
@@ -846,57 +891,69 @@ function updateLayout() {
 function populateDeviceSelects(devices) {
   const ready = devices.filter((d) => d.state === 'device');
   const prevUser = slots.usuario.select.value;
-  const prevInt = slots.interventor.select.value;
+  const sel = slots.usuario.select;
+  sel.innerHTML = '';
 
-  const buildOptions = (sel, emptyText) => {
-    sel.innerHTML = '';
-    if (!devices.length) {
-      const opt = document.createElement('option');
-      opt.value = '';
-      opt.textContent = emptyText;
-      sel.appendChild(opt);
-      return;
-    }
-    for (const d of devices) {
-      const opt = document.createElement('option');
-      opt.value = d.serial;
-      const roleHint = d.suggested_role ? ` [${d.suggested_role}]` : '';
-      const stateSuffix = d.state !== 'device' ? ` (${d.state})` : '';
-      opt.textContent = `${d.label}${roleHint}${stateSuffix}`;
-      opt.disabled = d.state !== 'device';
-      sel.appendChild(opt);
-    }
-  };
+  if (!devices.length) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'Sin dispositivos Android…';
+    sel.appendChild(opt);
+    return;
+  }
 
-  buildOptions(slots.usuario.select, 'Sin dispositivos Android…');
-  buildOptions(slots.interventor.select, 'Sin segundo dispositivo…');
+  for (const d of devices) {
+    const opt = document.createElement('option');
+    opt.value = d.serial;
+    const roleHint = d.suggested_role ? ` [${d.suggested_role}]` : '';
+    const stateSuffix = d.state !== 'device' ? ` (${d.state})` : '';
+    opt.textContent = `${d.label}${roleHint}${stateSuffix}`;
+    opt.disabled = d.state !== 'device';
+    sel.appendChild(opt);
+  }
 
-  // Preserve selections if still present, otherwise smart-assign without duplicates
   const serials = new Set(ready.map((d) => d.serial));
   if (prevUser && serials.has(prevUser)) {
-    slots.usuario.select.value = prevUser;
+    sel.value = prevUser;
   } else if (ready.length) {
     const userHint = ready.find((d) => d.suggested_role === 'usuario') || ready[0];
-    slots.usuario.select.value = userHint.serial;
+    sel.value = userHint.serial;
   }
+}
 
-  if (prevInt && serials.has(prevInt)) {
-    slots.interventor.select.value = prevInt;
-  } else if (ready.length >= 2) {
-    const intHint = ready.find((d) => d.suggested_role === 'interventor' && d.serial !== slots.usuario.select.value)
-      || ready.find((d) => d.serial !== slots.usuario.select.value)
-      || ready[0];
-    slots.interventor.select.value = intHint.serial;
-  } else if (ready.length === 1) {
-    slots.interventor.select.value = ready[0].serial;
-  }
+async function refreshInterventorStatus(forceReload = false) {
+  try {
+    const res = await fetch('/api/interventor/status');
+    const data = await res.json();
+    const wasOnline = state.interventorOnline;
+    state.interventorOnline = Boolean(data.online);
+    if (data.url) {
+      state.interventorUrl = data.url;
+      $('interventor-open').href = data.url;
+      $('interventor-url-label').textContent = data.url;
+    }
 
-  // If 2 Android phones are plugged in on first load, automatically show Interventor
-  if (!state.autoDetectedOnce && ready.length >= 2 && !state.showInterventor) {
-    state.showInterventor = true;
-    updateLayout();
+    const statusEl = $('status-interventor');
+    const offlineEl = $('offline-interventor');
+    const card = $('card-interventor');
+    if (state.interventorOnline) {
+      statusEl.className = 'status-tag live';
+      statusEl.querySelector('.label').textContent = 'En línea';
+      card.classList.add('live');
+      offlineEl.hidden = true;
+      if (forceReload || !wasOnline) {
+        $('frame-interventor').src = state.interventorUrl;
+      }
+    } else {
+      statusEl.className = 'status-tag error';
+      statusEl.querySelector('.label').textContent = 'Sin conexión';
+      card.classList.remove('live');
+      offlineEl.hidden = false;
+    }
+  } catch {
+    $('status-interventor').className = 'status-tag error';
+    $('status-interventor').querySelector('.label').textContent = 'Error';
   }
-  state.autoDetectedOnce = true;
 }
 
 async function refreshDevices(detectRoles = false) {
@@ -948,8 +1005,8 @@ function setIosStatus(kind, text) {
 function updateIosHint() {
   const hintBar = $('ios-hint-bar');
   hintBar.innerHTML = state.iosAirplayAvailable
-    ? 'Centro de control del iPhone → <b>Duplicar pantalla</b> → <b>TrenLink iOS</b> (misma red Wi-Fi).'
-    : 'AirPlay requiere <b>UxPlay</b> en este equipo. Instálalo con <code>sudo dnf install uxplay</code> (Fedora) o <code>brew install uxplay</code> (macOS).';
+    ? 'Duplicar pantalla → <b>TrenLink iOS</b> (AirPlay)'
+    : 'Instala UxPlay: <code>sudo dnf install uxplay</code>';
 }
 
 async function stopIos() {
@@ -984,6 +1041,9 @@ async function toggleIosStart() {
   state.iosAirplayRunning = true;
   const img = $('img-ios');
   img.onload = () => {
+    $('placeholder-ios').hidden = true;
+    img.hidden = false;
+    setIosStatus('live', 'En vivo');
     if (img.naturalWidth && img.naturalHeight) {
       $('screen-ios').style.setProperty('--screen-ar', `${img.naturalWidth} / ${img.naturalHeight}`);
       $('bezel-ios').classList.toggle('landscape', img.naturalWidth > img.naturalHeight);
@@ -991,8 +1051,43 @@ async function toggleIosStart() {
   };
   img.src = `/api/ios/stream?t=${Date.now()}`;
   img.hidden = false;
-  $('placeholder-ios').hidden = true;
-  setIosStatus('live', 'AirPlay activo');
+  $('placeholder-ios').hidden = false;
+  $('hint-ios').innerHTML = 'Receptor <b>TrenLink iOS</b> activo. En el iPhone abre <b>Duplicar pantalla → TrenLink iOS</b>.';
+  setIosStatus('connecting', 'Esperando iPhone…');
+  $('ios-start-btn').textContent = 'Detener AirPlay';
+  $('ios-start-btn').className = 'danger';
+  $('ios-start-btn').style.background = '';
+  $('ios-start-btn').style.borderColor = '';
+}
+
+async function restartIosAirplay() {
+  setIosStatus('connecting', 'Reiniciando AirPlay…');
+  const img = $('img-ios');
+  img.src = '';
+  img.hidden = true;
+  $('placeholder-ios').hidden = false;
+  const res = await fetch('/api/ios/airplay/restart', { method: 'POST' });
+  const data = await res.json();
+  if (!data.ok) {
+    state.iosAirplayRunning = false;
+    setIosStatus('error', 'UxPlay requerido');
+    $('hint-ios').innerHTML = `<span class="err-msg">${escapeHtml(data.error || 'No se pudo reiniciar AirPlay')}</span>`;
+    return;
+  }
+  state.iosAirplayRunning = true;
+  img.onload = () => {
+    $('placeholder-ios').hidden = true;
+    img.hidden = false;
+    setIosStatus('live', 'En vivo');
+    if (img.naturalWidth && img.naturalHeight) {
+      $('screen-ios').style.setProperty('--screen-ar', `${img.naturalWidth} / ${img.naturalHeight}`);
+      $('bezel-ios').classList.toggle('landscape', img.naturalWidth > img.naturalHeight);
+    }
+  };
+  img.src = `/api/ios/stream?t=${Date.now()}`;
+  img.hidden = false;
+  $('hint-ios').innerHTML = 'Receptor <b>TrenLink iOS</b> reiniciado. En el iPhone elige <b>Duplicar pantalla → TrenLink iOS</b>.';
+  setIosStatus('connecting', 'Esperando iPhone…');
   $('ios-start-btn').textContent = 'Detener AirPlay';
   $('ios-start-btn').className = 'danger';
   $('ios-start-btn').style.background = '';
@@ -1001,16 +1096,19 @@ async function toggleIosStart() {
 
 /* ==================== Bootstrap ==================== */
 slots.usuario = new AndroidSlot('usuario');
-slots.interventor = new AndroidSlot('interventor');
 
 $('pill-adb').addEventListener('click', () => refreshDevices(true));
 $('btn-refresh').addEventListener('click', () => refreshDevices(true));
 
 $('toggle-interventor').addEventListener('click', () => {
   state.showInterventor = !state.showInterventor;
-  if (!state.showInterventor) slots.interventor.disconnect();
   updateLayout();
+  if (state.showInterventor) refreshInterventorStatus(false);
 });
+
+$('interventor-reload').addEventListener('click', () => refreshInterventorStatus(true));
+$('interventor-reload-top').addEventListener('click', () => refreshInterventorStatus(true));
+$('interventor-retry').addEventListener('click', () => refreshInterventorStatus(true));
 
 $('toggle-ios').addEventListener('click', () => {
   state.showIos = !state.showIos;
@@ -1053,6 +1151,7 @@ document.querySelectorAll('.icon-btn').forEach((btn) => {
 });
 
 $('ios-start-btn').addEventListener('click', toggleIosStart);
+$('ios-restart-btn').addEventListener('click', restartIosAirplay);
 $('ios-fit-btn').addEventListener('click', () => {
   state.iosCover = !state.iosCover;
   $('img-ios').classList.toggle('cover-fit', state.iosCover);
@@ -1062,6 +1161,8 @@ $('ios-fit-btn').addEventListener('click', () => {
 updateLayout();
 updateIosHint();
 refreshDevices(true);
+refreshInterventorStatus(false);
 setInterval(() => refreshDevices(false), 5000);
+setInterval(() => { if (state.showInterventor) refreshInterventorStatus(false); }, 6000);
 </script>
 </html>

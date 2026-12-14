@@ -12,6 +12,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+import httpx
 import uvicorn
 
 from ios_bridge import AirPlayBridge, list_usb_ios_devices
@@ -30,6 +31,7 @@ logger = logging.getLogger("visor.server")
 
 ROOT = Path(__file__).parent
 REPO_ROOT = ROOT.parent
+INTERVENTOR_URL = os.environ.get("TRENLINK_INTERVENTOR_URL", "http://127.0.0.1:8765/").strip()
 
 FONT_CANDIDATES: dict[str, list[Path]] = {
     "regular": [
@@ -107,6 +109,18 @@ async def get_devices(detect_roles: bool = Query(default=False)) -> dict[str, An
     }
 
 
+@app.get("/api/interventor/status")
+async def interventor_status() -> dict[str, Any]:
+    online = False
+    try:
+        async with httpx.AsyncClient(timeout=1.2) as client:
+            resp = await client.get(INTERVENTOR_URL)
+            online = resp.status_code < 500
+    except Exception:
+        online = False
+    return {"url": INTERVENTOR_URL, "online": online}
+
+
 @app.post("/api/android/{serial}/restart")
 async def restart_android(serial: str) -> dict[str, Any]:
     await scrcpy_manager.restart(serial)
@@ -126,6 +140,15 @@ async def start_airplay() -> JSONResponse:
 async def stop_airplay() -> dict[str, Any]:
     status = await airplay_bridge.stop()
     return {"ok": True, "ios": status}
+
+
+@app.post("/api/ios/airplay/restart")
+async def restart_airplay() -> JSONResponse:
+    try:
+        status = await airplay_bridge.restart()
+        return JSONResponse({"ok": True, "ios": status})
+    except RuntimeError as exc:
+        return JSONResponse({"ok": False, "error": str(exc), "ios": airplay_bridge.status()}, status_code=400)
 
 
 @app.get("/api/ios/stream")
