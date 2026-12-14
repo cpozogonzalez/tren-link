@@ -114,7 +114,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 private val Paper = Color(0xFFF6F6F8)
@@ -307,18 +309,32 @@ private fun InterventorScreen(
         llmEngine.autoLoadIfAvailable()
     }
 
-    val currentPreview = texts[selectedLanguage].orEmpty()
+    var processJob by remember { mutableStateOf<Job?>(null) }
+    val currentPreview = texts[selectedLanguage].orEmpty().ifBlank { originalText.trim() }
     val currentCharCount = currentPreview.codePointCount(0, currentPreview.length)
-    val canSend = !isBusy &&
-        !isRecording &&
-        texts.size == 6 &&
-        PaPacketEncoder.REQUIRED_LANGUAGES.all { code ->
-            val v = texts[code]?.trim().orEmpty()
-            v.isNotEmpty() && v.codePointCount(0, v.length) <= PaPacketEncoder.MAX_CHARS_PER_LANGUAGE
-        }
+    val effectiveEsForSend = texts["es"]?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: EditorialRules.fallbackRewrite(originalText)
+    val canSend = !isRecording &&
+        effectiveEsForSend.isNotBlank() &&
+        effectiveEsForSend.codePointCount(0, effectiveEsForSend.length) <= PaPacketEncoder.MAX_CHARS_PER_LANGUAGE
 
     fun sendToPico() {
-        val snapshot = PaPacketEncoder.REQUIRED_LANGUAGES.associateWith { texts[it]?.trim().orEmpty() }
+        processJob?.cancel()
+        processJob = null
+        val fallbackEs = texts["es"]?.trim().takeUnless { it.isNullOrEmpty() }
+            ?: EditorialRules.fallbackRewrite(originalText)
+        if (fallbackEs.isBlank()) {
+            statusMessage = "Escribe, dicta o elige un ejemplo antes de enviar."
+            return
+        }
+        val snapshot = PaPacketEncoder.REQUIRED_LANGUAGES.associateWith { code ->
+            val raw = texts[code]?.trim().takeUnless { it.isNullOrEmpty() } ?: fallbackEs
+            if (raw.codePointCount(0, raw.length) > PaPacketEncoder.MAX_CHARS_PER_LANGUAGE) {
+                raw.take(PaPacketEncoder.MAX_CHARS_PER_LANGUAGE - 1).trimEnd() + "…"
+            } else {
+                raw
+            }
+        }
         val encoded = PaPacketEncoder.encode(snapshot)
         if (encoded is PaPacketEncoder.EncodeResult.Error) {
             statusMessage = encoded.message
@@ -332,7 +348,7 @@ private fun InterventorScreen(
             isBusy = false
             statusMessage = result.fold(
                 onSuccess = {
-                    "Emitiendo en la sonda TrenLink (${packet.frameCount} tramas · 90 s)"
+                    "Emitiendo en la sonda TrenLink (${packet.frameCount} tramas · 120 s)"
                 },
                 onFailure = { err ->
                     err.message ?: "Envío sin confirmar · Revisa la Pico por USB"
@@ -347,30 +363,42 @@ private fun InterventorScreen(
             statusMessage = "Graba o escribe una frase clara de hasta 750 caracteres."
             return
         }
-        scope.launch {
+        processJob?.cancel()
+        processJob = scope.launch {
             isBusy = true
+            val immediateEs = EditorialRules.fallbackRewrite(trimmed)
             texts.clear()
+            texts["es"] = immediateEs
             selectedLanguage = "es"
             warnings = emptyList()
             statusMessage = if (llmStatus.state == LlmState.READY) {
-                "Redactando y traduciendo en el móvil con ${llmStatus.modelName}…"
+                "Redactando y traduciendo con ${llmStatus.modelName}… (puedes enviar ya en español)"
             } else {
                 "Aplicando reglas y plantillas locales…"
             }
 
-            val outcome = llmEngine.processAnnouncement(trimmed, rulesText)
-            originalText = outcome.original
-            texts.clear()
-            texts.putAll(outcome.texts)
-            warnings = outcome.warnings
-            statusMessage = when {
-                outcome.usedTemplate -> "Vista previa lista (plantilla verificada) · Pendiente de envío"
-                outcome.usedLlm -> "Vista previa lista (LLM local) · Pendiente de envío"
-                else -> "Vista previa local · Revisa traducciones antes de enviar"
+            val outcome = withTimeoutOrNull(18_000L) {
+                llmEngine.processAnnouncement(trimmed, rulesText)
+            }
+            if (outcome != null) {
+                originalText = outcome.original
+                texts.clear()
+                texts.putAll(outcome.texts)
+                warnings = outcome.warnings
+                statusMessage = when {
+                    outcome.usedTemplate -> "Vista previa lista (plantilla verificada) · Pendiente de envío"
+                    outcome.usedLlm -> "Vista previa lista (LLM local) · Pendiente de envío"
+                    else -> "Vista previa en español lista · Puedes enviar directamente"
+                }
+            } else {
+                texts.clear()
+                PaPacketEncoder.REQUIRED_LANGUAGES.forEach { code -> texts[code] = immediateEs }
+                warnings = listOf("El modelo local no respondió a tiempo; se enviará la versión en español.")
+                statusMessage = "LLM sin respuesta · Listo para enviar en español"
             }
             isBusy = false
 
-            if (autoSend && outcome.warnings.isEmpty()) {
+            if (autoSend && warnings.isEmpty()) {
                 sendToPico()
             }
         }
