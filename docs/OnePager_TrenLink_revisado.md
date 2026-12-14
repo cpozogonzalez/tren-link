@@ -38,7 +38,7 @@ En túneles, tramos rurales o momentos de red saturada, las apps dejan de actual
 - **Adopción de la Nueva App de Renfe al embarcar:** Si el viajero ya tiene la app, el beacon BLE activa las alertas automáticamente al subir; si aún no la tiene instalada, el entorno de embarque *(proximidad BLE apoyada por QR/NFC con App Clip / Instant App y aviso en el portal PlayRenfe)* le invita en un toque a **descargarse la app de Renfe** para recibir avisos en tiempo real.
 - **Rigor técnico y coherencia:** La baliza no envía una *push* de servidor: la app cercana recibe el *broadcast* BLE local y genera la notificación en el móvil (requiere Bluetooth activo, app y permisos). **Complementa —no sustituye—** la megafonía, las pantallas ni la labor del personal ferroviario, garantizando mensajes claros, coherentes y consistentes.
 
-**Flujo diferencial:** `Aviso del tren (Sertren / megafonía)` → `Broadcast BLE local (barato y rápido)` → `App Renfe (notificación en multiples idiomas, sin cobertura)`
+**Flujo diferencial:** `Aviso del tren (Sertren / megafonía)` → `Broadcast BLE local (barato y rápido)` → `App Renfe (notificación en múltiples idiomas, sin cobertura)`
 
 ---
 
@@ -53,7 +53,7 @@ En túneles, tramos rurales o momentos de red saturada, las apps dejan de actual
 ## 06 · Modalidad · M3 (Demo funcional)
 
 Demostración funcional acotada en **Android** con hardware real:
-- Un portátil procesa/revisa la transcripción del aviso de megafonía y lo traduce a al idioma correspondiente.
+- Un portátil procesa/revisa la transcripción del aviso de megafonía y lo traduce al idioma correspondiente.
 - Un pequeño emisor Bluetooth de bajo coste (**Raspberry Pi Pico 2 W**) transmite el aviso por **broadcast BLE** al móvil, que muestra la notificación en el idioma elegido.
 
 ---
@@ -61,7 +61,7 @@ Demostración funcional acotada en **Android** con hardware real:
 ## 07 · Ayuda que necesitaremos
 
 - Validar fuentes operativas e integración con **listados de intervención / Sertren** y encaje con la **Nueva App de Renfe (*En Ruta*) y PlayRenfe**.
-- Información sobre los segmentos de usuarios: con auriculares, extranjeros, personas con capacidad auditiva reducida, etc..
+- Información sobre los segmentos de usuarios: con auriculares, extranjeros, personas con capacidad auditiva reducida, etc.
 
 ---
 

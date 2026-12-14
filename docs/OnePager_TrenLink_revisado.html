@@ -287,7 +287,7 @@
     <div class="pills">
       <span>Eje central: Confianza</span>
       <span>Fase 1: Alta Velocidad y Media/Larga Distancia</span>
-      <span>Auriculares · Extranjeros (6 idiomas) · Accesibilidad</span>
+      <span>Auriculares · Extranjeros · Accesibilidad</span>
       <span>BLE barato y rápido</span>
     </div>
   </section>
@@ -305,7 +305,7 @@
 
     <article class="item">
       <h2><b>03</b> Usuario y hoja de ruta</h2>
-      <p><strong>Fase 1:</strong> viajeros a bordo de <strong>AV y Media/Larga Distancia</strong> (tren 100 % Renfe), impactando a la vez en <strong>auriculares</strong>, <strong>extranjeros</strong> (6 idiomas) y <strong>accesibilidad</strong>. <strong>Fase 2:</strong> extensión natural a <strong>Cercanías y estaciones</strong>.</p>
+      <p><strong>Fase 1:</strong> viajeros a bordo de <strong>AV y Media/Larga Distancia</strong> (tren 100 % Renfe), impactando a la vez en <strong>auriculares</strong>, <strong>extranjeros</strong> (en su idioma) y <strong>accesibilidad</strong>. <strong>Fase 2:</strong> extensión natural a <strong>Cercanías y estaciones</strong>.</p>
     </article>
 
     <article class="item solution">
@@ -322,7 +322,7 @@
         </div>
         <div class="sol-pill">
           <strong>Inclusión multi-segmento</strong>
-          <span>Un mismo aviso llega en texto, vibración y 6 idiomas a viajeros con auriculares, turistas extranjeros y personas sordas o ciegas.</span>
+          <span>Un mismo aviso llega en texto, vibración y múltiples idiomas a viajeros con auriculares, turistas extranjeros y personas sordas o ciegas.</span>
         </div>
       </div>
     </article>
@@ -334,12 +334,12 @@
 
     <article class="item">
       <h2><b>06</b> Modalidad · M3 · Demo funcional</h2>
-      <p>Prototipo real en <strong>Android</strong>: el portátil transcribe/revisa el aviso y lo traduce a <strong>seis idiomas</strong>; un emisor Bluetooth de bajo coste (<strong>Raspberry Pi Pico 2 W</strong>) lo emite por BLE al móvil sin datos móviles. Wi-Fi local como vía alternativa de prueba.</p>
+      <p>Prototipo real en <strong>Android</strong>: el portátil procesa/revisa la transcripción del aviso de megafonía y lo traduce al idioma correspondiente; un emisor Bluetooth de bajo coste (<strong>Raspberry Pi Pico 2 W</strong>) lo transmite por BLE al móvil, que muestra la notificación en el idioma elegido.</p>
     </article>
 
     <article class="item">
       <h2><b>07</b> Ayuda de mentores</h2>
-      <p>Validar fuentes operativas (<strong>Sertren / intervención</strong>) y encaje con <strong>En Ruta</strong> y <strong>PlayRenfe</strong>; contrastar alcance BLE por coche (ej. <strong>serie S-103</strong>), recepción con la app cerrada/en segundo plano y claridad con viajeros y personal.</p>
+      <p>Validar fuentes operativas e integración con <strong>listados de intervención / Sertren</strong> y encaje con la <strong>Nueva App de Renfe (<em>En Ruta</em>) y PlayRenfe</strong>. Información sobre segmentos de usuarios: con auriculares, extranjeros, personas con capacidad auditiva reducida, etc.</p>
     </article>
   </section>
 
@@ -350,7 +350,7 @@
       <b>→</b>
       <span>Broadcast BLE local (barato y rápido)</span>
       <b>→</b>
-      <span>App Renfe (alerta en 6 idiomas, sin red)</span>
+      <span>App Renfe (alerta en múltiples idiomas, sin red)</span>
     </div>
     <p class="ble-note">Funciona en túneles y zonas sin Internet, datos móviles ni Wi-Fi. La baliza no envía una <em>push</em> de servidor: la app cercana recibe el broadcast BLE y genera la notificación local (requiere Bluetooth activo y permisos). Escalable después a Cercanías y estaciones.</p>
   </section>
