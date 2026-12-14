@@ -120,6 +120,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val Paper = Color(0xFFF6F6F8)
 private val Ink = Color(0xFF161519)
@@ -171,6 +174,12 @@ private data class PredefinedExample(
     val es: String,
     val gl: String,
     val ja: String,
+)
+
+private data class SentAnnouncement(
+    val timestamp: String,
+    val transport: String,
+    val texts: Map<String, String>,
 )
 
 private val QUICK_EXAMPLES = listOf(
@@ -296,6 +305,8 @@ private fun InterventorScreen(
     var autoSend by rememberSaveable { mutableStateOf(false) }
     var fullscreenStage by rememberSaveable { mutableStateOf(false) }
     var showLlmSheet by remember { mutableStateOf(false) }
+    var showSentHistorySheet by remember { mutableStateOf(false) }
+    var sentHistory by remember { mutableStateOf<List<SentAnnouncement>>(emptyList()) }
     var importProgress by remember { mutableFloatStateOf(-1f) }
     var discoveredModels by remember { mutableStateOf<List<File>>(emptyList()) }
     var preferGpu by remember { mutableStateOf(llmEngine.preferGpu) }
@@ -367,12 +378,19 @@ private fun InterventorScreen(
             statusMessage = encoded.message
             return
         }
+        fun recordSent(modeLabel: String) {
+            val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+            sentHistory = (listOf(SentAnnouncement(time, modeLabel, snapshot)) + sentHistory).take(50)
+        }
         val packet = encoded as PaPacketEncoder.EncodeResult.Success
         if (usePhoneBle) {
             if (!ensurePhoneBlePermission()) return
             val res = localBleBroadcaster.publishPa(packet.payload)
             statusMessage = res.fold(
-                onSuccess = { count -> "Emitiendo desde el Bluetooth del móvil ($count tramas · 120 s)" },
+                onSuccess = { count ->
+                    recordSent("BT directo")
+                    "Emitiendo desde el Bluetooth del móvil ($count tramas · 120 s)"
+                },
                 onFailure = { err -> err.message ?: "No se pudo emitir desde el móvil por BLE" },
             )
             return
@@ -384,6 +402,7 @@ private fun InterventorScreen(
             isBusy = false
             statusMessage = result.fold(
                 onSuccess = {
+                    recordSent("Pico USB")
                     "Emitiendo en la sonda TrenLink (${packet.frameCount} tramas · 120 s)"
                 },
                 onFailure = { err ->
@@ -1190,7 +1209,100 @@ private fun InterventorScreen(
                     }
                 }
 
+                OutlinedButton(
+                    onClick = { showSentHistorySheet = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Purple),
+                ) {
+                    Text(
+                        text = "Ver avisos enviados (${sentHistory.size})",
+                        fontWeight = FontWeight.Bold,
+                        color = Purple,
+                    )
+                }
+
                 Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+
+    if (showSentHistorySheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showSentHistorySheet = false },
+            sheetState = sheetState,
+            containerColor = Color.White,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = "Avisos enviados (${sentHistory.size})",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Ink,
+                )
+                if (sentHistory.isEmpty()) {
+                    Text(
+                        text = "Todavía no se ha enviado ningún aviso en esta sesión.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                    )
+                } else {
+                    sentHistory.forEach { item ->
+                        Surface(
+                            color = Paper,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Edge),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "${item.timestamp} · ${item.transport}",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = Purple,
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            showSentHistorySheet = false
+                                            originalText = item.texts["es"].orEmpty()
+                                            texts.clear()
+                                            texts.putAll(item.texts)
+                                            warnings = emptyList()
+                                            sendToPico()
+                                        },
+                                    ) {
+                                        Text("Reenviar", fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Text(
+                                    text = item.texts["es"].orEmpty(),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                                    color = Ink,
+                                )
+                                item.texts["gl"]?.takeIf { it.isNotBlank() && it != item.texts["es"] }?.let { gl ->
+                                    Text("GL: $gl", style = MaterialTheme.typography.bodySmall, color = Muted)
+                                }
+                                item.texts["ja"]?.takeIf { it.isNotBlank() && it != item.texts["es"] }?.let { ja ->
+                                    Text("JA: $ja", style = MaterialTheme.typography.bodySmall, color = Muted)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
