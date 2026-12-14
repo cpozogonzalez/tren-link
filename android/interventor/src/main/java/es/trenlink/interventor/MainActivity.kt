@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
@@ -542,24 +543,23 @@ private fun InterventorScreen(
                 .imePadding(),
         ) {
             TopBrandBar(
+                usePhoneBle = usePhoneBle,
+                localBleStatus = localBleStatus,
                 picoStatus = picoStatus,
                 llmStatus = llmStatus,
-                onPicoClick = {
-                    if (picoStatus.state == PicoConnectionState.NEEDS_PERMISSION) {
-                        picoBridge.requestPermission()
-                    } else {
-                        scope.launch {
-                            isBusy = true
-                            val check = picoBridge.verifyHandshake()
-                            isBusy = false
-                            statusMessage = check.fold(
-                                onSuccess = { ok ->
-                                    if (ok) "Sonda Pico 2 W verificada por USB (TL2)"
-                                    else "La sonda no respondió TL2"
-                                },
-                                onFailure = { it.message ?: "Conecta la Pico 2 W por USB-C / OTG" },
-                            )
+                onToggleBroadcastMode = {
+                    if (usePhoneBle) {
+                        usePhoneBle = false
+                        localBleBroadcaster.stopAll()
+                        val st = picoBridge.refreshDeviceState()
+                        if (st.state == PicoConnectionState.NEEDS_PERMISSION) {
+                            picoBridge.requestPermission()
                         }
+                        statusMessage = "Modo cambiado a Sonda Pico 2 W (USB)"
+                    } else {
+                        usePhoneBle = true
+                        ensurePhoneBlePermission()
+                        statusMessage = "Modo cambiado a Bluetooth directo (sin Pico)"
                     }
                 },
                 onLlmClick = {
@@ -612,43 +612,6 @@ private fun InterventorScreen(
                     isRecording = isRecording,
                     isBusy = isBusy,
                 )
-
-                // Broadcast mode selector: Direct Phone BLE (no Pico) vs Pico 2 W USB
-                SectionCard {
-                    Text(
-                        text = "Modo de emisión BLE",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = usePhoneBle,
-                            onClick = {
-                                usePhoneBle = true
-                                ensurePhoneBlePermission()
-                            },
-                            label = { Text("Móvil (sin Pico)", fontSize = 12.sp) },
-                        )
-                        FilterChip(
-                            selected = !usePhoneBle,
-                            onClick = {
-                                usePhoneBle = false
-                                localBleBroadcaster.stopAll()
-                                picoBridge.refreshDeviceState()
-                            },
-                            label = { Text("Sonda Pico 2 W (USB)", fontSize = 12.sp) },
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = if (usePhoneBle) localBleStatus.label else picoStatus.label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (usePhoneBle && localBleStatus.active) OkGreen else Muted,
-                    )
-                }
 
                 // Card 0: Live Train Status (BLE TL\x02\x05)
                 SectionCard {
@@ -1246,9 +1209,11 @@ private fun InterventorScreen(
 
 @Composable
 private fun TopBrandBar(
+    usePhoneBle: Boolean,
+    localBleStatus: LocalBleStatus,
     picoStatus: PicoStatus,
     llmStatus: LlmStatus,
-    onPicoClick: () -> Unit,
+    onToggleBroadcastMode: () -> Unit,
     onLlmClick: () -> Unit,
 ) {
     Surface(
@@ -1304,24 +1269,35 @@ private fun TopBrandBar(
                     .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val (picoBg, picoFg) = when (picoStatus.state) {
-                    PicoConnectionState.READY -> OkGreenBg to OkGreen
-                    PicoConnectionState.NEEDS_PERMISSION -> WarnBg to WarnText
-                    PicoConnectionState.ERROR -> Color(0xFFFCE8E6) to Crimson
-                    PicoConnectionState.DISCONNECTED -> Paper to Muted
+                if (usePhoneBle) {
+                    val (btBg, btFg) = if (localBleStatus.active) OkGreenBg to OkGreen else Lilac to Purple
+                    StatusPill(
+                        icon = Icons.Rounded.Bluetooth,
+                        text = if (localBleStatus.active) "BT directo · Emitiendo" else "BT directo · Toca para Pico USB",
+                        bg = btBg,
+                        fg = btFg,
+                        onClick = onToggleBroadcastMode,
+                    )
+                } else {
+                    val (picoBg, picoFg) = when (picoStatus.state) {
+                        PicoConnectionState.READY -> OkGreenBg to OkGreen
+                        PicoConnectionState.NEEDS_PERMISSION -> WarnBg to WarnText
+                        PicoConnectionState.ERROR -> Color(0xFFFCE8E6) to Crimson
+                        PicoConnectionState.DISCONNECTED -> Paper to Muted
+                    }
+                    StatusPill(
+                        icon = Icons.Rounded.Usb,
+                        text = when (picoStatus.state) {
+                            PicoConnectionState.READY -> "Pico USB lista"
+                            PicoConnectionState.NEEDS_PERMISSION -> "Autorizar Pico USB"
+                            PicoConnectionState.ERROR -> "Error Pico USB"
+                            PicoConnectionState.DISCONNECTED -> "Pico USB · Toca para BT"
+                        },
+                        bg = picoBg,
+                        fg = picoFg,
+                        onClick = onToggleBroadcastMode,
+                    )
                 }
-                StatusPill(
-                    icon = Icons.Rounded.Usb,
-                    text = when (picoStatus.state) {
-                        PicoConnectionState.READY -> "Pico 2 W lista"
-                        PicoConnectionState.NEEDS_PERMISSION -> "Autorizar Pico USB"
-                        PicoConnectionState.ERROR -> "Error Pico USB"
-                        PicoConnectionState.DISCONNECTED -> "Pico USB sin conectar"
-                    },
-                    bg = picoBg,
-                    fg = picoFg,
-                    onClick = onPicoClick,
-                )
 
                 val (llmBg, llmFg) = when (llmStatus.state) {
                     LlmState.READY -> OkGreenBg to OkGreen
