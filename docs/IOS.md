@@ -1,55 +1,40 @@
 # TrenLink · iOS (`ios/`)
 
-Aplicación nativa de iPhone (**iOS 17+**) con paridad visual, de flujo y de protocolo BLE respecto a las aplicaciones Android (**MZA Cercanías** y **MZA · En ruta**), además de integración con **Live Activities / Dynamic Island**, **Always-On Display** y el **Control Center Web** de macOS (`TrenLinkBeaconSim`).
+Réplica nativa en iPhone (**iOS 17+**) equivalente punto por punto a las aplicaciones Android (**MZA · En ruta** y **MZA Cercanías**), con recepción BLE real de la baliza **Raspberry Pi Pico 2 W** (`megafonia/`) y **Live Activities / Dynamic Island**.
 
-Todo está integrado en **una única app (`TrenLink`)** y una única extensión (`TrenLinkLiveActivity`), ideal para compilar y probar con firma personal gratuita en Xcode sin límite de múltiples apps.
+## Experiencias incluidas (2 pestañas)
 
-## Experiencias incluidas
+1. **En ruta (`MZA · En ruta`, AVE 02076 Madrid–Granada)**
+   - **Tu billete**: billete demo AVE 02076 (`07:20 Madrid-Puerta de Atocha → 10:54 Granada`), código QR demo, Coche 5 · Plaza 12A (`DEMO-AVE`), panel **Avisos** en 6 idiomas con botón **Ver historial de avisos** y botón **En ruta**.
+   - **En ruta**: cabecera `MZA` con indicador verde en directo cuando el receptor BLE está activo, panel **Avisos**, botón **Ver billete**, mapa geográfico vectorial propio (`madrid-granada.json`) con **Acercar al tren** / **Ver trayecto**, indicador de retraso (`En hora` / `+8 min`), barra de paradas, **Velocidad · km/h**, lista de paradas desplegable, simulación acelerada, avance por paradas y control de **Live Update** (Live Activity + Dynamic Island en iOS).
 
-1. **MZA Cercanías (`Cercanías`)**
-   - Mismo flujo y estética (`#DC1B1F`, tipografía **Cercanías Sans**) que `android/cercanias/`:
-     - **Planificador**: inversión Chamartín ↔ Atocha, filtros (`Todas`, `Por Sol`, `Por Recoletos`), los 21 trayectos reales (`routes.json`) y botón **Megafonía en vivo** directo al receptor BLE de la Raspberry Pi Pico 2 W.
-     - **Detalle de trayecto**: mapa interactivo (`madrid.webp`) con polilínea, tiempos y cronología de paradas.
-     - **En el andén**: flujo de 3 pasos (*Este no es tu tren* → *Cambio de vía* → *Este es tu tren*), ocupación interactiva por los 6 coches con recomendación PMR (`Solo PMR`, coches 2 y 5) y *Simular subida*, tarjeta de megafonía en 6 idiomas y hoja modal de estado TrenLink / Live Activity.
-     - **En camino**: seguimiento animado en tiempo real sobre `madrid.webp`, velocidad en vivo con paso por **Obras (25 km/h, +5 min)**, tarjeta de próxima parada, servicios a bordo y sincronización continua con la **Live Activity / Dynamic Island**.
+2. **Cercanías (`MZA Cercanías`, Chamartín ↔ Atocha)**
+   - **Planificador**: inversión de sentido Chamartín ↔ Atocha, filtros (`Todas`, `Por Sol`, `Por Recoletos`), los 21 trayectos reales (`routes.json`) y botón **Megafonía en vivo**.
+   - **Detalle de trayecto**: mapa esquemático (`madrid.webp`) con trazo de línea, tiempos y cronología de paradas.
+   - **En el andén**: flujo de 3 pasos (*Este no es tu tren* → *Cambio de vía* → *Este es tu tren*), ocupación de 6 coches con **Solo PMR** (coches 2 y 5) y **Simular subida**, selector de coche, tarjeta de megafonía en 6 idiomas y hoja modal **TrenLink**.
+   - **En camino**: seguimiento animado sobre `madrid.webp`, velocidad en vivo con paso por **Obras** (`25 km/h`, `+5 min`), próxima parada, servicios a bordo y **Live Activity / Dynamic Island**.
+   - **Megafonía en vivo**: receptor directo BLE de la Pico 2 W con historial y notificaciones en los 6 idiomas (**Español**, **English**, **Français**, **Català**, **Euskara**, **Galego**).
 
-2. **MZA · En ruta — AVE 02076 Madrid–Granada (`En ruta`)**
-   - Mismo flujo y estética (`#5B064B`, tipografía **Renfe Sans**) que `android/enruta/`:
-     - **Tu billete**: billete demo AVE 02076 (`07:20 Madrid-Puerta de Atocha → 10:54 Granada`), código QR demo, Coche 5 · Plaza 12A (`DEMO-AVE`), panel de **Megafonía BLE en vivo** en 6 idiomas y acceso directo a *Seguir viaje* o *Ver plano del tren*.
-     - **En ruta**: mapa vectorial geográfico propio (`madrid-granada.json`) con botón *Acercar al tren* / *Ver trayecto*, simulación acelerada, avance por paradas, simulación de retraso `+8 min` y **Live Activity / Dynamic Island**.
-     - **Tu tren (AVE S-103)**: selector interactivo de los 8 coches, planos verticales (`s103_vertical_coche_1..8.webp`) con marcadores en vivo (`WC` / `PMR`: disponible, ocupado, fuera de servicio) y flecha verde de guiado desde la plaza 12A hasta el baño disponible más cercano, vista ampliada y visor horizontal de planos anteriores (`s103_coche_5_plaza.webp` / `s103_coche_1..8.webp`), e indicador de ocupación de cafetería (Coche 4).
+## Protocolo BLE Pico 2 W
 
-3. **Megafonía en vivo (`Megafonía`) & BLE v2 (`Pico 2 W`)**
-   - Recepción directa mediante `CoreBluetooth` (`withServices: nil`) de las tramas Manufacturer Data **`0xFFFF`** con cabecera **`TL\x02\x04`**, reensamblado de fragmentos (hasta 125 fragmentos, comprobación **CRC32**) y descompresión **zlib RFC-1950** (`TL6`) compatible bit a bit con `megafonia/pico/main.py`, `megafonia/server.py` y `android/shared/es/trenlink/pa/Protocol.kt`.
-   - Subtitulado en los 6 idiomas de la baliza (**Español**, **English**, **Français**, **Català**, **Euskara**, **Galego**), modo pantalla completa de alto contraste y lectura por voz (`AVSpeechSynthesizer`).
+[PicoV2PAProtocol.swift](../ios/Sources/TrenLinkCore/PicoV2PAProtocol.swift) implementa exactamente el formato definido en `android/shared/es/trenlink/pa/Protocol.kt`:
+- Escaneo CoreBluetooth (`withServices: nil`) sobre **Manufacturer Data `0xFFFF`**.
+- Cabecera `TL\x02\x04`, identificador `CRC32` (4 bytes big endian), fragmentación de hasta 125 fragmentos y descompresión **zlib RFC-1950** (`TL6`) para JSON multilingüe en 6 idiomas (`es`, `en`, `fr`, `ca`, `eu`, `gl`) o texto plano.
 
-4. **BLE · Demo Lab & Control Web Mac (`BLE · Lab`)**
-   - Conmutador **Always-On Display** (con detección automática de modelos Pro / política inteligente de notificaciones en pantalla bloqueada), radar CoreBluetooth en vivo, inyector local de paquetes Pico 2 W para pruebas sin hardware, emisor BLE desde un 2º iPhone y compatibilidad con **`TrenLinkBeaconSim` (`http://localhost:8765`)**.
+## Abrir en Xcode e instalar en iPhone
 
-## Compilación y pruebas (`ios/`)
-
-### 1. Generar el proyecto Xcode (sin firma para el repositorio)
 ```bash
 cd ios
 xcodegen generate
 open TrenLink.xcodeproj
 ```
-El proyecto está configurado con `CODE_SIGN_STYLE = Automatic` y sin Team ID en el repositorio (`DEVELOPMENT_TEAM = ""`). Para instalarlo en un iPhone físico con cuenta gratuita de Apple ID solo tienes que elegir tu **Personal Team** en **Signing & Capabilities** (y ajustar un *Bundle Identifier* único si hiciera falta) en ambos targets (`TrenLink` y `TrenLinkLiveActivity`) y pulsar **`⌘R`** — sin tocar Build Settings.
 
-### 2. Lanzar el Centro de Control Web en macOS (`TrenLinkBeaconSim`)
-```bash
-cd ios
-swift run TrenLinkBeaconSim
-```
-Abre automáticamente **`http://localhost:8765`** para controlar la Dynamic Island, el Always-On Display y enviar avisos BLE reales hacia el iPhone incluso en Modo Avión con Bluetooth activo.
+El proyecto está configurado con `CODE_SIGN_STYLE = Automatic` y sin Team ID en el repositorio (`DEVELOPMENT_TEAM = ""`). Para instalarlo en tu iPhone con cuenta gratuita de Apple ID: selecciona tu **Personal Team** en **Signing & Capabilities** en ambos targets (`TrenLink` y `TrenLinkLiveActivity`) y pulsa **`⌘R`**.
 
-### 3. Tests y verificación por CLI (sin firma)
+### Verificación sin firma por línea de comandos
 ```bash
 cd ios
 swift test
 xcodebuild -project TrenLink.xcodeproj -scheme TrenLink -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project TrenLink.xcodeproj -scheme TrenLink -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
-
-## Especificación de protocolo
-Consulta [docs/BLE_PROTOCOL.md](BLE_PROTOCOL.md) para el formato de tramas, UUIDs GATT y compatibilidad entre dispositivos.

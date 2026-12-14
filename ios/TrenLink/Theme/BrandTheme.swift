@@ -1,6 +1,17 @@
 import SwiftUI
 import UIKit
-import TrenLinkCore
+
+public extension Color {
+    init(hex: String) {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: cleaned).scanHexInt64(&int)
+        let r = Double((int >> 16) & 0xFF) / 255.0
+        let g = Double((int >> 8) & 0xFF) / 255.0
+        let b = Double(int & 0xFF) / 255.0
+        self.init(red: r, green: g, blue: b)
+    }
+}
 
 /// Palette and typography tokens matching `android/cercanias/` ("MZA Cercanías").
 public enum CercaniasStyle {
@@ -43,18 +54,11 @@ public enum EnRutaStyle {
     public static let muted = Color(hex: "#676C73")
     public static let line = Color(hex: "#D8DDE4")
     public static let stopGrey = Color(hex: "#7E899A")
-    public static let seatTeal = Color(hex: "#006B70")
-    public static let routeGreen = Color(hex: "#235E3B")
-    public static let routeGreenBg = Color(hex: "#E9F4EC")
+    public static let liveGreen = Color(hex: "#08783F")
     public static let delayBg = Color(hex: "#FAEFD8")
     public static let delayText = Color(hex: "#974400")
     public static let onTimeBg = Color(hex: "#E7F3E9")
     public static let onTimeText = Color(hex: "#206138")
-    public static let occupiedAmber = Color(hex: "#894700")
-    public static let outOfServiceRed = Color(hex: "#9A2D35")
-    public static let directionBannerBg = Color(hex: "#E0EEFD")
-    public static let directionBannerText = Color(hex: "#1E5290")
-    public static let selectorBorder = Color(hex: "#ABB1BE")
     public static let mapPaper = Color(hex: "#F4F0E7")
 
     public static func font(_ size: CGFloat, bold: Bool = false, medium: Bool = false) -> Font {

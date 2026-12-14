@@ -84,7 +84,7 @@ public struct CercaniasNotice: Identifiable, Equatable, Sendable {
     public let id: String
     public let time: String
     public let source: String
-    /// Texts ordered cleanly alongside `AppLanguage.picoLanguages` (`[es, en, fr, ca, eu, gl]`).
+    /// Texts ordered cleanly alongside `PALanguage.allCases` (`[es, en, fr, ca, eu, gl]`).
     public let texts: [String]
 
     public init(id: String, time: String, source: String, texts: [String]) {
@@ -94,8 +94,8 @@ public struct CercaniasNotice: Identifiable, Equatable, Sendable {
         self.texts = texts
     }
 
-    public func text(for language: AppLanguage) -> String {
-        let idx = AppLanguage.picoLanguages.firstIndex(of: language) ?? 0
+    public func text(for language: PALanguage) -> String {
+        let idx = PALanguage.allCases.firstIndex(of: language) ?? 0
         if idx < texts.count {
             return texts[idx]
         }

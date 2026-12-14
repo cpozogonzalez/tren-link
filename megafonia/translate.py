@@ -1,12 +1,11 @@
 from pathlib import Path
 import re
-from accel import perf_cpu_count
 import ctranslate2
 from tokenizers import Tokenizer
 
 directory = Path(__file__).parent / "models/nllb"
 tokenizer = Tokenizer.from_file(str(directory/"tokenizer.json"))
-translator = ctranslate2.Translator(str(directory), device="cpu", compute_type="int8", intra_threads=perf_cpu_count(), inter_threads=1)
+translator = ctranslate2.Translator(str(directory), device="cpu", compute_type="int8", intra_threads=4)
 languages = {"ca":"cat_Latn", "eu":"eus_Latn", "gl":"glg_Latn", "fr":"fra_Latn", "en":"eng_Latn"}
 
 def translate(text):

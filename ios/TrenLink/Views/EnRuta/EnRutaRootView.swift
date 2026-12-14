@@ -53,20 +53,20 @@ struct AVEBrandPill: View {
 
 struct AVEAnnouncementPanel: View {
     @Environment(TrenLinkStore.self) private var store
-    @State private var showPrevious: Bool = false
+    @State private var expanded: Bool = false
 
     var body: some View {
         @Bindable var bindableStore = store
-        let captions = store.picoLiveHistory.map { $0.text(for: store.selectedLanguage) }
+        let captions = store.enRutaCaptions
 
         AVEPanel {
             HStack {
-                Text(store.selectedLanguage.paTitle)
+                Text(store.selectedLanguage.enRutaAlertTitle)
                     .font(EnRutaStyle.font(16, bold: true))
                     .foregroundStyle(EnRutaStyle.ink)
                 Spacer()
                 Menu {
-                    ForEach(AppLanguage.picoLanguages) { lang in
+                    ForEach(PALanguage.allCases) { lang in
                         Button {
                             bindableStore.selectedLanguage = lang
                         } label: {
@@ -84,44 +84,35 @@ struct AVEAnnouncementPanel: View {
                 }
             }
 
-            Text(store.bleCentral.picoStatusText)
-                .font(EnRutaStyle.font(13, bold: true))
-                .foregroundStyle(EnRutaStyle.purple)
-
-            Button(store.bleCentral.isScanning ? "Pausar escucha" : "Activar escucha") {
-                if store.bleCentral.isScanning {
-                    store.bleCentral.stopScanning()
-                    store.bleCentral.picoStatusText = "Escucha pausada"
-                } else {
-                    store.bleCentral.startScanning()
-                }
+            if let status = store.bleCentral.enRutaStatus {
+                Text(status)
+                    .font(EnRutaStyle.font(13, bold: true))
+                    .foregroundStyle(EnRutaStyle.purple)
             }
-            .font(EnRutaStyle.font(14, medium: true))
-            .foregroundStyle(EnRutaStyle.purple)
 
-            if let latest = captions.first {
+            if !expanded, let latest = captions.first {
                 Text(latest)
                     .font(EnRutaStyle.font(16))
                     .foregroundStyle(EnRutaStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text("En espera de avisos de megafonía por BLE (Pico 2 W).")
-                    .font(EnRutaStyle.font(14))
-                    .foregroundStyle(EnRutaStyle.muted)
             }
 
-            if captions.count > 1 {
-                Button(showPrevious ? "Ocultar anteriores" : "Avisos anteriores") {
-                    showPrevious.toggle()
-                }
-                .font(EnRutaStyle.font(14, medium: true))
-                .foregroundStyle(EnRutaStyle.purple)
+            Button(expanded ? "Ocultar historial" : "Ver historial de avisos") {
+                expanded.toggle()
+            }
+            .font(EnRutaStyle.font(14, medium: true))
+            .foregroundStyle(EnRutaStyle.purple)
 
-                if showPrevious {
-                    ForEach(Array(captions.dropFirst().enumerated()), id: \.offset) { _, line in
+            if expanded {
+                if captions.isEmpty {
+                    Text("Todavía no hay avisos.")
+                        .font(EnRutaStyle.font(15))
+                        .foregroundStyle(EnRutaStyle.ink)
+                } else {
+                    ForEach(Array(captions.enumerated()), id: \.offset) { _, line in
                         Divider().background(EnRutaStyle.line)
                         Text(line)
-                            .font(EnRutaStyle.font(14))
+                            .font(EnRutaStyle.font(15))
                             .foregroundStyle(EnRutaStyle.ink)
                     }
                 }
@@ -232,28 +223,15 @@ struct AVETicketView: View {
                 Button {
                     enRuta.followFromTicket()
                     Task {
-                        await store.feedback.requestNotificationPermission()
+                        _ = await store.notifications.requestPermission()
                     }
                 } label: {
-                    Text("Seguir viaje")
+                    Text("En ruta")
                         .font(EnRutaStyle.font(15, bold: true))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
                         .background(EnRutaStyle.purple, in: Capsule())
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    enRuta.openTrainPlanFromTicket()
-                } label: {
-                    Text("Ver plano del tren")
-                        .font(EnRutaStyle.font(15, medium: true))
-                        .foregroundStyle(EnRutaStyle.purple)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Color.clear, in: Capsule())
-                        .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }
@@ -335,154 +313,114 @@ struct AVERouteView: View {
             return "Continuar simulación acelerada"
         }()
 
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 12) {
-                        Text("MZA")
-                            .font(EnRutaStyle.font(11, bold: true))
-                            .foregroundStyle(.white)
-                            .frame(width: 34, height: 50)
-                            .background(EnRutaStyle.purple, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) {
+                    Text("MZA")
+                        .font(EnRutaStyle.font(11, bold: true))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 50)
+                        .background(EnRutaStyle.purple, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-                        Text("En ruta")
-                            .font(EnRutaStyle.font(22, bold: true))
-                            .foregroundStyle(EnRutaStyle.ink)
+                    Text("En ruta")
+                        .font(EnRutaStyle.font(22, bold: true))
+                        .foregroundStyle(EnRutaStyle.ink)
 
-                        Spacer()
+                    Spacer()
 
-                        Text("TrenLink · Demo")
-                            .font(EnRutaStyle.font(13, medium: true))
-                            .foregroundStyle(EnRutaStyle.purple)
+                    if store.bleCentral.isScanning && store.bleCentral.enRutaStatus == nil {
+                        Image(systemName: "dot.radiowaves.left.and.right")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(EnRutaStyle.liveGreen)
+                            .accessibilityLabel("Avisos en directo")
                     }
+                }
 
-                    AVEAnnouncementPanel()
+                AVEAnnouncementPanel()
 
-                    HStack(spacing: 8) {
-                        Button {
-                            enRuta.page = .ticket
-                        } label: {
-                            Text("Ver billete")
-                                .font(EnRutaStyle.font(14, medium: true))
-                                .foregroundStyle(EnRutaStyle.purple)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            withAnimation {
-                                proxy.scrollTo("trainSection", anchor: .top)
-                            }
-                        } label: {
-                            Text("Tu tren")
-                                .font(EnRutaStyle.font(14, medium: true))
-                                .foregroundStyle(EnRutaStyle.purple)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    Button {
-                        enRuta.toggleAcceleratedSimulation()
-                    } label: {
-                        Text(buttonTitle)
-                            .font(EnRutaStyle.font(15, bold: true))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(EnRutaStyle.purple, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-
-                    AVETrackingMapCard(
-                        progress: reading,
-                        showStops: enRuta.showStops,
-                        onToggleStops: { enRuta.showStops.toggle() }
-                    )
-
-                    if enRuta.showStops {
-                        AVERouteStopsCard(progress: reading)
-                    }
-
-                    Button {
-                        enRuta.advanceToNextStop()
-                    } label: {
-                        Text("Avanzar a la próxima parada")
-                            .font(EnRutaStyle.font(14, medium: true))
-                            .foregroundStyle(reading.nextStop != nil && !enRuta.accelerated ? EnRutaStyle.purple : EnRutaStyle.muted)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 11)
-                            .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(reading.nextStop == nil || enRuta.accelerated)
-
-                    HStack {
-                        Button(reading.delay == 0 ? "Simular +8 min" : "Quitar retraso") {
-                            enRuta.toggleDelay()
-                        }
-                        .font(EnRutaStyle.font(14, medium: true))
-                        .foregroundStyle(reading.nextStop != nil ? EnRutaStyle.purple : EnRutaStyle.muted)
-                        .disabled(reading.nextStop == nil)
-
-                        Spacer()
-
-                        Button("Reiniciar") {
-                            enRuta.resetSimulation()
-                        }
+                Button {
+                    enRuta.page = .ticket
+                } label: {
+                    Text("Ver billete")
                         .font(EnRutaStyle.font(14, medium: true))
                         .foregroundStyle(EnRutaStyle.purple)
-                    }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
 
-                    Button {
-                        enRuta.toggleLiveActivity()
-                        Task {
-                            await store.feedback.requestNotificationPermission()
-                        }
-                    } label: {
-                        Text(enRuta.liveEnabled ? "Detener Live Activity" : "Activar Live Activity")
-                            .font(EnRutaStyle.font(14, medium: true))
-                            .foregroundStyle(reading.nextStop != nil ? EnRutaStyle.purple : EnRutaStyle.muted)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 11)
-                            .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
+                Button {
+                    enRuta.toggleAcceleratedSimulation()
+                } label: {
+                    Text(buttonTitle)
+                        .font(EnRutaStyle.font(15, bold: true))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(EnRutaStyle.purple, in: Capsule())
+                }
+                .buttonStyle(.plain)
+
+                AVETrackingMapCard(
+                    progress: reading,
+                    showStops: enRuta.showStops,
+                    onToggleStops: { enRuta.showStops.toggle() }
+                )
+
+                if enRuta.showStops {
+                    AVERouteStopsCard(progress: reading)
+                }
+
+                Button {
+                    enRuta.advanceToNextStop()
+                } label: {
+                    Text("Avanzar a la próxima parada")
+                        .font(EnRutaStyle.font(14, medium: true))
+                        .foregroundStyle(reading.nextStop != nil && !enRuta.accelerated ? EnRutaStyle.purple : EnRutaStyle.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .disabled(reading.nextStop == nil || enRuta.accelerated)
+
+                HStack {
+                    Button(reading.delay == 0 ? "Simular +8 min" : "Quitar retraso") {
+                        enRuta.toggleDelay()
                     }
-                    .buttonStyle(.plain)
+                    .font(EnRutaStyle.font(14, medium: true))
+                    .foregroundStyle(reading.nextStop != nil ? EnRutaStyle.purple : EnRutaStyle.muted)
                     .disabled(reading.nextStop == nil)
 
-                    AVETrainSectionView(
-                        progress: reading,
-                        accelerated: enRuta.accelerated,
-                        onPause: { enRuta.pauseSimulation() }
-                    )
-                    .id("trainSection")
-                }
-                .padding(20)
-            }
-            .background(EnRutaStyle.paper)
-            .onChange(of: enRuta.scrollToTrainTrigger) { _, _ in
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(80))
-                    withAnimation {
-                        proxy.scrollTo("trainSection", anchor: .top)
+                    Spacer()
+
+                    Button("Reiniciar") {
+                        enRuta.resetSimulation()
                     }
+                    .font(EnRutaStyle.font(14, medium: true))
+                    .foregroundStyle(EnRutaStyle.purple)
                 }
-            }
-            .onAppear {
-                if enRuta.scrollToTrainTrigger > 0 {
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(100))
-                        withAnimation {
-                            proxy.scrollTo("trainSection", anchor: .top)
-                        }
+
+                Button {
+                    enRuta.toggleLiveActivity()
+                    Task {
+                        _ = await store.notifications.requestPermission()
                     }
+                } label: {
+                    Text(enRuta.liveEnabled ? "Detener Live Update" : "Activar Live Update")
+                        .font(EnRutaStyle.font(14, medium: true))
+                        .foregroundStyle(reading.nextStop != nil ? EnRutaStyle.purple : EnRutaStyle.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
                 }
+                .buttonStyle(.plain)
+                .disabled(reading.nextStop == nil)
             }
+            .padding(20)
         }
+        .background(EnRutaStyle.paper)
     }
 }
 
@@ -538,6 +476,10 @@ private struct AVETrackingMapCard: View {
                 )
                 .font(EnRutaStyle.font(14))
                 .foregroundStyle(EnRutaStyle.muted)
+
+                Text("Velocidad · \(progress.speedKmh) km/h")
+                    .font(EnRutaStyle.font(14))
+                    .foregroundStyle(EnRutaStyle.muted)
 
                 Button(showStops ? "Ocultar ruta" : "Ver ruta", action: onToggleStops)
                     .font(EnRutaStyle.font(14, medium: true))

@@ -15,8 +15,7 @@ public final class AVEEnRutaStore {
     public var accelerated: Bool = false
     public var showStops: Bool = false
     public var page: AVEPage = .ticket
-    public var liveEnabled: Bool = false
-    public var scrollToTrainTrigger: Int = 0
+    public var liveEnabled: Bool = true
 
     private var simulationTask: Task<Void, Never>?
     public var onSyncLiveActivity: (() -> Void)?
@@ -35,15 +34,6 @@ public final class AVEEnRutaStore {
         } else {
             onSyncLiveActivity?()
         }
-    }
-
-    public func openTrainPlanFromTicket() {
-        page = .route
-        scrollToTrainTrigger += 1
-    }
-
-    public func requestScrollToTrain() {
-        scrollToTrainTrigger += 1
     }
 
     public func toggleAcceleratedSimulation() {

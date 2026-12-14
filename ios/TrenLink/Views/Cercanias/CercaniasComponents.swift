@@ -130,11 +130,11 @@ struct CercaniasHeader: View {
 }
 
 struct CercaniasLanguageMenu: View {
-    @Binding var selectedLanguage: AppLanguage
+    @Binding var selectedLanguage: PALanguage
 
     var body: some View {
         Menu {
-            ForEach(AppLanguage.picoLanguages) { lang in
+            ForEach(PALanguage.allCases) { lang in
                 Button {
                     selectedLanguage = lang
                 } label: {

@@ -37,7 +37,7 @@ struct CercaniasRootView: View {
                     journey.record()
                     journey.onSyncLiveActivity?()
                     Task {
-                        await store.feedback.requestNotificationPermission()
+                        _ = await store.notifications.requestPermission()
                     }
                 }
             case .platform:
@@ -672,25 +672,16 @@ struct CercaniasModalSheet: View {
 
                 switch sheet {
                 case .trenLink:
-                    Text(store.liveActivity.state == .active ? "Live Activity de iOS activa" : "Tarjeta de viaje TrenLink")
+                    Text(store.liveActivity.state == .active ? "Live Update de iOS activa" : "Tarjeta de viaje TrenLink")
                         .font(CercaniasStyle.font(14, bold: true))
                         .foregroundStyle(CercaniasStyle.blue)
 
-                    HStack(spacing: 8) {
-                        CercaniasChip(label: store.liveActivity.state == .active ? "Live Activity activa" : "Activar Live Activity", active: store.liveActivity.state == .active) {
-                            journey.onSyncLiveActivity?()
-                        }
-                        CercaniasChip(label: "Always-On: \(store.alwaysOnDisplayEnabled ? "ON" : "OFF")", active: store.alwaysOnDisplayEnabled) {
-                            store.alwaysOnDisplayEnabled.toggle()
-                        }
-                    }
-
                     let beaconSource = journey.receivedBeaconPacket.map { "Tren \($0.train)" } ?? "Estación de \(journey.route.stops.first ?? "Madrid")"
-                    Text("Baliza activa · \(journey.signal ? beaconSource : "Sin señal")")
+                    Text("Baliza simulada · \(journey.signal ? beaconSource : "Sin señal")")
                         .font(CercaniasStyle.font(15))
                         .foregroundStyle(CercaniasStyle.ink)
 
-                    Text("El icono de ondas señala la información local de TrenLink. La demo funciona sin datos móviles y recibe locuciones reales de Raspberry Pi Pico 2 W.")
+                    Text("El icono de ondas señala la información local de TrenLink. La demo funciona sin datos móviles.")
                         .font(CercaniasStyle.font(15))
                         .foregroundStyle(CercaniasStyle.gray)
 
@@ -765,38 +756,17 @@ struct CercaniasLivePAView: View {
                         }
                     }
 
-                    Text(store.bleCentral.picoStatusText)
+                    Text(store.bleCentral.cercaniasStatus)
                         .font(CercaniasStyle.font(14, bold: true))
                         .foregroundStyle(CercaniasStyle.gray)
 
-                    if store.picoLiveHistory.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Esperando paquete BLE v2 de Raspberry Pi Pico 2 W (0xFFFF · TL\\x02\\x04)...")
-                                .font(CercaniasStyle.font(16))
-                                .foregroundStyle(CercaniasStyle.gray)
-                            CercaniasChip(label: "Probar aviso simulado Pico 2 W", active: true) {
-                                store.bleCentral.injectSimulatedPicoPA(translations: [
-                                    "es": "Próxima estación, Madrid-Atocha Cercanías. Enlace con líneas C-1, C-2, C-3, C-4, C-5, C-7, C-8, C-10 y Alta Velocidad.",
-                                    "en": "Next station, Madrid-Atocha Cercanías. Connection with commuter lines C-1 to C-10 and High Speed.",
-                                    "fr": "Prochaine gare, Madrid-Atocha Cercanías. Correspondance avec les lignes C-1 à C-10 et Grande Vitesse.",
-                                    "ca": "Pròxima estació, Madrid-Atocha Cercanías. Enllaç amb les línies C-1 a C-10 i Alta Velocitat.",
-                                    "eu": "Hurrengo geltokia, Madrid-Atocha Cercanías. Lotura C-1etik C-10era arteko lineekin eta Abiadura Handiarekin.",
-                                    "gl": "Próxima estación, Madrid-Atocha Cercanías. Ligazón coas liñas C-1 a C-10 e Alta Velocidade."
-                                ])
-                            }
-                        }
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(CercaniasStyle.fog, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    } else {
-                        ForEach(Array(store.picoLiveHistory.enumerated()), id: \.element.id) { index, notice in
-                            Text(notice.text(for: store.selectedLanguage))
-                                .font(CercaniasStyle.font(index == 0 ? 24 : 17, bold: index == 0))
-                                .foregroundStyle(CercaniasStyle.ink)
-                                .padding(18)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(CercaniasStyle.fog, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        }
+                    ForEach(Array(store.cercaniasLiveCaptions.enumerated()), id: \.offset) { index, caption in
+                        Text(caption)
+                            .font(CercaniasStyle.font(index == 0 ? 24 : 17, bold: index == 0))
+                            .foregroundStyle(CercaniasStyle.ink)
+                            .padding(18)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(CercaniasStyle.fog, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
                 .padding(16)
@@ -804,9 +774,16 @@ struct CercaniasLivePAView: View {
         }
         .background(Color.white)
         .onAppear {
+            store.isViewingCercaniasLivePA = true
             if !store.bleCentral.isScanning && store.bleCentral.adapterState == .poweredOn {
                 store.bleCentral.startScanning()
             }
+            Task {
+                _ = await store.notifications.requestPermission()
+            }
+        }
+        .onDisappear {
+            store.isViewingCercaniasLivePA = false
         }
     }
 }

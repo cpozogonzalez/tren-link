@@ -47,14 +47,6 @@ public final class CercaniasJourneyStore {
                     destination: "Parla",
                     minutes: [0, 4, 8, 12],
                     train: "27345"
-                ),
-                CercaniasRoute(
-                    line: "C-10",
-                    color: "#A4C639",
-                    stops: ["Chamartín", "Nuevos Ministerios", "Recoletos", "Atocha"],
-                    destination: "Villalba",
-                    minutes: [0, 4, 8, 13],
-                    train: "20829"
                 )
             ]
         }
@@ -155,11 +147,11 @@ public final class CercaniasJourneyStore {
         CercaniasEngine.messageTexts(screen: screen, step: step, tick: tick, route: route, other: other)
     }
 
-    public func announcement(for language: AppLanguage) -> String {
+    public func announcement(for language: PALanguage) -> String {
         if let first = history.first {
             return first.text(for: language)
         }
-        let idx = AppLanguage.picoLanguages.firstIndex(of: language) ?? 0
+        let idx = PALanguage.allCases.firstIndex(of: language) ?? 0
         let texts = messageTexts()
         return idx < texts.count ? texts[idx] : (texts.first ?? "")
     }
@@ -245,7 +237,7 @@ public final class CercaniasJourneyStore {
 
     public func receiveTranscript(_ notice: CercaniasNotice) {
         guard signal,
-              notice.texts.count == AppLanguage.picoLanguages.count,
+              notice.texts.count == PALanguage.allCases.count,
               !notice.texts.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
               history.first?.id != notice.id else {
             return
@@ -255,19 +247,6 @@ public final class CercaniasJourneyStore {
             history.removeLast(history.count - 60)
         }
         onSyncLiveActivity?()
-    }
-
-    public func receiveLivePico(_ pico: PicoDecodedNotice) {
-        guard signal else { return }
-        let orderedTexts = AppLanguage.picoLanguages.map { pico.text(for: $0) }
-        let offset = screen == .platform ? step : Int(elapsed) + delay
-        let notice = CercaniasNotice(
-            id: "pico-\(pico.id)",
-            time: time(minutesOffset: offset),
-            source: "TrenLink BLE",
-            texts: orderedTexts
-        )
-        receiveTranscript(notice)
     }
 
     public func demoTranscript() {

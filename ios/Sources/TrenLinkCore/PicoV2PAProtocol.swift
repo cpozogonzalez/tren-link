@@ -2,14 +2,14 @@ import Foundation
 import zlib
 
 /// Binary framing, CRC32 validation, RFC-1950 zlib inflation/deflation,
-/// and 6-language notice decoding compatible with Pablo's Pico 2 W BLE v2 broadcaster
-/// (`megafonia/pico/main.py`, `megafonia/server.py`, and `android/shared/es/trenlink/pa/Protocol.kt`).
+/// and 6-language notice decoding compatible bit-for-bit with
+/// `megafonia/pico/main.py`, `megafonia/server.py`, and `android/shared/es/trenlink/pa/Protocol.kt`.
 public enum PicoV2Constants {
     public static let companyID: UInt16 = 0xFFFF
     public static let companyIDBytes: [UInt8] = [0xFF, 0xFF]
     /// "TL\x02\x04"
     public static let headerBytes: [UInt8] = [0x54, 0x4C, 0x02, 0x04]
-    /// "TL6" prefix for RFC-1950 zlib-compressed 6-language payloads
+    /// "TL6" prefix for RFC-1950 zlib-compressed 6-language JSON payloads
     public static let compressedPrefix: [UInt8] = [0x54, 0x4C, 0x36]
     public static let maxPayloadPerFrame = 14
     public static let maxFragments = 125
@@ -35,25 +35,11 @@ public struct PicoDecodedNotice: Identifiable, Codable, Sendable, Equatable {
         self.receivedAt = receivedAt
     }
 
-    public func text(for language: AppLanguage) -> String {
+    public func text(for language: PALanguage) -> String? {
         if let value = translations[language.rawValue], !value.isEmpty {
             return value
         }
-        return translations["es"] ?? translations.values.first ?? rawPayload
-    }
-
-    public func toPAAnnouncement(source: String = "Pico 2 W · BLE v2", stationOrTrainLabel: String = "TrenLink · Megafonía en vivo") -> PAAnnouncement {
-        let es = translations["es"] ?? text(for: .es)
-        return PAAnnouncement(
-            id: "pico-\(id)",
-            source: source,
-            stationOrTrainLabel: stationOrTrainLabel,
-            urgency: .warning,
-            textEs: es,
-            translations: translations,
-            confidence: 0.99,
-            timestamp: receivedAt
-        )
+        return nil
     }
 }
 
@@ -92,7 +78,6 @@ public enum PicoZlib {
             }
         }
 
-        // Match Protocol.kt `require(size < bytes.size)`: reject truncation or incomplete stream.
         guard status == Z_STREAM_END, produced < maxBytes else {
             return nil
         }
@@ -141,7 +126,7 @@ public enum PicoV2PADecoder {
             return nil
         }
         var result: [String: String] = [:]
-        for lang in AppLanguage.picoLanguages {
+        for lang in PALanguage.allCases {
             guard let text = raw[lang.rawValue] as? String,
                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return nil
@@ -181,18 +166,6 @@ public final class PicoV2FragmentsAssembler {
 
     public func isPicoV2Frame(manufacturerData: Data) -> Bool {
         stripCompanyIDIfNeeded(manufacturerData) != nil
-    }
-
-    public func frameMetadata(manufacturerData: Data) -> (id: UInt32, index: Int, count: Int)? {
-        guard let stripped = stripCompanyIDIfNeeded(manufacturerData) else { return nil }
-        let bytes = [UInt8](stripped)
-        let id = (UInt32(bytes[4]) << 24) | (UInt32(bytes[5]) << 16) | (UInt32(bytes[6]) << 8) | UInt32(bytes[7])
-        let index = Int(bytes[8])
-        let count = Int(bytes[9])
-        guard count >= 1, count <= PicoV2Constants.maxFragments, index >= 0, index < count else {
-            return nil
-        }
-        return (id, index, count)
     }
 
     public func accept(manufacturerData: Data) -> PicoDecodedNotice? {
@@ -277,8 +250,6 @@ public final class PicoV2FragmentsAssembler {
 }
 
 public enum PicoV2PAEncoder {
-    /// Encodes a 6-language dictionary into Pico 2 W BLE v2 Manufacturer Data frames.
-    /// Set `includeCompanyID: true` to simulate exact CoreBluetooth `CBAdvertisementDataManufacturerDataKey` bytes.
     public static func encode(
         translations: [String: String],
         compress: Bool = true,

@@ -1,11 +1,5 @@
 // swift-tools-version: 5.9
-import Foundation
 import PackageDescription
-
-let beaconSimInfoPlist = URL(fileURLWithPath: #filePath)
-    .deletingLastPathComponent()
-    .appendingPathComponent("Sources/TrenLinkBeaconSim/Info.plist")
-    .path
 
 let package = Package(
     name: "TrenLink",
@@ -17,10 +11,6 @@ let package = Package(
         .library(
             name: "TrenLinkCore",
             targets: ["TrenLinkCore"]
-        ),
-        .executable(
-            name: "TrenLinkBeaconSim",
-            targets: ["TrenLinkBeaconSim"]
         )
     ],
     targets: [
@@ -29,20 +19,6 @@ let package = Package(
             path: "Sources/TrenLinkCore",
             linkerSettings: [
                 .linkedLibrary("z")
-            ]
-        ),
-        .executableTarget(
-            name: "TrenLinkBeaconSim",
-            dependencies: ["TrenLinkCore"],
-            path: "Sources/TrenLinkBeaconSim",
-            exclude: ["Info.plist"],
-            linkerSettings: [
-                .unsafeFlags([
-                    "-Xlinker", "-sectcreate",
-                    "-Xlinker", "__TEXT",
-                    "-Xlinker", "__info_plist",
-                    "-Xlinker", beaconSimInfoPlist
-                ], .when(platforms: [.macOS]))
             ]
         ),
         .testTarget(

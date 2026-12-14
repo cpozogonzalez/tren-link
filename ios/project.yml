@@ -42,9 +42,7 @@ targets:
         NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: AccentColor
-        NSBluetoothAlwaysUsageDescription: "TrenLink uses Bluetooth Low Energy (BLE) to receive platform updates, train telemetry, and live PA captions even inside tunnels or without cellular coverage."
-        NSBluetoothPeripheralUsageDescription: "TrenLink can broadcast as a BLE beacon in demo mode to test reception on another iPhone."
-        NSLocationWhenInUseUsageDescription: "TrenLink uses your location to detect the nearest commuter station and center the network map."
+        NSBluetoothAlwaysUsageDescription: "TrenLink utiliza Bluetooth Low Energy (BLE) para recibir avisos y datos del tren incluso sin cobertura móvil."
         UIBackgroundModes:
           - bluetooth-central
         UISupportedInterfaceOrientations:

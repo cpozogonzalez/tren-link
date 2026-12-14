@@ -8,10 +8,12 @@ struct TrenLinkApp: App {
         WindowGroup {
             MainTabView()
                 .environment(store)
-                .tint(RenfeTheme.renfePurple)
+                .tint(EnRutaStyle.purple)
                 .task {
-                    await store.feedback.requestNotificationPermission()
-                    await store.refreshOpenData()
+                    let allowed = await store.notifications.requestPermission()
+                    if allowed {
+                        store.enRuta.onSyncLiveActivity?()
+                    }
                 }
         }
     }
