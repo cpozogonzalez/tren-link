@@ -158,34 +158,6 @@ internal class Announcements(
                 }
             }
         }
-        pa.trainStatus?.let { ts ->
-            val tags = buildList {
-                add("${ts.speedKmh} km/h")
-                if (ts.delayMinutes > 0) add("+${ts.delayMinutes} min")
-                if (ts.inTunnel) add(s.flagTunnel)
-                if (ts.hasSpeedRestriction) add(s.flagTsr)
-                if (ts.doorsOpen) add(s.flagDoorsOpen)
-            }.joinToString(" · ")
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        "${s.liveStatusPrefix} · ${localizedTrainState(ts.state, pa.language)}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                    Text(
-                        tags,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
-        }
         pa.status?.let {
             Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
         }

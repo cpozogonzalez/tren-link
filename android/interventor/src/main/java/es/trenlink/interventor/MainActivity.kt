@@ -248,6 +248,7 @@ private fun InterventorScreen(
     var trainState by remember { mutableStateOf(TrainState.EN_MARCHA) }
     var trainSpeedKmh by remember { mutableIntStateOf(250) }
     var trainDelayMin by remember { mutableIntStateOf(0) }
+    var nextStopIndex by remember { mutableIntStateOf(255) }
     var flagTsr by remember { mutableStateOf(false) }
     var flagTunnel by remember { mutableStateOf(false) }
     var flagDoorsOpen by remember { mutableStateOf(false) }
@@ -579,6 +580,31 @@ private fun InterventorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Estación:", style = MaterialTheme.typography.labelMedium, color = Muted)
+                        val stationOptions = listOf(
+                            255 to "Actual",
+                            1 to "Córdoba",
+                            2 to "Puente Genil",
+                            3 to "Antequera-S. Ana",
+                            4 to "Antequera AV",
+                            5 to "Granada",
+                        )
+                        stationOptions.forEach { (idx, label) ->
+                            FilterChip(
+                                selected = nextStopIndex == idx,
+                                onClick = { nextStopIndex = idx },
+                                label = { Text(label, fontSize = 12.sp) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         FilterChip(selected = flagTunnel, onClick = { flagTunnel = !flagTunnel }, label = { Text("Túnel", fontSize = 12.sp) })
@@ -605,6 +631,7 @@ private fun InterventorScreen(
                                         speedKmh = trainSpeedKmh,
                                         delayMinutes = trainDelayMin,
                                         flags = flags,
+                                        nextStopIndex = nextStopIndex,
                                     )
                                     val summary = "${ts.state.label} · ${ts.speedKmh} km/h"
                                     val res = picoBridge.publishStatus(encodeTrainStatus(ts), summary)

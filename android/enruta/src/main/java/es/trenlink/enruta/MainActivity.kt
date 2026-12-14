@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.trenlink.pa.TrainState
+import es.trenlink.pa.TrainStatus
 
 private val Paper = Color(0xFFF6F6F8)
 private val Ink = Color(0xFF0F0F0F)
@@ -111,7 +112,18 @@ private fun RouteDemo(onClose: () -> Unit) {
         val ts = pa.trainStatus ?: return@LaunchedEffect
         liveSpeedOverride = ts.speedKmh
         liveStatusLabel = localizedTrainState(ts.state, pa.language)
-        delay = ts.delayMinutes
+        val newDelay = ts.delayMinutes
+        delay = newDelay
+        if (ts.nextStopIndex in 0..stops.lastIndex) {
+            val idx = ts.nextStopIndex
+            minute = if (idx == 0) {
+                0
+            } else {
+                val prevMin = stops[idx - 1].minute + if (idx - 1 == 0) 0 else newDelay
+                val targetMin = stops[idx].minute + newDelay
+                ((prevMin + targetMin) / 2).coerceIn(prevMin, targetMin - 1)
+            }
+        }
         val stopped = ts.state == TrainState.PARADO ||
             ts.state == TrainState.DETENIDO_INCIDENCIA ||
             ts.state == TrainState.EN_ESTACION ||
@@ -212,7 +224,7 @@ private fun RouteDemo(onClose: () -> Unit) {
                                 })
                             }
                         }
-                        TrackingMap(reading, s, showStops) { showStops = !showStops }
+                        TrackingMap(reading, pa.trainStatus, pa.language, s, showStops) { showStops = !showStops }
                         if (showStops) RouteCard(reading, s)
                         OutlinedButton(
                             onClick = {
@@ -265,7 +277,14 @@ internal fun Panel(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun TrackingMap(progress: JourneyReading.Progress, s: UiStrings, showStops: Boolean, onRoute: () -> Unit) {
+private fun TrackingMap(
+    progress: JourneyReading.Progress,
+    liveStatus: TrainStatus?,
+    langIndex: Int,
+    s: UiStrings,
+    showStops: Boolean,
+    onRoute: () -> Unit,
+) {
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
         Column {
             GeographicMap(progress, s)
@@ -282,6 +301,35 @@ private fun TrackingMap(progress: JourneyReading.Progress, s: UiStrings, showSto
                         color = if (late) Color(0xFF974400) else Color(0xFF206138),
                         fontWeight = FontWeight.Medium,
                     )
+                }
+                liveStatus?.let { ts ->
+                    val flags = buildList {
+                        if (ts.inTunnel) add(s.flagTunnel)
+                        if (ts.hasSpeedRestriction) add(s.flagTsr)
+                        if (ts.doorsOpen) add(s.flagDoorsOpen)
+                    }
+                    val isAlert = ts.state == TrainState.PARADO || ts.state == TrainState.DETENIDO_INCIDENCIA
+                    Surface(
+                        color = if (isAlert) Color(0xFFFAEFD8) else MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "${s.liveStatusPrefix} · ${localizedTrainState(ts.state, langIndex)}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isAlert) Color(0xFF974400) else MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                            if (flags.isNotEmpty()) {
+                                Text(
+                                    flags.joinToString(" · "),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isAlert) Color(0xFF974400) else MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                            }
+                        }
+                    }
                 }
                 val nextStop = progress.nextStop
                 Text(if (nextStop == null) s.arrivedDestination else s.nextStop, color = Muted)
