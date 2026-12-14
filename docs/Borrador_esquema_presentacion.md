@@ -33,7 +33,7 @@
 
 **Apertura oral:** «El tren se detiene entre dos estaciones. Llevas auriculares y, cuando te los quitas, el aviso ya ha terminado. ¿Cómo te enteras de qué ha pasado si tampoco tienes cobertura?»
 
-Como apoyo opcional, incrustar el clip de la parada en plena vía del chat «Animación de tren» (unos 5 s).
+La demo de la diapositiva 6 retoma esta escena en vídeo.
 
 ## 1. Reto y oportunidad
 
@@ -101,7 +101,11 @@ Como apoyo opcional, incrustar el clip de la parada en plena vía del chat «Ani
 - La app demo Android lo recibe y muestra una notificación, incluso con los datos móviles y el Wi-Fi desactivados.
 
 
-**Vídeo incrustado, unos 75 s.** Retomar la parada de la apertura. Mostrar el panel del interventor mientras revisa y envía el aviso. En el móvil del viajero, mostrar datos y Wi-Fi desactivados y Bluetooth activo. Mantener el plano hasta que aparezca la notificación y abrirla para leer qué ocurre. Si la grabación lo permite, enseñar el mismo mensaje en otro idioma en un segundo móvil. Medir el tiempo entre envío y recepción en una toma continua.
+**Guion del vídeo que se incrustará en la diapositiva (unos 75 s en total)**
+
+1. El tren de alta velocidad se detiene en plena vía. Abrir con [Tren Renfe de alta velocidad detenido.gif](<recursos/Tren Renfe de alta velocidad detenido.gif>).
+2. Dentro del tren, la viajera lleva auriculares y se pierde el aviso de megafonía. Continuar con [Viñetas de viaje en tren con Renfe.gif](<recursos/Viñetas de viaje en tren con Renfe.gif>).
+3. Pasar a la grabación de la demo. Mostrar el panel del interventor mientras revisa y envía el aviso. En el móvil de la viajera, mostrar datos y Wi-Fi desactivados y Bluetooth activo. Mantener el plano hasta que aparezca la notificación y abrirla para leer qué ocurre. Si la grabación lo permite, enseñar el mismo mensaje en otro idioma en un segundo móvil. Medir el tiempo entre envío y recepción en una toma continua.
 
 ## 7. Valor para viajeros y Renfe
 
