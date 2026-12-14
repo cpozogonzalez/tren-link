@@ -15,8 +15,8 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources:
-      - path: ios/TrenLink
-      - path: ios/Shared
+      - path: TrenLink
+      - path: Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.trenlink.demo
@@ -38,7 +38,7 @@ targets:
       - target: TrenLinkLiveActivity
         embed: true
     info:
-      path: ios/TrenLink/Info.plist
+      path: TrenLink/Info.plist
       properties:
         CFBundleDisplayName: TrenLink
         CFBundleShortVersionString: "1.0.0"
@@ -59,8 +59,8 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources:
-      - path: ios/TrenLinkLiveActivity
-      - path: ios/Shared
+      - path: TrenLinkLiveActivity
+      - path: Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.trenlink.demo.LiveActivity
@@ -74,7 +74,7 @@ targets:
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
     info:
-      path: ios/TrenLinkLiveActivity/Info.plist
+      path: TrenLinkLiveActivity/Info.plist
       properties:
         CFBundleDisplayName: TrenLink Live Activity
         CFBundleShortVersionString: "1.0.0"

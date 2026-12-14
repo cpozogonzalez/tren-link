@@ -106,7 +106,7 @@
 				2622BF49DFD445348E569E50 /* Views */,
 			);
 			name = TrenLink;
-			path = ios/TrenLink;
+			path = TrenLink;
 			sourceTree = "<group>";
 		};
 		1ECE07530995F617CFC10926 /* TrenLinkLiveActivity */ = {
@@ -117,7 +117,7 @@
 				7094718D510438D63C2252DB /* TrenLinkLiveActivityWidget.swift */,
 			);
 			name = TrenLinkLiveActivity;
-			path = ios/TrenLinkLiveActivity;
+			path = TrenLinkLiveActivity;
 			sourceTree = "<group>";
 		};
 		2622BF49DFD445348E569E50 /* Views */ = {
@@ -140,7 +140,7 @@
 				DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */,
 			);
 			name = Shared;
-			path = ios/Shared;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		4992C3730F46A338D9E428E3 = {
@@ -350,7 +350,7 @@
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
-				INFOPLIST_FILE = ios/TrenLink/Info.plist;
+				INFOPLIST_FILE = TrenLink/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -374,7 +374,7 @@
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
-				INFOPLIST_FILE = ios/TrenLinkLiveActivity/Info.plist;
+				INFOPLIST_FILE = TrenLinkLiveActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -457,7 +457,7 @@
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
-				INFOPLIST_FILE = ios/TrenLink/Info.plist;
+				INFOPLIST_FILE = TrenLink/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -481,7 +481,7 @@
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
-				INFOPLIST_FILE = ios/TrenLinkLiveActivity/Info.plist;
+				INFOPLIST_FILE = TrenLinkLiveActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

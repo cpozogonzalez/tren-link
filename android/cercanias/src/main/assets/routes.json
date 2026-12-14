@@ -1,0 +1,23 @@
+[
+  {"line": "C-1", "color": "#75B6E0", "stops": ["Chamartín", "Nuevos Ministerios", "Recoletos", "Atocha"], "destination": "Atocha", "minutes": [0, 4, 8, 13], "train": "19945"},
+  {"line": "C-2", "color": "#00943D", "stops": ["Chamartín", "Nuevos Ministerios", "Recoletos", "Atocha"], "destination": "Guadalajara", "minutes": [0, 4, 8, 13], "train": "75616"},
+  {"line": "C-3", "color": "#952585", "stops": ["Chamartín", "Nuevos Ministerios", "Sol", "Atocha"], "destination": "Aranjuez", "minutes": [0, 4, 8, 13], "train": "27000"},
+  {"line": "C-4", "color": "#2C2A86", "stops": ["Chamartín", "Nuevos Ministerios", "Sol", "Atocha"], "destination": "Parla", "minutes": [0, 4, 8, 13], "train": "27206"},
+  {"line": "C-4a", "color": "#2C2A86", "stops": ["Chamartín", "Nuevos Ministerios", "Sol", "Atocha"], "destination": "Parla", "minutes": [0, 4, 8, 13], "train": "27210"},
+  {"line": "C-4b", "color": "#2C2A86", "stops": ["Chamartín", "Nuevos Ministerios", "Sol", "Atocha"], "destination": "Parla", "minutes": [0, 4, 8, 13], "train": "27404"},
+  {"line": "C-4b", "color": "#2C2A86", "stops": ["Chamartín", "Sol", "Atocha"], "destination": "Parla", "minutes": [0, 8, 13], "train": "27480"},
+  {"line": "C-7", "color": "#E5202A", "stops": ["Chamartín", "Nuevos Ministerios", "Recoletos", "Atocha"], "destination": "Alcalá de Henares", "minutes": [0, 4, 8, 13], "train": "75804"},
+  {"line": "C-8a", "color": "#868584", "stops": ["Chamartín", "Nuevos Ministerios", "Recoletos", "Atocha"], "destination": "Guadalajara", "minutes": [0, 4, 8, 13], "train": "75600"},
+  {"line": "C-8b", "color": "#868584", "stops": ["Chamartín", "Nuevos Ministerios", "Recoletos", "Atocha"], "destination": "Guadalajara", "minutes": [0, 4, 8, 13], "train": "75620"},
+  {"line": "C-10", "color": "#BCCF00", "stops": ["Chamartín", "Nuevos Ministerios", "Recoletos", "Atocha"], "destination": "Villalba de Guadarrama", "minutes": [0, 4, 8, 13], "train": "75204"},
+  {"line": "C-1", "color": "#75B6E0", "stops": ["Atocha", "Recoletos", "Nuevos Ministerios", "Chamartín"], "destination": "Aeropuerto T4", "minutes": [0, 2, 6, 13], "train": "19799"},
+  {"line": "C-2", "color": "#00943D", "stops": ["Atocha", "Recoletos", "Nuevos Ministerios", "Chamartín"], "destination": "Chamartín", "minutes": [0, 2, 6, 13], "train": "75501"},
+  {"line": "C-3", "color": "#952585", "stops": ["Atocha", "Sol", "Nuevos Ministerios", "Chamartín"], "destination": "Chamartín", "minutes": [0, 2, 7, 13], "train": "27001"},
+  {"line": "C-4", "color": "#2C2A86", "stops": ["Atocha", "Sol", "Nuevos Ministerios", "Chamartín"], "destination": "Chamartín", "minutes": [0, 2, 7, 13], "train": "27313"},
+  {"line": "C-4a", "color": "#2C2A86", "stops": ["Atocha", "Sol", "Nuevos Ministerios", "Chamartín"], "destination": "Alcobendas-San Sebastián de los Reyes", "minutes": [0, 2, 7, 13], "train": "27203"},
+  {"line": "C-4b", "color": "#2C2A86", "stops": ["Atocha", "Sol", "Nuevos Ministerios", "Chamartín"], "destination": "Colmenar Viejo", "minutes": [0, 2, 7, 13], "train": "27405"},
+  {"line": "C-7", "color": "#E5202A", "stops": ["Atocha", "Recoletos", "Nuevos Ministerios", "Chamartín"], "destination": "Príncipe Pío", "minutes": [0, 2, 6, 13], "train": "75811"},
+  {"line": "C-8a", "color": "#868584", "stops": ["Atocha", "Recoletos", "Nuevos Ministerios", "Chamartín"], "destination": "El Escorial", "minutes": [0, 2, 6, 13], "train": "75517"},
+  {"line": "C-8b", "color": "#868584", "stops": ["Atocha", "Recoletos", "Nuevos Ministerios", "Chamartín"], "destination": "Cercedilla", "minutes": [0, 2, 6, 13], "train": "75603"},
+  {"line": "C-10", "color": "#BCCF00", "stops": ["Atocha", "Recoletos", "Nuevos Ministerios", "Chamartín"], "destination": "Chamartín", "minutes": [0, 2, 6, 13], "train": "75104"}
+]
