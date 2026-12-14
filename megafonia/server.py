@@ -63,6 +63,13 @@ def local_only():
 def index():
     return send_file(ROOT/"index.html")
 
+@console.get("/fonts/<weight>")
+def font(weight):
+    if weight not in {"regular", "medium", "bold"}:
+        abort(404)
+    fonts = ROOT.parent / "android/enruta/src/main/res/font"
+    return send_file(fonts / f"renfe_sans_{weight}.ttf", max_age=86400)
+
 @console.get("/config")
 def config():
     return dict(rules=rules)
