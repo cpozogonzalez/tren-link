@@ -3,6 +3,16 @@ import Observation
 import UIKit
 import TrenLinkCore
 
+public enum SimulationFeedback: Equatable, Sendable {
+    case lockPhoneNow
+    case deliveredLockScreen(AVESimulationScenario)
+    case sent(AVESimulationScenario, Int)
+    case storyRunning
+    case storyStep(Int, Int, AVESimulationScenario)
+    case storyFinished(Int)
+    case historyReset
+}
+
 @Observable
 @MainActor
 public final class TrenLinkStore {
@@ -17,6 +27,10 @@ public final class TrenLinkStore {
         }
     }
 
+    public var strings: AppStrings {
+        selectedLanguage.strings
+    }
+
     /// Received or simulated Pico 2 W announcements for MZA · En ruta (max 20, matching `Announcements.kt`).
     public var enRutaMessages: [PicoDecodedNotice] = []
 
@@ -24,10 +38,39 @@ public final class TrenLinkStore {
     public var showSimulationsSheet: Bool = false
     public var lockScreenDelayEnabled: Bool = false
     public var pendingCountdownSeconds: Int = 0
-    public var pendingScenarioTitle: String? = nil
+    public var pendingScenario: AVESimulationScenario? = nil
     public var isAutoDemoRunning: Bool = false
-    public var autoDemoStepText: String? = nil
-    public var lastSimulationFeedback: String? = nil
+    public var autoDemoProgress: (current: Int, total: Int, scenario: AVESimulationScenario)? = nil
+    public var lastSimulationFeedback: SimulationFeedback? = nil
+
+    public var autoDemoStepText: String? {
+        guard let progress = autoDemoProgress else { return nil }
+        return strings.guidedStoryStep(
+            current: progress.current,
+            total: progress.total,
+            title: progress.scenario.title(for: selectedLanguage)
+        )
+    }
+
+    public var lastSimulationFeedbackText: String? {
+        guard let lastSimulationFeedback else { return nil }
+        switch lastSimulationFeedback {
+        case .lockPhoneNow:
+            return strings.feedbackLockPhoneNow
+        case .deliveredLockScreen(let scenario):
+            return strings.feedbackDeliveredLockScreen(title: scenario.title(for: selectedLanguage))
+        case .sent(let scenario, let frames):
+            return strings.feedbackSent(title: scenario.title(for: selectedLanguage), frames: frames)
+        case .storyRunning:
+            return strings.feedbackStoryRunning
+        case .storyStep(let current, let total, let scenario):
+            return strings.feedbackStoryStep(current: current, total: total, title: scenario.title(for: selectedLanguage))
+        case .storyFinished(let count):
+            return strings.feedbackStoryFinished(count: count)
+        case .historyReset:
+            return strings.feedbackHistoryReset
+        }
+    }
 
     public let enRuta = AVEEnRutaStore()
     public let bleCentral = BLECentralService()
@@ -72,9 +115,14 @@ public final class TrenLinkStore {
         recordNotice(notice)
 
         if let text = notice.text(for: selectedLanguage) {
-            let title = "AVE 02076 · \(selectedLanguage.enRutaAlertTitle)"
+            let title = strings.notificationTitle(language: selectedLanguage)
             publishCurrentLiveActivity(alertTitle: title, alertBody: text)
-            notifications.postAVEAlert(id: notice.id, title: title, text: text)
+            notifications.postAVEAlert(
+                id: notice.id,
+                title: title,
+                subtitle: strings.notificationDefaultSubtitle,
+                text: text
+            )
         } else {
             publishCurrentLiveActivity()
         }
@@ -100,21 +148,21 @@ public final class TrenLinkStore {
         guard let notice = AVESimulationCatalog.decodeSimulatedPicoFrames(frames) else { return }
 
         let text = notice.text(for: selectedLanguage) ?? scenario.text(for: selectedLanguage)
-        let alertTitle = "AVE 02076 · \(selectedLanguage.enRutaAlertTitle)"
+        let alertTitle = strings.notificationTitle(language: selectedLanguage)
 
         if lockScreenDelayEnabled {
             publishCurrentLiveActivity()
             notifications.postAVEAlert(
                 id: notice.id,
                 title: alertTitle,
-                subtitle: scenario.category.rawValue,
+                subtitle: scenario.category.title(for: selectedLanguage),
                 text: text,
                 delaySeconds: 5
             )
             pendingScheduledNoticeID = notice.id
-            pendingScenarioTitle = scenario.title
+            pendingScenario = scenario
             pendingCountdownSeconds = 5
-            lastSimulationFeedback = "Bloquea el iPhone ahora: llegará en 5 s"
+            lastSimulationFeedback = .lockPhoneNow
             beginShortBackgroundWindow()
 
             countdownTask = Task { @MainActor [weak self] in
@@ -126,19 +174,19 @@ public final class TrenLinkStore {
                 }
                 self.pendingCountdownSeconds = 0
                 self.pendingScheduledNoticeID = nil
-                self.pendingScenarioTitle = nil
+                self.pendingScenario = nil
                 self.countdownTask = nil
                 self.applySimulatedNotice(
                     notice,
                     scenario: scenario,
                     triggerLocalNotification: false
                 )
-                self.lastSimulationFeedback = "Entregado en pantalla bloqueada: \(scenario.title)"
+                self.lastSimulationFeedback = .deliveredLockScreen(scenario)
                 self.endShortBackgroundWindow()
             }
         } else {
             applySimulatedNotice(notice, scenario: scenario, triggerLocalNotification: true)
-            lastSimulationFeedback = "Enviado: \(scenario.title) (\(frames.count) tramas BLE v2)"
+            lastSimulationFeedback = .sent(scenario, frames.count)
         }
     }
 
@@ -153,7 +201,7 @@ public final class TrenLinkStore {
         guard !steps.isEmpty else { return }
 
         isAutoDemoRunning = true
-        lastSimulationFeedback = "Secuencia automática en curso…"
+        lastSimulationFeedback = .storyRunning
         beginShortBackgroundWindow()
 
         autoDemoTask = Task { @MainActor [weak self] in
@@ -165,7 +213,7 @@ public final class TrenLinkStore {
             let baseNonce = UInt64(Date().timeIntervalSince1970 * 1_000_000_000)
             for (index, scenario) in steps.enumerated() {
                 if Task.isCancelled { break }
-                self.autoDemoStepText = "Hito \(index + 1)/\(steps.count) · \(scenario.title)"
+                self.autoDemoProgress = (index + 1, steps.count, scenario)
 
                 let frames = AVESimulationCatalog.encodeSimulatedPicoFrames(
                     for: scenario,
@@ -177,7 +225,7 @@ public final class TrenLinkStore {
                         scenario: scenario,
                         triggerLocalNotification: true
                     )
-                    self.lastSimulationFeedback = "Hito \(index + 1)/\(steps.count): \(scenario.title)"
+                    self.lastSimulationFeedback = .storyStep(index + 1, steps.count, scenario)
                 }
 
                 if index < steps.count - 1 {
@@ -186,10 +234,10 @@ public final class TrenLinkStore {
             }
 
             if !Task.isCancelled {
-                self.lastSimulationFeedback = "Secuencia completa finalizada (\(steps.count) avisos)"
+                self.lastSimulationFeedback = .storyFinished(steps.count)
             }
             self.isAutoDemoRunning = false
-            self.autoDemoStepText = nil
+            self.autoDemoProgress = nil
             self.autoDemoTask = nil
             self.endShortBackgroundWindow()
         }
@@ -200,7 +248,7 @@ public final class TrenLinkStore {
         autoDemoTask = nil
         if isAutoDemoRunning {
             isAutoDemoRunning = false
-            autoDemoStepText = nil
+            autoDemoProgress = nil
             endShortBackgroundWindow()
         }
     }
@@ -213,7 +261,7 @@ public final class TrenLinkStore {
             pendingScheduledNoticeID = nil
         }
         pendingCountdownSeconds = 0
-        pendingScenarioTitle = nil
+        pendingScenario = nil
         endShortBackgroundWindow()
     }
 
@@ -224,7 +272,7 @@ public final class TrenLinkStore {
         UserDefaults.standard.removeObject(forKey: lastPicoIdKey)
         notifications.clearAVEAlerts()
         enRuta.resetSimulation()
-        lastSimulationFeedback = "Historial y simulación reiniciados"
+        lastSimulationFeedback = .historyReset
     }
 
     public func refreshPermissions() async {
@@ -243,14 +291,14 @@ public final class TrenLinkStore {
         recordNotice(notice)
 
         let text = notice.text(for: selectedLanguage) ?? scenario.text(for: selectedLanguage)
-        let title = "AVE 02076 · \(selectedLanguage.enRutaAlertTitle)"
+        let title = strings.notificationTitle(language: selectedLanguage)
         publishCurrentLiveActivity(alertTitle: title, alertBody: text)
 
         if triggerLocalNotification {
             notifications.postAVEAlert(
                 id: notice.id,
                 title: title,
-                subtitle: scenario.category.rawValue,
+                subtitle: scenario.category.title(for: selectedLanguage),
                 text: text,
                 delaySeconds: 0
             )
@@ -273,6 +321,7 @@ public final class TrenLinkStore {
         liveActivity.publishAVE(
             progress: enRuta.progress,
             announcement: latestEnRutaCaption,
+            language: selectedLanguage,
             alertTitle: alertTitle,
             alertBody: alertBody
         )

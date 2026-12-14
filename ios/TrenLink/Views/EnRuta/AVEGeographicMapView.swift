@@ -86,6 +86,7 @@ private struct AVEVectorMapData {
 
 struct AVEGeographicMapView: View {
     let progress: AVEProgress
+    let strings: AppStrings
     @State private var zoomed: Bool = false
 
     private func projectPoint(_ p: CGPoint, center: CGPoint, factor: Double, size: CGSize) -> CGPoint {
@@ -172,7 +173,7 @@ struct AVEGeographicMapView: View {
                     zoomed.toggle()
                 }
             } label: {
-                Text(zoomed ? "Ver trayecto" : "Acercar al tren")
+                Text(zoomed ? strings.viewFullRoute : strings.zoomToTrain)
                     .font(EnRutaStyle.font(13, medium: true))
                     .foregroundStyle(EnRutaStyle.purple)
                     .padding(.horizontal, 12)

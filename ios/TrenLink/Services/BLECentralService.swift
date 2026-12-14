@@ -3,6 +3,11 @@ import CoreBluetooth
 import Observation
 import TrenLinkCore
 
+public enum BLECentralStatus: Equatable, Sendable {
+    case authorizeNearby
+    case enableNearby
+}
+
 /// CoreBluetooth receiver strictly aligned with Pablo's Pico 2 W BLE v2 broadcast
 /// (`0xFFFF` Manufacturer Data + `TL\x02\x04` + CRC32 + `TL6` zlib / UTF-8).
 @Observable
@@ -11,7 +16,7 @@ public final class BLECentralService {
     public var adapterState: CBManagerState = .unknown
     public var isScanning: Bool = false
     /// Mirrors `Announcements.status` in `android/enruta/` (`nil` while receiving/ready).
-    public var enRutaStatus: String? = nil
+    public var status: BLECentralStatus? = nil
 
     public var onPicoPAReceived: ((PicoDecodedNotice) -> Void)?
 
@@ -28,21 +33,31 @@ public final class BLECentralService {
         self.centralManager = CBCentralManager(delegate: proxy, queue: queue)
     }
 
+    public func statusText(for language: PALanguage) -> String? {
+        guard let status else { return nil }
+        switch status {
+        case .authorizeNearby:
+            return language.strings.bleAuthorizeNearby
+        case .enableNearby:
+            return language.strings.bleEnableNearby
+        }
+    }
+
     public func startScanning() {
         switch adapterState {
         case .poweredOn:
             isScanning = true
-            enRutaStatus = nil
+            status = nil
             centralManager.scanForPeripherals(
                 withServices: nil,
                 options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
             )
         case .unauthorized:
             isScanning = false
-            enRutaStatus = "Autoriza los dispositivos cercanos"
+            status = .authorizeNearby
         case .poweredOff, .unsupported:
             isScanning = false
-            enRutaStatus = "Activa los dispositivos cercanos"
+            status = .enableNearby
         default:
             isScanning = false
         }
@@ -55,14 +70,14 @@ public final class BLECentralService {
             if !isScanning {
                 startScanning()
             } else {
-                enRutaStatus = nil
+                status = nil
             }
         case .unauthorized:
             isScanning = false
-            enRutaStatus = "Autoriza los dispositivos cercanos"
+            status = .authorizeNearby
         case .poweredOff, .unsupported:
             isScanning = false
-            enRutaStatus = "Activa los dispositivos cercanos"
+            status = .enableNearby
         default:
             break
         }
@@ -77,7 +92,7 @@ public final class BLECentralService {
             return
         }
         lastPicoMessageId = notice.id
-        enRutaStatus = nil
+        status = nil
         onPicoPAReceived?(notice)
     }
 }

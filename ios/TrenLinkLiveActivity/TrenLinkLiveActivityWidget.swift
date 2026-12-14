@@ -76,13 +76,13 @@ private struct LockScreenLiveView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 AVEBadge()
-                Text("AVE Madrid → Granada · Demo")
+                Text(state.headerSubtitle)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.84))
                     .lineLimit(1)
                 Spacer()
                 if state.isDelayed {
-                    Text("+8 min")
+                    Text(state.delayLabel)
                         .font(.caption.bold().monospacedDigit())
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)

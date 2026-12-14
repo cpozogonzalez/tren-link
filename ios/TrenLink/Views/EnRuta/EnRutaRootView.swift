@@ -62,6 +62,7 @@ struct AVEAnnouncementPanel: View {
 
     var body: some View {
         @Bindable var bindableStore = store
+        let s = store.strings
         let captions = store.enRutaCaptions
 
         AVEPanel {
@@ -89,7 +90,7 @@ struct AVEAnnouncementPanel: View {
                 }
             }
 
-            if let status = store.bleCentral.enRutaStatus {
+            if let status = store.bleCentral.statusText(for: store.selectedLanguage) {
                 Text(status)
                     .font(EnRutaStyle.font(13, bold: true))
                     .foregroundStyle(EnRutaStyle.purple)
@@ -102,7 +103,7 @@ struct AVEAnnouncementPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Button(expanded ? "Ocultar historial" : "Ver historial de avisos") {
+            Button(expanded ? s.hideHistory : s.showHistory) {
                 expanded.toggle()
             }
             .font(EnRutaStyle.font(14, medium: true))
@@ -110,7 +111,7 @@ struct AVEAnnouncementPanel: View {
 
             if expanded {
                 if captions.isEmpty {
-                    Text("Todavía no hay avisos.")
+                    Text(s.noAnnouncementsYet)
                         .font(EnRutaStyle.font(15))
                         .foregroundStyle(EnRutaStyle.ink)
                 } else {
@@ -134,6 +135,8 @@ struct AVETicketView: View {
     }
 
     var body: some View {
+        let s = store.strings
+
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 8) {
@@ -146,9 +149,9 @@ struct AVETicketView: View {
                             .frame(width: 40, height: 40)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Volver")
+                    .accessibilityLabel(s.backAccessibility)
 
-                    Text("Tu billete")
+                    Text(s.ticketTitle)
                         .font(EnRutaStyle.font(22, bold: true))
                         .foregroundStyle(EnRutaStyle.ink)
 
@@ -160,8 +163,12 @@ struct AVETicketView: View {
                         HStack(spacing: 5) {
                             Image(systemName: store.pendingCountdownSeconds > 0 ? "timer" : "sparkles")
                                 .font(.system(size: 12, weight: .bold))
-                            Text(store.pendingCountdownSeconds > 0 ? "En \(store.pendingCountdownSeconds) s" : "Simulaciones")
-                                .font(EnRutaStyle.font(13, bold: true))
+                            Text(
+                                store.pendingCountdownSeconds > 0
+                                    ? s.simulationsCountdownShort(seconds: store.pendingCountdownSeconds)
+                                    : s.simulationsButton
+                            )
+                            .font(EnRutaStyle.font(13, bold: true))
                         }
                         .foregroundStyle(EnRutaStyle.purple)
                         .padding(.horizontal, 12)
@@ -175,7 +182,7 @@ struct AVETicketView: View {
                     HStack {
                         AVEBrandPill()
                         Spacer()
-                        Text("Billete de demostración")
+                        Text(s.demoTicketTag)
                             .font(EnRutaStyle.font(13, medium: true))
                             .foregroundStyle(EnRutaStyle.purple)
                     }
@@ -211,7 +218,7 @@ struct AVETicketView: View {
                     ZStack {
                         AVEQRPreview(payload: "TRENLINK-DEMO-AVE-02076")
                             .frame(width: 92, height: 92)
-                        Text("DEMO")
+                        Text(s.demoBadge)
                             .font(EnRutaStyle.font(14, bold: true))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 16)
@@ -221,7 +228,7 @@ struct AVETicketView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
 
-                    Text("Sin validez para viajar")
+                    Text(s.notValidForTravel)
                         .font(EnRutaStyle.font(15, bold: true))
                         .foregroundStyle(EnRutaStyle.purple)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -229,14 +236,14 @@ struct AVETicketView: View {
                     AVEDashedRule()
 
                     HStack {
-                        AVETicketField(label: "Tren", value: "AVE 02076")
+                        AVETicketField(label: s.fieldTrain, value: "AVE 02076")
                         Spacer()
-                        AVETicketField(label: "Coche", value: "\(AVEEnRutaData.ticketCoach)")
+                        AVETicketField(label: s.fieldCoach, value: "\(AVEEnRutaData.ticketCoach)")
                         Spacer()
-                        AVETicketField(label: "Plaza", value: AVEEnRutaData.ticketSeat)
+                        AVETicketField(label: s.fieldSeat, value: AVEEnRutaData.ticketSeat)
                     }
 
-                    Text("Localizador   DEMO-AVE")
+                    Text("\(s.bookingRefLabel)   DEMO-AVE")
                         .font(EnRutaStyle.font(14, medium: true))
                         .foregroundStyle(EnRutaStyle.purple)
                 }
@@ -249,7 +256,7 @@ struct AVETicketView: View {
                         _ = await store.notifications.requestPermission()
                     }
                 } label: {
-                    Text("En ruta")
+                    Text(s.enRutaButton)
                         .font(EnRutaStyle.font(15, bold: true))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -328,12 +335,13 @@ struct AVERouteView: View {
     }
 
     var body: some View {
+        let s = store.strings
         let reading = enRuta.progress
         let buttonTitle: String = {
-            if enRuta.accelerated { return "Pausar simulación" }
-            if reading.nextStop == nil { return "Repetir simulación acelerada" }
-            if reading.minute == 0 { return "Iniciar simulación acelerada" }
-            return "Continuar simulación acelerada"
+            if enRuta.accelerated { return s.pauseSimulation }
+            if reading.nextStop == nil { return s.repeatSimulation }
+            if reading.minute == 0 { return s.startSimulation }
+            return s.continueSimulation
         }()
 
         ScrollView {
@@ -345,17 +353,17 @@ struct AVERouteView: View {
                         .frame(width: 34, height: 50)
                         .background(EnRutaStyle.purple, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-                    Text("En ruta")
+                    Text(s.routeTitle)
                         .font(EnRutaStyle.font(22, bold: true))
                         .foregroundStyle(EnRutaStyle.ink)
 
                     Spacer()
 
-                    if store.bleCentral.isScanning && store.bleCentral.enRutaStatus == nil {
+                    if store.bleCentral.isScanning && store.bleCentral.status == nil {
                         Image(systemName: "dot.radiowaves.left.and.right")
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(EnRutaStyle.liveGreen)
-                            .accessibilityLabel("Avisos en directo")
+                            .accessibilityLabel(s.liveAlertsAccessibility)
                     }
                 }
 
@@ -364,7 +372,7 @@ struct AVERouteView: View {
                 Button {
                     enRuta.page = .ticket
                 } label: {
-                    Text("Ver billete")
+                    Text(s.viewTicket)
                         .font(EnRutaStyle.font(14, medium: true))
                         .foregroundStyle(EnRutaStyle.purple)
                         .frame(maxWidth: .infinity)
@@ -387,18 +395,19 @@ struct AVERouteView: View {
 
                 AVETrackingMapCard(
                     progress: reading,
+                    strings: s,
                     showStops: enRuta.showStops,
                     onToggleStops: { enRuta.showStops.toggle() }
                 )
 
                 if enRuta.showStops {
-                    AVERouteStopsCard(progress: reading)
+                    AVERouteStopsCard(progress: reading, strings: s)
                 }
 
                 Button {
                     enRuta.advanceToNextStop()
                 } label: {
-                    Text("Avanzar a la próxima parada")
+                    Text(s.advanceNextStop)
                         .font(EnRutaStyle.font(14, medium: true))
                         .foregroundStyle(reading.nextStop != nil && !enRuta.accelerated ? EnRutaStyle.purple : EnRutaStyle.muted)
                         .frame(maxWidth: .infinity)
@@ -409,7 +418,7 @@ struct AVERouteView: View {
                 .disabled(reading.nextStop == nil || enRuta.accelerated)
 
                 HStack {
-                    Button(reading.delay == 0 ? "Simular +8 min" : "Quitar retraso") {
+                    Button(reading.delay == 0 ? s.simulateDelay : s.clearDelay) {
                         enRuta.toggleDelay()
                     }
                     .font(EnRutaStyle.font(14, medium: true))
@@ -418,7 +427,7 @@ struct AVERouteView: View {
 
                     Spacer()
 
-                    Button("Reiniciar") {
+                    Button(s.reset) {
                         enRuta.resetSimulation()
                     }
                     .font(EnRutaStyle.font(14, medium: true))
@@ -431,7 +440,7 @@ struct AVERouteView: View {
                         _ = await store.notifications.requestPermission()
                     }
                 } label: {
-                    Text(enRuta.liveEnabled ? "Detener Live Update" : "Activar Live Update")
+                    Text(enRuta.liveEnabled ? s.stopLiveUpdate : s.startLiveUpdate)
                         .font(EnRutaStyle.font(14, medium: true))
                         .foregroundStyle(reading.nextStop != nil ? EnRutaStyle.purple : EnRutaStyle.muted)
                         .frame(maxWidth: .infinity)
@@ -449,8 +458,8 @@ struct AVERouteView: View {
                             .font(.system(size: 14, weight: .semibold))
                         Text(
                             store.pendingCountdownSeconds > 0
-                                ? "Simulación en \(store.pendingCountdownSeconds) s · Abrir panel"
-                                : "Centro de simulaciones (Live Update y avisos)"
+                                ? s.openSimulationsCountdown(seconds: store.pendingCountdownSeconds)
+                                : s.openSimulationsFull
                         )
                         .font(EnRutaStyle.font(14, bold: true))
                     }
@@ -469,6 +478,7 @@ struct AVERouteView: View {
 
 private struct AVETrackingMapCard: View {
     let progress: AVEProgress
+    let strings: AppStrings
     let showStops: Bool
     let onToggleStops: () -> Void
 
@@ -477,16 +487,16 @@ private struct AVETrackingMapCard: View {
         let nextStop = progress.nextStop
 
         VStack(spacing: 0) {
-            AVEGeographicMapView(progress: progress)
+            AVEGeographicMapView(progress: progress, strings: strings)
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     AVEBrandPill()
-                    Text("DEMO")
+                    Text(strings.demoBadge)
                         .font(EnRutaStyle.font(13, medium: true))
                         .foregroundStyle(EnRutaStyle.muted)
                     Spacer()
-                    Text(late ? "+\(progress.delay) min" : "En hora")
+                    Text(late ? strings.delayBadge(minutes: progress.delay) : strings.onTimeBadge)
                         .font(EnRutaStyle.font(13, medium: true))
                         .foregroundStyle(late ? EnRutaStyle.delayText : EnRutaStyle.onTimeText)
                         .padding(.horizontal, 9)
@@ -494,7 +504,7 @@ private struct AVETrackingMapCard: View {
                         .background(late ? EnRutaStyle.delayBg : EnRutaStyle.onTimeBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
 
-                Text(nextStop == nil ? "Llegada a destino" : "Próxima parada")
+                Text(nextStop == nil ? strings.arrivedAtDestination : strings.nextStopLabel)
                     .font(EnRutaStyle.font(14))
                     .foregroundStyle(EnRutaStyle.muted)
 
@@ -508,23 +518,24 @@ private struct AVETrackingMapCard: View {
                     Image(systemName: "clock")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(EnRutaStyle.purple)
-                    Text("Llegada a las \(progress.timeAt(AVEEnRutaData.stops.last!))")
+                    Text(strings.arrivalAt(time: progress.timeAt(AVEEnRutaData.stops.last!)))
                         .font(EnRutaStyle.font(14))
                         .foregroundStyle(EnRutaStyle.muted)
                 }
 
                 Text(
-                    progress.minutesToNext.map { "\($0) min a próxima parada · \(progress.minutesRemaining) min a destino" }
-                        ?? "Viaje simulado finalizado"
+                    progress.minutesToNext.map {
+                        strings.etaSummary(toNext: $0, toDestination: progress.minutesRemaining)
+                    } ?? strings.simulatedTripFinished
                 )
                 .font(EnRutaStyle.font(14))
                 .foregroundStyle(EnRutaStyle.muted)
 
-                Text("Velocidad · \(progress.speedKmh) km/h")
+                Text(strings.speedLabel(kmh: progress.speedKmh))
                     .font(EnRutaStyle.font(14))
                     .foregroundStyle(EnRutaStyle.muted)
 
-                Button(showStops ? "Ocultar ruta" : "Ver ruta", action: onToggleStops)
+                Button(showStops ? strings.hideRouteStops : strings.showRouteStops, action: onToggleStops)
                     .font(EnRutaStyle.font(14, medium: true))
                     .foregroundStyle(EnRutaStyle.purple)
             }
@@ -593,11 +604,12 @@ private struct AVEStopProgressBar: View {
 
 private struct AVERouteStopsCard: View {
     let progress: AVEProgress
+    let strings: AppStrings
 
     var body: some View {
         let stops = AVEEnRutaData.stops
         AVEPanel {
-            Text("Paradas del trayecto")
+            Text(strings.routeStopsTitle)
                 .font(EnRutaStyle.font(18, bold: true))
                 .foregroundStyle(EnRutaStyle.ink)
 

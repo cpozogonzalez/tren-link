@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UserNotifications
+import TrenLinkCore
 
 @Observable
 @MainActor
@@ -15,16 +16,17 @@ public final class NotificationService: NSObject, UNUserNotificationCenterDelega
             || authorizationStatus == .ephemeral
     }
 
-    public var statusLabel: String {
+    public func statusLabel(for language: PALanguage) -> String {
+        let s = language.strings
         switch authorizationStatus {
         case .authorized, .provisional, .ephemeral:
-            return "Autorizadas"
+            return s.notificationsAuthorized
         case .notDetermined:
-            return "Pendiente"
+            return s.notificationsPending
         case .denied:
-            return "Desactivadas en Ajustes"
+            return s.notificationsDisabledInSettings
         @unknown default:
-            return "Pendiente"
+            return s.notificationsPending
         }
     }
 

@@ -6,6 +6,7 @@ import TrenLinkCore
 public enum LiveActivityRunState: String, Sendable {
     case inactive
     case active
+    case stopped
     case disabledBySystem
 }
 
@@ -13,7 +14,7 @@ public enum LiveActivityRunState: String, Sendable {
 @MainActor
 public final class LiveActivityService {
     public var state: LiveActivityRunState = .inactive
-    public var statusMessage: String = "Inactiva"
+    public private(set) var lastErrorMessage: String? = nil
     private var currentActivity: Activity<TrenLinkActivityAttributes>?
 
     public var areActivitiesEnabled: Bool {
@@ -24,27 +25,45 @@ public final class LiveActivityService {
         refreshAuthorizationStatus()
     }
 
+    public func statusText(for language: PALanguage) -> String {
+        let s = language.strings
+        if let lastErrorMessage {
+            return "\(s.liveActivityErrorPrefix): \(lastErrorMessage)"
+        }
+        switch state {
+        case .active:
+            return s.liveActivityActive
+        case .inactive:
+            return s.liveActivityInactive
+        case .stopped:
+            return s.liveActivityStopped
+        case .disabledBySystem:
+            return s.liveActivityDisabledInSettings
+        }
+    }
+
     public func refreshAuthorizationStatus() {
+        lastErrorMessage = nil
         guard areActivitiesEnabled else {
             state = .disabledBySystem
-            statusMessage = "Activa Live Activities en Ajustes > TrenLink"
             return
         }
         if let existing = currentActivity ?? Activity<TrenLinkActivityAttributes>.activities.first,
            existing.activityState == .active {
             currentActivity = existing
             state = .active
-            statusMessage = "Live Update activa"
         } else {
             currentActivity = nil
-            state = .inactive
-            statusMessage = "Inactiva"
+            if state != .stopped {
+                state = .inactive
+            }
         }
     }
 
     public func publishAVE(
         progress: AVEProgress,
         announcement: String?,
+        language: PALanguage,
         alertTitle: String? = nil,
         alertBody: String? = nil
     ) {
@@ -53,13 +72,19 @@ public final class LiveActivityService {
             stop()
             return
         }
+        let s = language.strings
         let minutesToNext = progress.minutesToNext ?? 0
-        let summary = "\(minutesToNext) min a \(next.name) · Llegada \(progress.timeAt(last))"
         let contentState = TrenLinkActivityAttributes.ContentState(
             title: next.name,
-            summary: summary,
+            summary: s.liveActivitySummary(
+                minutesToNext: minutesToNext,
+                stopName: next.name,
+                arrivalTime: progress.timeAt(last)
+            ),
             announcement: announcement ?? "",
-            compactText: "\(minutesToNext) min",
+            compactText: s.compactMinutes(minutesToNext),
+            headerSubtitle: s.liveActivityHeaderSubtitle,
+            delayLabel: s.delayBadge(minutes: progress.delay),
             speedKmh: progress.speedKmh,
             progress: max(0.02, progress.fraction),
             isDelayed: progress.delay > 0
@@ -78,18 +103,17 @@ public final class LiveActivityService {
     }
 
     public func stop() {
+        lastErrorMessage = nil
         let active = currentActivity ?? Activity<TrenLinkActivityAttributes>.activities.first
         guard let existing = active else {
             state = areActivitiesEnabled ? .inactive : .disabledBySystem
-            statusMessage = areActivitiesEnabled ? "Inactiva" : "Activa Live Activities en Ajustes > TrenLink"
             return
         }
         Task {
             await existing.end(nil, dismissalPolicy: .immediate)
         }
         currentActivity = nil
-        state = areActivitiesEnabled ? .inactive : .disabledBySystem
-        statusMessage = areActivitiesEnabled ? "Detenida" : "Activa Live Activities en Ajustes > TrenLink"
+        state = areActivitiesEnabled ? .stopped : .disabledBySystem
     }
 
     private func apply(
@@ -98,9 +122,9 @@ public final class LiveActivityService {
     ) {
         guard areActivitiesEnabled else {
             state = .disabledBySystem
-            statusMessage = "Activa Live Activities en Ajustes > TrenLink"
             return
         }
+        lastErrorMessage = nil
 
         if let existing = currentActivity ?? Activity<TrenLinkActivityAttributes>.activities.first,
            existing.activityState == .active {
@@ -112,7 +136,6 @@ public final class LiveActivityService {
                 )
             }
             state = .active
-            statusMessage = "Live Update activa"
             return
         }
 
@@ -123,10 +146,9 @@ public final class LiveActivityService {
                 pushType: nil
             )
             state = .active
-            statusMessage = "Live Update activa"
         } catch {
             state = .inactive
-            statusMessage = "Error Live Activity: \(error.localizedDescription)"
+            lastErrorMessage = error.localizedDescription
         }
     }
 }

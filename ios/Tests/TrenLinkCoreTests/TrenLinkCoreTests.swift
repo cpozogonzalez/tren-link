@@ -107,4 +107,44 @@ final class TrenLinkCoreTests: XCTestCase {
             }
         }
     }
+
+    func testAppStringsAndScenariosAreLocalizedAcrossAllSixLanguages() {
+        let spanishSummary = PALanguage.es.strings.liveActivitySummary(
+            minutesToNext: 9,
+            stopName: "Córdoba",
+            arrivalTime: "10:54"
+        )
+
+        var seenSummaries: Set<String> = [spanishSummary]
+        for language in PALanguage.allCases {
+            let s = language.strings
+            XCTAssertFalse(s.ticketTitle.isEmpty)
+            XCTAssertFalse(s.routeTitle.isEmpty)
+            XCTAssertFalse(s.zoomToTrain.isEmpty)
+            XCTAssertFalse(s.liveActivityHeaderSubtitle.isEmpty)
+            XCTAssertFalse(s.notificationTitle(language: language).isEmpty)
+            XCTAssertFalse(s.simulationsNavTitle.isEmpty)
+
+            let summary = s.liveActivitySummary(
+                minutesToNext: 9,
+                stopName: "Córdoba",
+                arrivalTime: "10:54"
+            )
+            XCTAssertFalse(summary.isEmpty)
+            if language != .es {
+                XCTAssertNotEqual(summary, spanishSummary, "\(language.rawValue) Live Activity summary must differ from es")
+            }
+            seenSummaries.insert(summary)
+        }
+        XCTAssertEqual(seenSummaries.count, PALanguage.allCases.count)
+
+        for scenario in AVESimulationCatalog.scenarios {
+            for language in PALanguage.allCases {
+                XCTAssertFalse(scenario.title(for: language).isEmpty)
+                XCTAssertFalse(scenario.subtitle(for: language).isEmpty)
+                XCTAssertFalse(scenario.category.title(for: language).isEmpty)
+                XCTAssertFalse(scenario.text(for: language).isEmpty)
+            }
+        }
+    }
 }

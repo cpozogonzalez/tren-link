@@ -7,6 +7,8 @@ public struct TrenLinkActivityAttributes: ActivityAttributes, Sendable {
         public var summary: String
         public var announcement: String
         public var compactText: String
+        public var headerSubtitle: String
+        public var delayLabel: String
         public var speedKmh: Int
         public var progress: Double
         public var isDelayed: Bool
@@ -16,6 +18,8 @@ public struct TrenLinkActivityAttributes: ActivityAttributes, Sendable {
             summary: String,
             announcement: String,
             compactText: String,
+            headerSubtitle: String = "AVE Madrid → Granada · Demo",
+            delayLabel: String = "+8 min",
             speedKmh: Int,
             progress: Double,
             isDelayed: Bool = false
@@ -24,6 +28,8 @@ public struct TrenLinkActivityAttributes: ActivityAttributes, Sendable {
             self.summary = summary
             self.announcement = announcement
             self.compactText = compactText
+            self.headerSubtitle = headerSubtitle
+            self.delayLabel = delayLabel
             self.speedKmh = speedKmh
             self.progress = progress
             self.isDelayed = isDelayed

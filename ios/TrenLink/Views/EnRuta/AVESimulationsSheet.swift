@@ -10,6 +10,8 @@ struct AVESimulationsSheet: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        let s = store.strings
+
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -18,7 +20,7 @@ struct AVESimulationsSheet: View {
                     SimulationAutoDemoPanel()
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Escenarios de Live Update y avisos")
+                        Text(s.scenariosSectionTitle)
                             .font(EnRutaStyle.font(17, bold: true))
                             .foregroundStyle(EnRutaStyle.ink)
                             .padding(.top, 4)
@@ -30,7 +32,7 @@ struct AVESimulationsSheet: View {
 
                     SimulationQuickControlsPanel()
 
-                    if let feedback = store.lastSimulationFeedback {
+                    if let feedback = store.lastSimulationFeedbackText {
                         Text(feedback)
                             .font(EnRutaStyle.font(13, medium: true))
                             .foregroundStyle(EnRutaStyle.purple)
@@ -41,11 +43,11 @@ struct AVESimulationsSheet: View {
                 .padding(16)
             }
             .background(EnRutaStyle.paper.ignoresSafeArea())
-            .navigationTitle("Simulaciones · Demo")
+            .navigationTitle(s.simulationsNavTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Cerrar") {
+                    Button(s.closeButton) {
                         dismiss()
                     }
                     .font(EnRutaStyle.font(15, medium: true))
@@ -72,29 +74,30 @@ private struct SimulationStatusPanel: View {
 
     var body: some View {
         @Bindable var bindableStore = store
+        let s = store.strings
 
         AVEPanel {
-            Text("Estado de Live Update y notificaciones")
+            Text(s.statusPanelTitle)
                 .font(EnRutaStyle.font(16, bold: true))
                 .foregroundStyle(EnRutaStyle.ink)
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Live Activity · Dynamic Island")
+                    Text(s.liveActivityRowTitle)
                         .font(EnRutaStyle.font(13, medium: true))
                         .foregroundStyle(EnRutaStyle.muted)
-                    Text(store.liveActivity.statusMessage)
+                    Text(store.liveActivity.statusText(for: store.selectedLanguage))
                         .font(EnRutaStyle.font(14, bold: true))
                         .foregroundStyle(liveStatusColor)
                 }
                 Spacer()
                 if store.liveActivity.state == .disabledBySystem {
-                    SmallActionPill(title: "Ajustes", filled: false) {
+                    SmallActionPill(title: s.actionSettings, filled: false) {
                         openAppSettings()
                     }
                 } else {
                     SmallActionPill(
-                        title: store.enRuta.liveEnabled ? "Detener" : "Activar",
+                        title: store.enRuta.liveEnabled ? s.actionStop : s.actionStart,
                         filled: !store.enRuta.liveEnabled
                     ) {
                         store.enRuta.toggleLiveActivity()
@@ -106,22 +109,22 @@ private struct SimulationStatusPanel: View {
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Notificaciones del sistema")
+                    Text(s.notificationsRowTitle)
                         .font(EnRutaStyle.font(13, medium: true))
                         .foregroundStyle(EnRutaStyle.muted)
-                    Text(store.notifications.statusLabel)
+                    Text(store.notifications.statusLabel(for: store.selectedLanguage))
                         .font(EnRutaStyle.font(14, bold: true))
                         .foregroundStyle(store.notifications.isAuthorized ? EnRutaStyle.onTimeText : EnRutaStyle.delayText)
                 }
                 Spacer()
                 if store.notifications.authorizationStatus == .notDetermined {
-                    SmallActionPill(title: "Permitir", filled: true) {
+                    SmallActionPill(title: s.actionAllow, filled: true) {
                         Task {
                             _ = await store.notifications.requestPermission()
                         }
                     }
                 } else if !store.notifications.isAuthorized {
-                    SmallActionPill(title: "Ajustes", filled: false) {
+                    SmallActionPill(title: s.actionSettings, filled: false) {
                         openAppSettings()
                     }
                 }
@@ -130,7 +133,7 @@ private struct SimulationStatusPanel: View {
             Divider().background(EnRutaStyle.line)
 
             HStack {
-                Text("Idioma de avisos")
+                Text(s.languageRowTitle)
                     .font(EnRutaStyle.font(14, medium: true))
                     .foregroundStyle(EnRutaStyle.ink)
                 Spacer()
@@ -159,7 +162,7 @@ private struct SimulationStatusPanel: View {
         switch store.liveActivity.state {
         case .active:
             return EnRutaStyle.onTimeText
-        case .inactive:
+        case .inactive, .stopped:
             return EnRutaStyle.muted
         case .disabledBySystem:
             return EnRutaStyle.delayText
@@ -178,14 +181,15 @@ private struct SimulationLockScreenPanel: View {
 
     var body: some View {
         @Bindable var bindableStore = store
+        let s = store.strings
 
         AVEPanel {
             Toggle(isOn: $bindableStore.lockScreenDelayEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Entrega en 5 s (pantalla bloqueada)")
+                    Text(s.lockScreenDelayTitle)
                         .font(EnRutaStyle.font(15, bold: true))
                         .foregroundStyle(EnRutaStyle.ink)
-                    Text("Actívalo, pulsa un escenario y bloquea el iPhone para ver el aviso y la Live Activity en la pantalla bloqueada.")
+                    Text(s.lockScreenDelayHelp)
                         .font(EnRutaStyle.font(13))
                         .foregroundStyle(EnRutaStyle.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -198,17 +202,17 @@ private struct SimulationLockScreenPanel: View {
                     Image(systemName: "lock.fill")
                         .foregroundStyle(EnRutaStyle.purple)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Enviando en \(store.pendingCountdownSeconds) s · Bloquea el iPhone")
+                        Text(s.sendingCountdownBanner(seconds: store.pendingCountdownSeconds))
                             .font(EnRutaStyle.font(13, bold: true))
                             .foregroundStyle(EnRutaStyle.purple)
-                        if let title = store.pendingScenarioTitle {
-                            Text(title)
+                        if let scenario = store.pendingScenario {
+                            Text(scenario.title(for: store.selectedLanguage))
                                 .font(EnRutaStyle.font(12))
                                 .foregroundStyle(EnRutaStyle.ink)
                         }
                     }
                     Spacer()
-                    Button("Cancelar") {
+                    Button(s.actionCancel) {
                         store.cancelPendingSimulation()
                     }
                     .font(EnRutaStyle.font(13, bold: true))
@@ -225,13 +229,15 @@ private struct SimulationAutoDemoPanel: View {
     @Environment(TrenLinkStore.self) private var store
 
     var body: some View {
+        let s = store.strings
+
         AVEPanel {
             HStack {
-                Text("Secuencia guiada completa")
+                Text(s.guidedStoryTitle)
                     .font(EnRutaStyle.font(16, bold: true))
                     .foregroundStyle(EnRutaStyle.ink)
                 Spacer()
-                Text("4 hitos")
+                Text(s.guidedStoryBadge(count: AVESimulationCatalog.guidedStory.count))
                     .font(EnRutaStyle.font(12, bold: true))
                     .foregroundStyle(EnRutaStyle.purple)
                     .padding(.horizontal, 8)
@@ -239,7 +245,7 @@ private struct SimulationAutoDemoPanel: View {
                     .background(EnRutaStyle.lilac, in: Capsule())
             }
 
-            Text("Encadena automáticamente parada en Córdoba, retraso +8 min por obras, cambio de vía en Antequera AV y llegada a Granada (cada 4,5 s).")
+            Text(s.guidedStoryDescription)
                 .font(EnRutaStyle.font(13))
                 .foregroundStyle(EnRutaStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -261,7 +267,7 @@ private struct SimulationAutoDemoPanel: View {
                     store.startAutoDemoStory()
                 }
             } label: {
-                Text(store.isAutoDemoRunning ? "Detener secuencia automática" : "Iniciar secuencia automática")
+                Text(store.isAutoDemoRunning ? s.stopGuidedStory : s.startGuidedStory)
                     .font(EnRutaStyle.font(15, bold: true))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -278,7 +284,10 @@ private struct SimulationScenarioCard: View {
     let scenario: AVESimulationScenario
 
     var body: some View {
+        let s = store.strings
+        let lang = store.selectedLanguage
         let isAlertStyle = scenario.delay > 0 || scenario.isUrgent
+
         Button {
             store.runSimulation(scenario)
         } label: {
@@ -288,7 +297,7 @@ private struct SimulationScenarioCard: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(isAlertStyle ? EnRutaStyle.delayText : EnRutaStyle.purple)
 
-                    Text(scenario.category.rawValue)
+                    Text(scenario.category.title(for: lang))
                         .font(EnRutaStyle.font(12, bold: true))
                         .foregroundStyle(isAlertStyle ? EnRutaStyle.delayText : EnRutaStyle.purple)
                         .padding(.horizontal, 8)
@@ -300,7 +309,7 @@ private struct SimulationScenarioCard: View {
 
                     Spacer()
 
-                    Text(store.lockScreenDelayEnabled ? "En 5 s" : "Simular")
+                    Text(store.lockScreenDelayEnabled ? s.simulateIn5sButton : s.simulateButton)
                         .font(EnRutaStyle.font(12, bold: true))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
@@ -308,15 +317,15 @@ private struct SimulationScenarioCard: View {
                         .background(EnRutaStyle.purple, in: Capsule())
                 }
 
-                Text(scenario.title)
+                Text(scenario.title(for: lang))
                     .font(EnRutaStyle.font(16, bold: true))
                     .foregroundStyle(EnRutaStyle.ink)
 
-                Text(scenario.subtitle)
+                Text(scenario.subtitle(for: lang))
                     .font(EnRutaStyle.font(13, medium: true))
                     .foregroundStyle(EnRutaStyle.muted)
 
-                Text(scenario.text(for: store.selectedLanguage))
+                Text(scenario.text(for: lang))
                     .font(EnRutaStyle.font(14))
                     .foregroundStyle(EnRutaStyle.ink)
                     .multilineTextAlignment(.leading)
@@ -331,20 +340,21 @@ private struct SimulationQuickControlsPanel: View {
     @Environment(TrenLinkStore.self) private var store
 
     var body: some View {
+        let s = store.strings
         let canModify = store.enRuta.progress.nextStop != nil
 
         AVEPanel {
-            Text("Controles rápidos del trayecto")
+            Text(s.quickControlsTitle)
                 .font(EnRutaStyle.font(15, bold: true))
                 .foregroundStyle(EnRutaStyle.ink)
 
             HStack(spacing: 8) {
-                SmallActionPill(title: "Próxima parada", filled: false, disabled: !canModify || store.enRuta.accelerated) {
+                SmallActionPill(title: s.quickNextStop, filled: false, disabled: !canModify || store.enRuta.accelerated) {
                     store.enRuta.advanceToNextStop()
                 }
 
                 SmallActionPill(
-                    title: store.enRuta.delay == 0 ? "Retraso +8 min" : "Quitar retraso",
+                    title: store.enRuta.delay == 0 ? s.quickAddDelay : s.quickRemoveDelay,
                     filled: false,
                     disabled: !canModify
                 ) {
@@ -352,7 +362,7 @@ private struct SimulationQuickControlsPanel: View {
                 }
             }
 
-            SmallActionPill(title: "Limpiar avisos y reiniciar", filled: false) {
+            SmallActionPill(title: s.clearAndResetButton, filled: false) {
                 store.clearSimulatedHistoryAndReset()
             }
         }
