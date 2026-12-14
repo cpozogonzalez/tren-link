@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrenLink | Onepager revisado</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  :root { --red:#c8102e; --ink:#20242b; --muted:#5e6671; --pale:#f4f5f7; --line:#e4e6e9; --green:#237553; }
+  body { margin:0; background:#e9eaed; color:var(--ink); font:11pt/1.42 Arial, Helvetica, sans-serif; }
+  .page { width:210mm; min-height:297mm; margin:14px auto; padding:9mm 13mm 8mm; background:#fff; display:flex; flex-direction:column; }
+  .topline { display:flex; justify-content:space-between; align-items:center; margin-bottom:5mm; color:var(--muted); font-size:8.5pt; letter-spacing:.08em; text-transform:uppercase; }
+  .brand { display:flex; align-items:center; gap:8px; color:var(--red); font-weight:700; letter-spacing:0; text-transform:none; font-size:12pt; }
+  .brand-mark { width:25px; height:25px; border:3px solid var(--red); border-radius:50%; display:grid; place-items:center; font-size:10px; }
+  .hero { border-radius:13px; padding:6mm 8mm; background:var(--red); color:white; position:relative; overflow:hidden; }
+  .hero:after { content:""; position:absolute; width:95mm; height:95mm; border:1px solid rgba(255,255,255,.18); border-radius:50%; right:-40mm; top:-54mm; box-shadow:0 0 0 18mm rgba(255,255,255,.04),0 0 0 37mm rgba(255,255,255,.035); }
+  .kicker { font-size:9pt; font-weight:700; text-transform:uppercase; letter-spacing:.13em; opacity:.88; margin:0 0 3mm; }
+  h1 { font-size:24pt; line-height:1.04; letter-spacing:-.03em; margin:0 0 2mm; max-width:155mm; }
+  .hero p { margin:0; font-size:10.5pt; max-width:155mm; line-height:1.32; }
+  .sections { display:grid; grid-template-columns:repeat(2,1fr); gap:2.5mm; margin-top:4mm; }
+  .item { padding:2.7mm 3.2mm; border:1px solid var(--line); border-radius:9px; background:#fff; }
+  .item h2 { display:flex; gap:2mm; align-items:baseline; margin:0 0 1mm; font-size:10pt; line-height:1.15; }
+  .item h2 b { color:var(--red); font-size:9pt; }
+  .item p { margin:0; font-size:8.1pt; color:#454c55; line-height:1.28; }
+  .renfe-value { margin-top:3mm; padding:2.8mm 4mm; border-left:3px solid var(--red); background:#fff8f9; font-size:8.8pt; line-height:1.3; }
+  .renfe-value strong { color:var(--red); }
+  footer { display:flex; justify-content:space-between; gap:8mm; align-items:center; margin-top:2.5mm; padding-top:1.5mm; border-top:1px solid var(--line); color:var(--muted); font-size:7.2pt; }
+  @media print { body { background:#fff; } .page { margin:0; box-shadow:none; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topline"><div class="brand"><span class="brand-mark">T</span> TrenLink</div><div>Hackathon Renfe · Onepager</div></div>
+  <section class="hero">
+    <p class="kicker">Reto elegido · Información al viajero y accesibilidad</p>
+    <h1>Avisos de tren claros, en el momento oportuno.</h1>
+    <p>TrenLink suma un canal digital a la megafonía, las pantallas y el personal para que la información llegue a más personas.</p>
+  </section>
+  <section class="sections">
+    <article class="item"><h2><b>01</b> Reto elegido</h2><p>Información del viaje en tiempo real, con foco en accesibilidad e inclusión digital.</p></article>
+    <article class="item"><h2><b>02</b> Problema</h2><p>Los avisos pueden pasar desapercibidos con auriculares, ruido o dificultades auditivas. Visitantes pueden no entenderlos; la cobertura móvil también falla o se satura.</p></article>
+    <article class="item"><h2><b>03</b> Usuario</h2><p>Viajeros de Cercanías: personas con auriculares o discapacidad auditiva, visitantes internacionales y quien necesita confirmar que va en el tren correcto.</p></article>
+    <article class="item"><h2><b>04</b> Idea de solución</h2><p>Avisos visuales vinculados al tren, redactados de forma coherente, consistente y comprensible, con opción de seis idiomas. Canal complementario a megafonía, pantallas y personal; BLE, Wi-Fi o datos según disponibilidad.</p></article>
+    <article class="item"><h2><b>05</b> Datos</h2><p>El prototipo combina catálogo GTFS y avisos de demo. Se propone explorar datos Renfe y los listados de intervención/Sertren para unificar comunicaciones; su integración está pendiente.</p></article>
+    <article class="item"><h2><b>06</b> Modalidad</h2><p>M3 · Demo funcional Android: seguimiento y confirmación de tren; transcripción en portátil, traducción a ES/EN/FR/CA/EU/GL y recepción por Wi-Fi local o baliza Pico 2 W.</p></article>
+    <article class="item"><h2><b>07</b> Ayuda</h2><p>Validar con mentores las fuentes operativas, la posible integración con Sertren, el rango BLE, el funcionamiento sin cobertura y la comprensión de avisos con viajeros.</p></article>
+  </section>
+  <div class="renfe-value"><strong>Valor para Renfe:</strong> ampliar el alcance de los avisos, apoyar al personal sin sustituir sus funciones y explorar un registro útil para estadísticas. Sertren ya funciona sin cobertura; la conexión con TrenLink aún debe validarse.</div>
+  <footer><span>TrenLink · Hackathon Renfe · prototipo M3</span><span>BLE no envía push por sí sola; la app detecta la baliza y activa el aviso.</span></footer>
+</main>
+</body>
+</html>
