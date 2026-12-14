@@ -10,6 +10,7 @@ struct TrenLinkApp: App {
                 .environment(store)
                 .tint(RenfeTheme.renfePurple)
                 .task {
+                    await store.ensureLiveActivityStarted()
                     await store.refreshOpenData()
                 }
         }

@@ -5,6 +5,7 @@ public enum TrenLinkBLE {
     public static let platformCharacteristicUUID = "7E310002-5245-4E46-4542-4C454C494E4B"
     public static let telemetryCharacteristicUUID = "7E310003-5245-4E46-4542-4C454C494E4B"
     public static let paCharacteristicUUID = "7E310004-5245-4E46-4542-4C454C494E4B"
+    public static let controlCharacteristicUUID = "7E310005-5245-4E46-4542-4C454C494E4B"
 
     public static let manufacturerCompanyID: UInt16 = 0xFFFF
     public static let magicBytes: [UInt8] = [0x54, 0x4C] // "TL"

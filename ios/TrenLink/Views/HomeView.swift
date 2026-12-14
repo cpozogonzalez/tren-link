@@ -42,6 +42,22 @@ struct HomeView: View {
                         onSelect: { store.selectStation($0) }
                     )
 
+                    RemoteControlStatusStrip(
+                        connectedBeaconName: store.bleCentral.connectedBeaconName,
+                        liveActivityState: store.liveActivity.state,
+                        alwaysOnDisplayEnabled: $bindableStore.alwaysOnDisplayEnabled,
+                        hardwareSupportsAOD: store.hardwareSupportsAOD,
+                        onToggleLiveActivity: { store.toggleLiveActivity() },
+                        onTestNotification: {
+                            store.feedback.postNotification(
+                                title: "TrenLink · Track Change Alert",
+                                body: "Your C-4a to Alcobendas now departs from Platform 6 (BLE Demo).",
+                                urgency: .critical
+                            )
+                        }
+                    )
+                    .padding(.horizontal, 16)
+
                     if let matchResult = store.platformMatchResult {
                         PlatformConfirmationBanner(
                             result: matchResult,
@@ -572,5 +588,84 @@ private struct StationPickerSheet: View {
             .navigationTitle("Select station")
             .navigationBarTitleDisplayMode(.inline)
         }
+    }
+}
+
+private struct RemoteControlStatusStrip: View {
+    let connectedBeaconName: String?
+    let liveActivityState: LiveActivityRunState
+    @Binding var alwaysOnDisplayEnabled: Bool
+    let hardwareSupportsAOD: Bool
+    let onToggleLiveActivity: () -> Void
+    let onTestNotification: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: connectedBeaconName != nil ? "antenna.radiowaves.left.and.right.circle.fill" : "dot.radiowaves.left.and.right")
+                    .foregroundStyle(connectedBeaconName != nil ? RenfeTheme.confirmGreen : RenfeTheme.renfePurple)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(connectedBeaconName.map { "Mac BLE Controller: \($0)" } ?? "Scanning for Mac Web Controller (BLE)")
+                        .font(.caption.bold())
+                    Text(liveActivityState == .active ? "Dynamic Island & Always-On Live Activity ready" : "Tap Live Activity to show on Lock Screen")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+
+            Toggle(isOn: $alwaysOnDisplayEnabled) {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 5) {
+                        Text("Always-On Display")
+                            .font(.caption.bold())
+                        Text(hardwareSupportsAOD ? "Auto: Pro" : "Auto: Off")
+                            .font(.system(size: 9, weight: .bold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.secondary.opacity(0.15), in: Capsule())
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(
+                        alwaysOnDisplayEnabled
+                            ? "Updates stay on Always-On Live Activity (skips duplicate alerts)"
+                            : "Sends Lock Screen notifications to wake display"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                }
+            }
+            .tint(RenfeTheme.renfePurple)
+
+            HStack(spacing: 8) {
+                Button(action: onToggleLiveActivity) {
+                    Label(
+                        liveActivityState == .active ? "Live Activity On" : "Start Live Activity",
+                        systemImage: liveActivityState == .active ? "bolt.badge.checkmark.fill" : "play.circle.fill"
+                    )
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        liveActivityState == .active ? RenfeTheme.confirmGreen.opacity(0.18) : RenfeTheme.renfePurple.opacity(0.16),
+                        in: Capsule()
+                    )
+                    .foregroundStyle(liveActivityState == .active ? RenfeTheme.confirmGreen : RenfeTheme.renfePurple)
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onTestNotification) {
+                    Label("Test Lock Alert", systemImage: "bell.badge.fill")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.orange.opacity(0.16), in: Capsule())
+                        .foregroundStyle(RenfeTheme.warningAmber)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(12)
+        .background(RenfeTheme.cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }

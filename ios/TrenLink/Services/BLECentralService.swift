@@ -1,6 +1,7 @@
 import Foundation
 import CoreBluetooth
 import Observation
+import UIKit
 import TrenLinkCore
 
 public struct DiscoveredBeacon: Identifiable, Equatable, Sendable {
@@ -45,11 +46,13 @@ public final class BLECentralService {
     public var onPlatformReceived: ((PlatformBeaconPayload) -> Void)?
     public var onTelemetryReceived: ((OnboardTelemetryPayload) -> Void)?
     public var onPAReceived: ((PAAnnouncement) -> Void)?
+    public var onControlEventReceived: ((RemoteControlEvent) -> Void)?
 
     private let serviceUUID = CBUUID(string: TrenLinkBLE.serviceUUID)
     private let platformCharUUID = CBUUID(string: TrenLinkBLE.platformCharacteristicUUID)
     private let telemetryCharUUID = CBUUID(string: TrenLinkBLE.telemetryCharacteristicUUID)
     private let paCharUUID = CBUUID(string: TrenLinkBLE.paCharacteristicUUID)
+    private let controlCharUUID = CBUUID(string: TrenLinkBLE.controlCharacteristicUUID)
 
     private var centralManager: CBCentralManager!
     private var delegateProxy: CentralDelegateProxy!
@@ -72,7 +75,8 @@ public final class BLECentralService {
         let proxy = CentralDelegateProxy()
         proxy.owner = self
         self.delegateProxy = proxy
-        self.centralManager = CBCentralManager(delegate: proxy, queue: nil)
+        let queue = DispatchQueue(label: "com.trenlink.ble.central")
+        self.centralManager = CBCentralManager(delegate: proxy, queue: queue)
     }
 
     public func startScanning() {
@@ -205,18 +209,25 @@ public final class BLECentralService {
         if let idx = discoveredBeacons.firstIndex(where: { $0.id == peripheral.identifier }) {
             discoveredBeacons[idx].isConnected = false
         }
-        if connectedPeripheral?.identifier == peripheral.identifier {
+        let wasActive = connectedPeripheral?.identifier == peripheral.identifier
+        if wasActive {
             connectedPeripheral = nil
             connectedBeaconName = nil
         }
         assembler.reset()
         appendLog(kind: "GATT", summary: "Disconnected from \(peripheral.name ?? "Beacon")\(error.map { " (\($0.localizedDescription))" } ?? "")")
+        if wasActive && isScanning && adapterState == .poweredOn {
+            connect(to: peripheral.identifier)
+        }
     }
 
     fileprivate func handleServicesDiscovered(_ peripheral: CBPeripheral) {
         guard let services = peripheral.services else { return }
         for service in services where service.uuid == serviceUUID {
-            peripheral.discoverCharacteristics([platformCharUUID, telemetryCharUUID, paCharUUID], for: service)
+            peripheral.discoverCharacteristics(
+                [platformCharUUID, telemetryCharUUID, paCharUUID, controlCharUUID],
+                for: service
+            )
         }
     }
 
@@ -240,6 +251,13 @@ public final class BLECentralService {
             return
         }
 
+        let bgTask = UIApplication.shared.beginBackgroundTask(withName: "TrenLinkBLEUpdate")
+        defer {
+            if bgTask != .invalid {
+                UIApplication.shared.endBackgroundTask(bgTask)
+            }
+        }
+
         let decoder = JSONDecoder()
         switch characteristic.uuid {
         case platformCharUUID:
@@ -256,6 +274,11 @@ public final class BLECentralService {
             if let decoded = try? decoder.decode(PAAnnouncement.self, from: payload) {
                 appendLog(kind: "PA BLE", summary: "[\(decoded.urgency.label)] \(decoded.text(for: .en))")
                 onPAReceived?(decoded)
+            }
+        case controlCharUUID:
+            if let decoded = try? decoder.decode(RemoteControlEvent.self, from: payload) {
+                appendLog(kind: "Web Control BLE", summary: "[\(decoded.displayMode.uppercased())] \(decoded.headline)")
+                onControlEventReceived?(decoded)
             }
         default:
             break

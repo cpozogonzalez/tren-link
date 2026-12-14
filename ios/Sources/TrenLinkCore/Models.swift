@@ -584,3 +584,143 @@ public struct LiveTrainMarker: Identifiable, Codable, Sendable, Equatable {
         self.isRealGTFS = isRealGTFS
     }
 }
+
+public struct RemoteControlEvent: Identifiable, Codable, Sendable, Equatable {
+    public let id: String
+    public var timestamp: TimeInterval
+    public var displayMode: String // "platform", "onboard", "pa"
+    public var accentStyle: String // "purple", "green", "amber", "red"
+    public var lineCode: String
+    public var trainNumber: String
+    public var destination: String
+    public var serviceTitle: String
+    public var headline: String
+    public var subheadline: String
+    public var nextStopName: String
+    public var etaMinutes: Int
+    public var speedKmh: Int
+    public var progress: Double
+    public var ltvActive: Bool
+    public var ltvLimitKmh: Int
+    public var ltvReason: String
+    public var delayMinutes: Int
+    public var doorsSide: String
+    public var inTunnel: Bool
+    public var compactRightText: String
+    public var latestPASubtitle: String
+    public var platformAlert: String
+    public var sendNotification: Bool
+    public var notificationPolicy: String? // "smart", "always", "never"
+    public var notificationTitle: String?
+    public var notificationBody: String?
+    public var urgency: PAUrgency
+
+    public init(
+        id: String = UUID().uuidString,
+        timestamp: TimeInterval = Date().timeIntervalSince1970,
+        displayMode: String = "onboard",
+        accentStyle: String = "purple",
+        lineCode: String = "C-4a",
+        trainNumber: String = "27252",
+        destination: String = "Alcobendas-S.S. Reyes",
+        serviceTitle: String = "Cercanías Madrid",
+        headline: String = "Nuevos Ministerios",
+        subheadline: String = "Next stop in 4 min · Doors Right",
+        nextStopName: String = "Nuevos Ministerios",
+        etaMinutes: Int = 4,
+        speedKmh: Int = 42,
+        progress: Double = 0.58,
+        ltvActive: Bool = true,
+        ltvLimitKmh: Int = 45,
+        ltvReason: String = "Adif Temporary Speed Restriction (TSR) in Sol Tunnel.",
+        delayMinutes: Int = 4,
+        doorsSide: String = "Right",
+        inTunnel: Bool = true,
+        compactRightText: String = "4m · 42",
+        latestPASubtitle: String = "",
+        platformAlert: String = "",
+        sendNotification: Bool = false,
+        notificationPolicy: String? = "smart",
+        notificationTitle: String? = nil,
+        notificationBody: String? = nil,
+        urgency: PAUrgency = .info
+    ) {
+        self.id = id
+        self.timestamp = timestamp
+        self.displayMode = displayMode
+        self.accentStyle = accentStyle
+        self.lineCode = lineCode
+        self.trainNumber = trainNumber
+        self.destination = destination
+        self.serviceTitle = serviceTitle
+        self.headline = headline
+        self.subheadline = subheadline
+        self.nextStopName = nextStopName
+        self.etaMinutes = etaMinutes
+        self.speedKmh = speedKmh
+        self.progress = progress
+        self.ltvActive = ltvActive
+        self.ltvLimitKmh = ltvLimitKmh
+        self.ltvReason = ltvReason
+        self.delayMinutes = delayMinutes
+        self.doorsSide = doorsSide
+        self.inTunnel = inTunnel
+        self.compactRightText = compactRightText
+        self.latestPASubtitle = latestPASubtitle
+        self.platformAlert = platformAlert
+        self.sendNotification = sendNotification
+        self.notificationPolicy = notificationPolicy
+        self.notificationTitle = notificationTitle
+        self.notificationBody = notificationBody
+        self.urgency = urgency
+    }
+}
+
+public enum DeviceAlwaysOnDetector {
+    private static let proModels: Set<String> = [
+        "iPhone15,2", // iPhone 14 Pro
+        "iPhone15,3", // iPhone 14 Pro Max
+        "iPhone16,1", // iPhone 15 Pro
+        "iPhone16,2", // iPhone 15 Pro Max
+        "iPhone17,1", // iPhone 16 Pro
+        "iPhone17,2"  // iPhone 16 Pro Max
+    ]
+
+    public static func supportsAlwaysOnDisplay(machineIdentifier: String) -> Bool {
+        if proModels.contains(machineIdentifier) {
+            return true
+        }
+        guard machineIdentifier.hasPrefix("iPhone") else {
+            return false
+        }
+        let suffix = machineIdentifier.dropFirst("iPhone".count)
+        let parts = suffix.split(separator: ",")
+        if let majorStr = parts.first, let major = Int(majorStr), major >= 18 {
+            return true
+        }
+        return false
+    }
+}
+
+public enum NotificationDecision {
+    public static func shouldPostNotification(
+        event: RemoteControlEvent,
+        hasAlwaysOnDisplay: Bool,
+        isLiveActivityActive: Bool
+    ) -> Bool {
+        let policy = (event.notificationPolicy ?? "smart").lowercased()
+        if policy == "never" {
+            return false
+        }
+        if policy == "always" {
+            return true
+        }
+        guard event.sendNotification else {
+            return false
+        }
+        if hasAlwaysOnDisplay && isLiveActivityActive {
+            return false
+        }
+        return true
+    }
+}

@@ -228,4 +228,178 @@ public enum DemoScenarios {
             timestamp: now
         )
     }
+
+    public static func controlAtochaConfirmed(now: TimeInterval = Date().timeIntervalSince1970) -> RemoteControlEvent {
+        RemoteControlEvent(
+            id: "CTRL-CONF-\(Int(now))",
+            timestamp: now,
+            displayMode: "platform",
+            accentStyle: "green",
+            lineCode: "C-4a",
+            trainNumber: "27252",
+            destination: "Alcobendas-S.S. Reyes",
+            serviceTitle: "Madrid-Atocha · Platform 4",
+            headline: "THIS IS YOUR TRAIN · TRACK 4",
+            subheadline: "Verified by platform BLE beacon · Arriving in 25 s",
+            nextStopName: "Madrid-Atocha Cercanías",
+            etaMinutes: 1,
+            speedKmh: 18,
+            progress: 0.15,
+            ltvActive: false,
+            ltvLimitKmh: 90,
+            ltvReason: "",
+            delayMinutes: 0,
+            doorsSide: "Right",
+            inTunnel: false,
+            compactRightText: "TRK 4 ✓",
+            latestPASubtitle: "",
+            platformAlert: "",
+            sendNotification: true,
+            notificationTitle: "This is your train · Platform 4",
+            notificationBody: "C-4a #27252 to Alcobendas-S.S. Reyes is entering Platform 4 (verified via BLE).",
+            urgency: .info
+        )
+    }
+
+    public static func controlAtochaTrackChange(now: TimeInterval = Date().timeIntervalSince1970) -> RemoteControlEvent {
+        RemoteControlEvent(
+            id: "CTRL-CHG-\(Int(now))",
+            timestamp: now,
+            displayMode: "platform",
+            accentStyle: "red",
+            lineCode: "C-4a",
+            trainNumber: "27252",
+            destination: "Alcobendas-S.S. Reyes",
+            serviceTitle: "Madrid-Atocha · Track Alert",
+            headline: "MOVE TO PLATFORM 6",
+            subheadline: "C-3 Aranjuez (+7 min) is occupying Track 4 right now",
+            nextStopName: "Platform 6 (Reassigned)",
+            etaMinutes: 2,
+            speedKmh: 0,
+            progress: 0.25,
+            ltvActive: false,
+            ltvLimitKmh: 90,
+            ltvReason: "",
+            delayMinutes: 2,
+            doorsSide: "Right",
+            inTunnel: false,
+            compactRightText: "TRK 6!",
+            latestPASubtitle: "",
+            platformAlert: "NOT YOUR TRAIN on Track 4 (C-3). Your C-4a departs from Platform 6.",
+            sendNotification: true,
+            notificationTitle: "Track Change · Go to Platform 6",
+            notificationBody: "Do not board Track 4 (C-3 Aranjuez). Your C-4a to Alcobendas now leaves from Platform 6.",
+            urgency: .critical
+        )
+    }
+
+    public static func controlSolTunnelLTV(now: TimeInterval = Date().timeIntervalSince1970) -> RemoteControlEvent {
+        let telemetry = solTunnelLTV(now: now)
+        return RemoteControlEvent(
+            id: "CTRL-SOL-\(Int(now))",
+            timestamp: now,
+            displayMode: "onboard",
+            accentStyle: "amber",
+            lineCode: telemetry.lineCode,
+            trainNumber: telemetry.trainNumber,
+            destination: telemetry.destination,
+            serviceTitle: "Cercanías · 465 Civia",
+            headline: telemetry.nextStopName,
+            subheadline: "In \(telemetry.nextStopEtaMinutes) min · Doors \(telemetry.services.doorsSide)",
+            nextStopName: telemetry.nextStopName,
+            etaMinutes: telemetry.nextStopEtaMinutes,
+            speedKmh: telemetry.speedKmh,
+            progress: 0.58,
+            ltvActive: telemetry.ltv.isActive,
+            ltvLimitKmh: telemetry.ltv.limitKmh,
+            ltvReason: telemetry.ltv.reason,
+            delayMinutes: telemetry.delayMinutes,
+            doorsSide: telemetry.services.doorsSide,
+            inTunnel: telemetry.inTunnel,
+            compactRightText: "\(telemetry.nextStopEtaMinutes)m · \(telemetry.speedKmh)",
+            latestPASubtitle: "",
+            platformAlert: "",
+            sendNotification: true,
+            notificationTitle: "Tunnel BLE · Adif TSR \(telemetry.ltv.limitKmh) km/h",
+            notificationBody: "Running through Sol Tunnel at \(telemetry.speedKmh) km/h (+\(telemetry.delayMinutes) min). Next: \(telemetry.nextStopName).",
+            urgency: .warning
+        )
+    }
+
+    public static func controlAVES103(now: TimeInterval = Date().timeIntervalSince1970) -> RemoteControlEvent {
+        let telemetry = aveS103Telemetry(now: now)
+        return RemoteControlEvent(
+            id: "CTRL-AVE-\(Int(now))",
+            timestamp: now,
+            displayMode: "onboard",
+            accentStyle: "purple",
+            lineCode: telemetry.lineCode,
+            trainNumber: telemetry.trainNumber,
+            destination: telemetry.destination,
+            serviceTitle: "AVE S-103 Velaro",
+            headline: telemetry.nextStopName,
+            subheadline: "In \(telemetry.nextStopEtaMinutes) min · Café Car 4 open · Doors \(telemetry.services.doorsSide)",
+            nextStopName: telemetry.nextStopName,
+            etaMinutes: telemetry.nextStopEtaMinutes,
+            speedKmh: telemetry.speedKmh,
+            progress: 0.42,
+            ltvActive: telemetry.ltv.isActive,
+            ltvLimitKmh: telemetry.ltv.limitKmh,
+            ltvReason: telemetry.ltv.reason,
+            delayMinutes: telemetry.delayMinutes,
+            doorsSide: telemetry.services.doorsSide,
+            inTunnel: telemetry.inTunnel,
+            compactRightText: "\(telemetry.nextStopEtaMinutes)m · \(telemetry.speedKmh)",
+            latestPASubtitle: "",
+            platformAlert: "",
+            sendNotification: true,
+            notificationTitle: "AVE S-103 · \(telemetry.speedKmh) km/h",
+            notificationBody: "Approaching Guadalajara TSR (160 km/h). Café Bar Car 4 is open. Next stop: \(telemetry.nextStopName).",
+            urgency: .info
+        )
+    }
+
+    public static func controlPAAnnouncement(
+        _ pa: PAAnnouncement,
+        language: AppLanguage = .en,
+        sendNotification: Bool = true
+    ) -> RemoteControlEvent {
+        let translated = pa.text(for: language)
+        let style: String = {
+            switch pa.urgency {
+            case .critical: return "red"
+            case .warning: return "amber"
+            case .info: return "purple"
+            }
+        }()
+        return RemoteControlEvent(
+            id: "CTRL-\(pa.id)",
+            timestamp: pa.timestamp,
+            displayMode: "pa",
+            accentStyle: style,
+            lineCode: pa.source.contains("AVE") ? "AVE" : "C-4a",
+            trainNumber: pa.source.contains("AVE") ? "03102" : "27252",
+            destination: pa.source.contains("AVE") ? "Barcelona Sants" : "Alcobendas-S.S. Reyes",
+            serviceTitle: pa.stationOrTrainLabel,
+            headline: "LIVE PA CAPTION (\(language.shortCode))",
+            subheadline: pa.source,
+            nextStopName: "Nuevos Ministerios",
+            etaMinutes: 4,
+            speedKmh: 42,
+            progress: 0.65,
+            ltvActive: pa.urgency == .warning,
+            ltvLimitKmh: 45,
+            ltvReason: pa.urgency == .warning ? translated : "",
+            delayMinutes: pa.urgency == .warning ? 4 : 0,
+            doorsSide: "Right",
+            inTunnel: true,
+            compactRightText: "LIVE PA",
+            latestPASubtitle: translated,
+            platformAlert: pa.urgency == .critical ? translated : "",
+            sendNotification: sendNotification,
+            notificationTitle: "\(pa.stationOrTrainLabel) (\(pa.urgency.label))",
+            notificationBody: translated,
+            urgency: pa.urgency
+        )
+    }
 }

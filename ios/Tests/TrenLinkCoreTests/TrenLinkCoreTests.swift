@@ -216,4 +216,48 @@ final class TrenLinkCoreTests: XCTestCase {
         XCTAssertTrue(pa.text(for: .zh).contains("6"))
         XCTAssertTrue(pa.text(for: .uk).contains("6"))
     }
+
+    func testRemoteControlEventChunkedRoundTrip() throws {
+        let event = DemoScenarios.controlAtochaTrackChange(now: 1_700_000_123)
+        let data = try JSONEncoder().encode(event)
+        let chunks = BLEChunkCodec.split(payload: data, maxChunkPayload: 150)
+        XCTAssertGreaterThan(chunks.count, 1)
+
+        var assembler = BLEChunkAssembler()
+        var reassembled: Data?
+        for chunk in chunks {
+            reassembled = assembler.ingest(chunk, forKey: TrenLinkBLE.controlCharacteristicUUID)
+        }
+        let decoded = try JSONDecoder().decode(RemoteControlEvent.self, from: try XCTUnwrap(reassembled))
+        XCTAssertEqual(decoded, event)
+        XCTAssertEqual(decoded.accentStyle, "red")
+        XCTAssertEqual(decoded.compactRightText, "TRK 6!")
+    }
+
+    func testAlwaysOnDetectorAndNotificationDecision() {
+        XCTAssertFalse(DeviceAlwaysOnDetector.supportsAlwaysOnDisplay(machineIdentifier: "iPhone15,4"))
+        XCTAssertFalse(DeviceAlwaysOnDetector.supportsAlwaysOnDisplay(machineIdentifier: "iPhone17,3"))
+        XCTAssertFalse(DeviceAlwaysOnDetector.supportsAlwaysOnDisplay(machineIdentifier: "arm64"))
+        XCTAssertTrue(DeviceAlwaysOnDetector.supportsAlwaysOnDisplay(machineIdentifier: "iPhone15,2"))
+        XCTAssertTrue(DeviceAlwaysOnDetector.supportsAlwaysOnDisplay(machineIdentifier: "iPhone16,1"))
+        XCTAssertTrue(DeviceAlwaysOnDetector.supportsAlwaysOnDisplay(machineIdentifier: "iPhone17,1"))
+        XCTAssertTrue(DeviceAlwaysOnDetector.supportsAlwaysOnDisplay(machineIdentifier: "iPhone18,1"))
+
+        var smartEvent = DemoScenarios.controlAtochaTrackChange()
+        smartEvent.notificationPolicy = "smart"
+        XCTAssertTrue(smartEvent.sendNotification)
+
+        // AOD + Live Activity active -> skip duplicate notification
+        XCTAssertFalse(NotificationDecision.shouldPostNotification(event: smartEvent, hasAlwaysOnDisplay: true, isLiveActivityActive: true))
+        // AOD + Live Activity inactive -> notify so user doesn't miss it
+        XCTAssertTrue(NotificationDecision.shouldPostNotification(event: smartEvent, hasAlwaysOnDisplay: true, isLiveActivityActive: false))
+        // No AOD + Live Activity active -> notify to wake lock screen
+        XCTAssertTrue(NotificationDecision.shouldPostNotification(event: smartEvent, hasAlwaysOnDisplay: false, isLiveActivityActive: true))
+
+        // Explicit overrides
+        smartEvent.notificationPolicy = "always"
+        XCTAssertTrue(NotificationDecision.shouldPostNotification(event: smartEvent, hasAlwaysOnDisplay: true, isLiveActivityActive: true))
+        smartEvent.notificationPolicy = "never"
+        XCTAssertFalse(NotificationDecision.shouldPostNotification(event: smartEvent, hasAlwaysOnDisplay: false, isLiveActivityActive: false))
+    }
 }

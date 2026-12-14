@@ -39,6 +39,8 @@ public final class TrenLinkStore {
     public var hapticsEnabled: Bool = true
 
     public var isTunnelOfflineSimulated: Bool = false
+    public let hardwareSupportsAOD: Bool
+    public var alwaysOnDisplayEnabled: Bool
     public var liveTrainMarkers: [LiveTrainMarker] = []
     public var stationAlerts: [StationAlert] = []
     public var isLoadingOpenData: Bool = false
@@ -56,6 +58,11 @@ public final class TrenLinkStore {
     }
 
     public init() {
+        let machine = DeviceHardwareInfo.currentMachineIdentifier()
+        let detectedAOD = DeviceAlwaysOnDetector.supportsAlwaysOnDisplay(machineIdentifier: machine)
+        self.hardwareSupportsAOD = detectedAOD
+        self.alwaysOnDisplayEnabled = detectedAOD
+
         let initialDepartures = MadridCatalog.defaultDepartures(for: selectedStation.id, mode: serviceMode)
         self.departures = initialDepartures
         self.expectedDeparture = initialDepartures.first
@@ -74,6 +81,76 @@ public final class TrenLinkStore {
         }
         bleCentral.onPAReceived = { [weak self] announcement in
             self?.receivePA(announcement, fromRealBLE: true)
+        }
+        bleCentral.onControlEventReceived = { [weak self] event in
+            self?.applyRemoteControlEvent(event, fromRealBLE: true)
+        }
+    }
+
+    public func ensureLiveActivityStarted() async {
+        await feedback.requestNotificationPermission()
+        if liveActivity.state != .active {
+            liveActivity.startOrUpdate(
+                telemetry: onboardTelemetry,
+                latestPA: announcements.first,
+                language: selectedLanguage,
+                viaBLE: hasActiveBLESignal || isTunnelOfflineSimulated
+            )
+        }
+    }
+
+    public func applyRemoteControlEvent(_ event: RemoteControlEvent, fromRealBLE: Bool) {
+        isOnboardBLELive = true
+        if event.inTunnel && fromRealBLE {
+            isTunnelOfflineSimulated = true
+        }
+        if event.lineCode.uppercased().contains("AVE") {
+            serviceMode = .largaDistancia
+        } else {
+            serviceMode = .cercanias
+        }
+
+        // Sync onboard telemetry summary so app tabs stay aligned with the Dynamic Island
+        var synced = onboardTelemetry
+        synced.speedKmh = event.speedKmh
+        synced.inTunnel = event.inTunnel
+        synced.ltv = LTVInfo(
+            isActive: event.ltvActive,
+            limitKmh: event.ltvLimitKmh,
+            normalKmh: synced.ltv.normalKmh,
+            segmentName: event.headline,
+            reason: event.ltvReason,
+            estimatedDelayMinutes: event.delayMinutes,
+            adifCode: synced.ltv.adifCode
+        )
+        synced.timestamp = event.timestamp
+        onboardTelemetry = synced
+
+        let shouldNotify = NotificationDecision.shouldPostNotification(
+            event: event,
+            hasAlwaysOnDisplay: alwaysOnDisplayEnabled,
+            isLiveActivityActive: liveActivity.isCurrentlyActive
+        )
+
+        liveActivity.startOrUpdate(event: event, viaBLE: fromRealBLE || hasActiveBLESignal)
+
+        if shouldNotify {
+            let title = event.notificationTitle ?? event.headline
+            let body = event.notificationBody ?? event.subheadline
+            feedback.postNotification(title: title, body: body, urgency: event.urgency)
+        }
+
+        if hapticsEnabled {
+            switch event.urgency {
+            case .critical:
+                feedback.triggerTrackChangeWarning()
+            case .warning:
+                feedback.triggerPAAlert(urgency: .warning)
+            case .info:
+                if event.displayMode == "platform" {
+                    feedback.triggerPlatformConfirmed()
+                }
+            }
         }
     }
 

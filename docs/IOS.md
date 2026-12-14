@@ -34,13 +34,15 @@ open TrenLink.xcodeproj
 ```
 The project is intentionally configured without signing identities or team IDs (`CODE_SIGNING_ALLOWED = NO`). To install onto a physical iPhone, select your personal signing team locally inside Xcode (**Signing & Capabilities**) for `TrenLink` and `TrenLinkLiveActivity`.
 
-### 2. Test Real BLE in Airplane Mode from macOS (`TrenLinkBeaconSim`)
-1. Enable **Airplane Mode** on the iPhone and leave only **Bluetooth** turned on.
-2. Run the macOS BLE beacon broadcaster:
+### 2. Visual Web Control Center over Real BLE (`TrenLinkBeaconSim`)
+Run from inside `ios/` (or execute `./ios/scripts/start-control-center.sh` from the repository root):
+1. Open **TrenLink** on your iPhone (Live Activity starts automatically so you can lock the phone on **Always-On Display** or stay on the Home Screen with **Dynamic Island**).
+2. Enable **Airplane Mode** on the iPhone and leave only **Bluetooth** turned on.
+3. Launch the macOS Web Control Center & BLE broadcaster:
    ```bash
-   swift run TrenLinkBeaconSim
+   cd ios && swift run TrenLinkBeaconSim
    ```
-3. Open **TrenLink** on the iPhone to automatically receive platform confirmations, track changes, onboard tunnel telemetry, and live PA captions over BLE.
+   This wraps the broadcaster in `.build/TrenLinkControlCenter.app` (scoped for macOS Bluetooth privacy) and opens **`http://localhost:8765`** in your browser with a live visual control deck, an interactive iPhone mirror preview, 1-click scenarios, Lock Screen notification launcher with Always-On Display smart alert policy, Dynamic Island sliders, and an Auto-Story demo mode.
 
 ### 3. Run Unit Tests
 ```bash
