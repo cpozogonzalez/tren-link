@@ -10,10 +10,9 @@ struct TrenLinkApp: App {
                 .environment(store)
                 .tint(EnRutaStyle.purple)
                 .task {
-                    let allowed = await store.notifications.requestPermission()
-                    if allowed {
-                        store.enRuta.onSyncLiveActivity?()
-                    }
+                    _ = await store.notifications.requestPermission()
+                    store.liveActivity.refreshAuthorizationStatus()
+                    store.enRuta.onSyncLiveActivity?()
                 }
         }
     }

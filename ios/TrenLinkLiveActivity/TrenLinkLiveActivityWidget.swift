@@ -38,11 +38,17 @@ struct TrenLinkLiveActivityWidget: Widget {
                     VStack(spacing: 6) {
                         ProgressTrackBar(progress: state.progress)
                         if !state.announcement.isEmpty {
-                            Text(state.announcement)
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(.white)
-                                .lineLimit(2)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(alignment: .top, spacing: 6) {
+                                Image(systemName: "megaphone.fill")
+                                    .font(.caption2)
+                                    .foregroundStyle(state.isDelayed ? .orange : .white)
+                                    .padding(.top, 2)
+                                Text(state.announcement)
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
                         }
                     }
                 }
@@ -75,6 +81,14 @@ private struct LockScreenLiveView: View {
                     .foregroundStyle(.white.opacity(0.84))
                     .lineLimit(1)
                 Spacer()
+                if state.isDelayed {
+                    Text("+8 min")
+                        .font(.caption.bold().monospacedDigit())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.orange.opacity(0.92), in: Capsule())
+                        .foregroundStyle(.black)
+                }
                 Text("\(state.speedKmh) km/h")
                     .font(.caption.bold().monospacedDigit())
                     .padding(.horizontal, 8)
@@ -96,13 +110,26 @@ private struct LockScreenLiveView: View {
             ProgressTrackBar(progress: state.progress)
 
             if !state.announcement.isEmpty {
-                Text(state.announcement)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .padding(8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.black.opacity(isLuminanceReduced ? 0.7 : 0.3), in: RoundedRectangle(cornerRadius: 8))
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "megaphone.fill")
+                        .font(.caption)
+                        .foregroundStyle(state.isDelayed ? .orange : .white)
+                        .padding(.top, 1)
+                    Text(state.announcement)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(8)
+                .background(
+                    Color.black.opacity(isLuminanceReduced ? 0.72 : 0.32),
+                    in: RoundedRectangle(cornerRadius: 8)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(state.isDelayed ? Color.orange.opacity(0.75) : Color.clear, lineWidth: 1)
+                )
             }
         }
         .padding(14)

@@ -16,15 +16,38 @@ public final class LiveActivityService {
     public var statusMessage: String = "Inactiva"
     private var currentActivity: Activity<TrenLinkActivityAttributes>?
 
+    public var areActivitiesEnabled: Bool {
+        ActivityAuthorizationInfo().areActivitiesEnabled
+    }
+
     public init() {
-        if let existing = Activity<TrenLinkActivityAttributes>.activities.first {
+        refreshAuthorizationStatus()
+    }
+
+    public func refreshAuthorizationStatus() {
+        guard areActivitiesEnabled else {
+            state = .disabledBySystem
+            statusMessage = "Activa Live Activities en Ajustes > TrenLink"
+            return
+        }
+        if let existing = currentActivity ?? Activity<TrenLinkActivityAttributes>.activities.first,
+           existing.activityState == .active {
             currentActivity = existing
             state = .active
             statusMessage = "Live Update activa"
+        } else {
+            currentActivity = nil
+            state = .inactive
+            statusMessage = "Inactiva"
         }
     }
 
-    public func publishAVE(progress: AVEProgress, announcement: String?) {
+    public func publishAVE(
+        progress: AVEProgress,
+        announcement: String?,
+        alertTitle: String? = nil,
+        alertBody: String? = nil
+    ) {
         guard let next = progress.nextStop,
               let last = AVEEnRutaData.stops.last else {
             stop()
@@ -41,27 +64,39 @@ public final class LiveActivityService {
             progress: max(0.02, progress.fraction),
             isDelayed: progress.delay > 0
         )
-        apply(contentState)
+        let alertConfig: AlertConfiguration?
+        if let alertTitle, let alertBody, !alertBody.isEmpty {
+            alertConfig = AlertConfiguration(
+                title: LocalizedStringResource(stringLiteral: alertTitle),
+                body: LocalizedStringResource(stringLiteral: alertBody),
+                sound: .default
+            )
+        } else {
+            alertConfig = nil
+        }
+        apply(contentState, alertConfiguration: alertConfig)
     }
 
     public func stop() {
         let active = currentActivity ?? Activity<TrenLinkActivityAttributes>.activities.first
         guard let existing = active else {
-            state = .inactive
-            statusMessage = "Inactiva"
+            state = areActivitiesEnabled ? .inactive : .disabledBySystem
+            statusMessage = areActivitiesEnabled ? "Inactiva" : "Activa Live Activities en Ajustes > TrenLink"
             return
         }
         Task {
             await existing.end(nil, dismissalPolicy: .immediate)
         }
         currentActivity = nil
-        state = .inactive
-        statusMessage = "Detenida"
+        state = areActivitiesEnabled ? .inactive : .disabledBySystem
+        statusMessage = areActivitiesEnabled ? "Detenida" : "Activa Live Activities en Ajustes > TrenLink"
     }
 
-    private func apply(_ contentState: TrenLinkActivityAttributes.ContentState) {
-        let authInfo = ActivityAuthorizationInfo()
-        guard authInfo.areActivitiesEnabled else {
+    private func apply(
+        _ contentState: TrenLinkActivityAttributes.ContentState,
+        alertConfiguration: AlertConfiguration?
+    ) {
+        guard areActivitiesEnabled else {
             state = .disabledBySystem
             statusMessage = "Activa Live Activities en Ajustes > TrenLink"
             return
@@ -71,7 +106,10 @@ public final class LiveActivityService {
            existing.activityState == .active {
             currentActivity = existing
             Task {
-                await existing.update(.init(state: contentState, staleDate: nil))
+                await existing.update(
+                    .init(state: contentState, staleDate: nil),
+                    alertConfiguration: alertConfiguration
+                )
             }
             state = .active
             statusMessage = "Live Update activa"

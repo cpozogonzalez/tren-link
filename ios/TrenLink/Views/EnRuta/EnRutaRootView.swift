@@ -6,6 +6,8 @@ struct EnRutaRootView: View {
     @Environment(TrenLinkStore.self) private var store
 
     var body: some View {
+        @Bindable var bindableStore = store
+
         Group {
             switch store.enRuta.page {
             case .ticket:
@@ -15,6 +17,9 @@ struct EnRutaRootView: View {
             }
         }
         .background(EnRutaStyle.paper.ignoresSafeArea())
+        .sheet(isPresented: $bindableStore.showSimulationsSheet) {
+            AVESimulationsSheet()
+        }
         .onAppear {
             if !store.bleCentral.isScanning && store.bleCentral.adapterState == .poweredOn {
                 store.bleCentral.startScanning()
@@ -146,6 +151,24 @@ struct AVETicketView: View {
                     Text("Tu billete")
                         .font(EnRutaStyle.font(22, bold: true))
                         .foregroundStyle(EnRutaStyle.ink)
+
+                    Spacer()
+
+                    Button {
+                        store.showSimulationsSheet = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: store.pendingCountdownSeconds > 0 ? "timer" : "sparkles")
+                                .font(.system(size: 12, weight: .bold))
+                            Text(store.pendingCountdownSeconds > 0 ? "En \(store.pendingCountdownSeconds) s" : "Simulaciones")
+                                .font(EnRutaStyle.font(13, bold: true))
+                        }
+                        .foregroundStyle(EnRutaStyle.purple)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(EnRutaStyle.lilac, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 AVEPanel {
@@ -417,6 +440,26 @@ struct AVERouteView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(reading.nextStop == nil)
+
+                Button {
+                    store.showSimulationsSheet = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: store.pendingCountdownSeconds > 0 ? "timer" : "bell.badge")
+                            .font(.system(size: 14, weight: .semibold))
+                        Text(
+                            store.pendingCountdownSeconds > 0
+                                ? "Simulación en \(store.pendingCountdownSeconds) s · Abrir panel"
+                                : "Centro de simulaciones (Live Update y avisos)"
+                        )
+                        .font(EnRutaStyle.font(14, bold: true))
+                    }
+                    .foregroundStyle(EnRutaStyle.purple)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(EnRutaStyle.lilac, in: Capsule())
+                }
+                .buttonStyle(.plain)
             }
             .padding(20)
         }

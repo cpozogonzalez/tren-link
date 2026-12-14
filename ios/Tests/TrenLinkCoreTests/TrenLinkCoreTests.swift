@@ -81,4 +81,30 @@ final class TrenLinkCoreTests: XCTestCase {
         XCTAssertNil(finished.nextStop)
         XCTAssertEqual(finished.speedKmh, 0)
     }
+
+    func testSimulationCatalogEncodesAndDecodesAllScenariosInSixLanguages() {
+        XCTAssertEqual(AVESimulationCatalog.scenarios.count, 6)
+        XCTAssertEqual(AVESimulationCatalog.guidedStory.count, 4)
+
+        for scenario in AVESimulationCatalog.scenarios {
+            let progress = AVEProgress(minute: scenario.minute, delay: scenario.delay)
+            XCTAssertNotNil(progress.nextStop, "Scenario \(scenario.id) must keep Live Activity active")
+
+            let framesA = AVESimulationCatalog.encodeSimulatedPicoFrames(for: scenario, nonce: 1001)
+            let framesB = AVESimulationCatalog.encodeSimulatedPicoFrames(for: scenario, nonce: 1002)
+            XCTAssertGreaterThan(framesA.count, 1)
+            XCTAssertGreaterThan(framesB.count, 1)
+
+            let noticeA = AVESimulationCatalog.decodeSimulatedPicoFrames(framesA)
+            let noticeB = AVESimulationCatalog.decodeSimulatedPicoFrames(framesB)
+            XCTAssertNotNil(noticeA)
+            XCTAssertNotNil(noticeB)
+            XCTAssertNotEqual(noticeA?.id, noticeB?.id, "Distinct nonces must produce distinct CRC32 IDs")
+
+            for language in PALanguage.allCases {
+                XCTAssertEqual(noticeA?.text(for: language), scenario.text(for: language))
+                XCTAssertFalse((noticeA?.text(for: language) ?? "").isEmpty)
+            }
+        }
+    }
 }
