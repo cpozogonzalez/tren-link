@@ -21,9 +21,10 @@ internal object JourneyLiveUpdate {
         (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(notificationPermission) == PackageManager.PERMISSION_GRANTED) &&
             context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
-    fun publish(context: Context, progress: JourneyReading.Progress, announcement: String?) {
+    fun publish(context: Context, progress: JourneyReading.Progress, announcement: String?, langIndex: Int = 0) {
         val next = progress.nextStop ?: return
         if (!allowed(context)) return
+        val s = stringsFor(langIndex)
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(channel, "Trayecto AVE de demostración", NotificationManager.IMPORTANCE_DEFAULT).apply {
             setSound(null, null)
@@ -33,7 +34,7 @@ internal object JourneyLiveUpdate {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val description = "${progress.minutesToNext} min a ${next.name} · Llegada ${progress.timeAt(stops.last())}"
+        val description = "${progress.minutesToNext} ${s.minToStationFmt} ${next.name} · ${s.arrivalShort} ${progress.timeAt(stops.last())}"
         val builder = Notification.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_train_front)
             .setContentTitle("AVE Madrid → Granada")

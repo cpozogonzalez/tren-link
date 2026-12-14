@@ -44,12 +44,13 @@ internal fun TravelDetailPage(title: String, onClose: () -> Unit, content: @Comp
 
 @Composable
 internal fun TicketDetail(pa: Announcements, onClose: () -> Unit, onFollow: () -> Unit) {
-    TravelDetailPage("Tu billete", onClose) {
+    val s = stringsFor(pa.language)
+    TravelDetailPage(s.yourTicket, onClose) {
         Panel {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.logo_ave_m), "AVE")
                 Spacer(Modifier.weight(1f))
-                Text("Billete de demostración", color = accent, style = MaterialTheme.typography.labelLarge)
+                Text(s.demoTicket, color = accent, style = MaterialTheme.typography.labelLarge)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -67,18 +68,18 @@ internal fun TicketDetail(pa: Announcements, onClose: () -> Unit, onFollow: () -
                 Text("DEMO", Modifier.background(accent, RoundedCornerShape(4.dp)).padding(horizontal = 16.dp, vertical = 4.dp),
                     color = Color.White, fontWeight = FontWeight.Bold)
             }
-            Text("Sin validez para viajar", Modifier.fillMaxWidth(), color = accent,
+            Text(s.notValidForTravel, Modifier.fillMaxWidth(), color = accent,
                 textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
             DashedRule()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TicketField("Tren", "AVE 02076")
-                TicketField("Coche", ticketCoach.toString())
-                TicketField("Plaza", ticketSeat)
+                TicketField(s.train, "AVE 02076")
+                TicketField(s.coach, ticketCoach.toString())
+                TicketField(s.seat, ticketSeat)
             }
-            Text("Localizador   DEMO-AVE", style = MaterialTheme.typography.bodyMedium, color = accent)
+            Text("${s.locator}   DEMO-AVE", style = MaterialTheme.typography.bodyMedium, color = accent)
         }
         AnnouncementPanel(pa)
-        Button(onClick = onFollow, modifier = Modifier.fillMaxWidth()) { Text("En ruta") }
+        Button(onClick = onFollow, modifier = Modifier.fillMaxWidth()) { Text(s.enRuta) }
     }
 }
 

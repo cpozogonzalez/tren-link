@@ -45,7 +45,7 @@ private fun JSONObject.lines(key: String): List<List<Offset>> {
 }
 
 @Composable
-internal fun GeographicMap(progress: JourneyReading.Progress) {
+internal fun GeographicMap(progress: JourneyReading.Progress, strings: UiStrings = stringsFor(0)) {
     val context = LocalContext.current
     val data = remember(context) {
         val json = JSONObject(context.assets.open("madrid-granada.json").bufferedReader().use { it.readText() })
@@ -125,7 +125,7 @@ internal fun GeographicMap(progress: JourneyReading.Progress) {
         FilledTonalButton(
             onClick = { zoomed = !zoomed },
             modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
-        ) { Text(if (zoomed) "Ver trayecto" else "Acercar al tren") }
+        ) { Text(if (zoomed) strings.viewFullRoute else strings.zoomToTrain) }
         Text(
             "© OpenStreetMap · Natural Earth",
             Modifier.align(Alignment.BottomEnd).background(Color.White.copy(alpha = .94f), CircleShape)

@@ -62,19 +62,20 @@ internal class Announcements(
     @SuppressLint("MissingPermission")
     private fun notifyStatusAlert(ts: TrainStatus) {
         if (!JourneyLiveUpdate.allowed(context)) return
+        val s = stringsFor(language)
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("ave_pa_alerts","Avisos del AVE",NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
         val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val detail = buildString {
-            append("${ts.state.label} · ${ts.speedKmh} km/h")
+            append("${localizedTrainState(ts.state, language)} · ${ts.speedKmh} km/h")
             if (ts.delayMinutes > 0) append(" · +${ts.delayMinutes} min")
-            if (ts.inTunnel) append(" · En túnel")
-            if (ts.hasSpeedRestriction) append(" · Limitación de velocidad")
+            if (ts.inTunnel) append(" · ${s.flagTunnel}")
+            if (ts.hasSpeedRestriction) append(" · ${s.flagTsr}")
         }
         manager.notify("status-${ts.seq}", 605, Notification.Builder(context, "ave_pa_alerts")
             .setSmallIcon(R.drawable.ic_train_front).setColor(0xff5b064b.toInt())
-            .setContentTitle("AVE 02076 · Estado del tren")
+            .setContentTitle(s.statusAlertTitle)
             .setContentText(detail)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(open)
             .setAutoCancel(true).build())
@@ -142,11 +143,12 @@ internal class Announcements(
 }
 
 @Composable internal fun AnnouncementPanel(pa:Announcements) {
+    val s = stringsFor(pa.language)
     var menu by remember { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     Panel {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text(alertTitles[pa.language],Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+            Text(s.alertsTitle,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
             Box {
                 TextButton(onClick={menu=true}) { Text(languageNames[pa.language]+" ▾") }
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}) {
@@ -160,9 +162,9 @@ internal class Announcements(
             val tags = buildList {
                 add("${ts.speedKmh} km/h")
                 if (ts.delayMinutes > 0) add("+${ts.delayMinutes} min")
-                if (ts.inTunnel) add("Túnel")
-                if (ts.hasSpeedRestriction) add("Limitación")
-                if (ts.doorsOpen) add("Puertas abiertas")
+                if (ts.inTunnel) add(s.flagTunnel)
+                if (ts.hasSpeedRestriction) add(s.flagTsr)
+                if (ts.doorsOpen) add(s.flagDoorsOpen)
             }.joinToString(" · ")
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -171,7 +173,7 @@ internal class Announcements(
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "Estado en directo · ${ts.state.label}",
+                        "${s.liveStatusPrefix} · ${localizedTrainState(ts.state, pa.language)}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -189,10 +191,10 @@ internal class Announcements(
         }
         if (!expanded) pa.latest?.let { Text(it,style=MaterialTheme.typography.bodyLarge) }
         TextButton(onClick = { expanded = !expanded }) {
-            Text(if (expanded) "Ocultar historial" else "Ver historial de avisos")
+            Text(if (expanded) s.hideHistory else s.showHistory)
         }
         if (expanded) {
-            if (pa.captions.isEmpty()) Text("Todavía no hay avisos.")
+            if (pa.captions.isEmpty()) Text(s.noAnnouncementsYet)
             pa.captions.forEach {
                 HorizontalDivider()
                 Text(it)

@@ -1,0 +1,213 @@
+package es.trenlink.enruta
+
+import es.trenlink.pa.TrainState
+
+internal data class UiStrings(
+    val yourTicket: String,
+    val demoTicket: String,
+    val notValidForTravel: String,
+    val train: String,
+    val coach: String,
+    val seat: String,
+    val locator: String,
+    val enRuta: String,
+    val alertsTitle: String,
+    val liveStatusPrefix: String,
+    val showHistory: String,
+    val hideHistory: String,
+    val noAnnouncementsYet: String,
+    val startSim: String,
+    val pauseSim: String,
+    val repeatSim: String,
+    val onTime: String,
+    val nextStop: String,
+    val arrivedDestination: String,
+    val arrivalAt: String,
+    val minToNext: String,
+    val minToDest: String,
+    val simFinished: String,
+    val speed: String,
+    val showRoute: String,
+    val hideRoute: String,
+    val routeStops: String,
+    val advanceNextStop: String,
+    val simulateDelay: String,
+    val clearDelay: String,
+    val reset: String,
+    val enableLiveUpdate: String,
+    val stopLiveUpdate: String,
+    val enableNotifHint: String,
+    val viewFullRoute: String,
+    val zoomToTrain: String,
+    val flagTunnel: String,
+    val flagTsr: String,
+    val flagDoorsOpen: String,
+    val statusAlertTitle: String,
+    val stoppedByNotice: String,
+    val minToStationFmt: String,
+    val arrivalShort: String,
+)
+
+private val ES = UiStrings(
+    yourTicket = "Tu billete",
+    demoTicket = "Billete de demostración",
+    notValidForTravel = "Sin validez para viajar",
+    train = "Tren",
+    coach = "Coche",
+    seat = "Plaza",
+    locator = "Localizador",
+    enRuta = "En ruta",
+    alertsTitle = "Avisos",
+    liveStatusPrefix = "Estado en directo",
+    showHistory = "Ver historial de avisos",
+    hideHistory = "Ocultar historial",
+    noAnnouncementsYet = "Todavía no hay avisos.",
+    startSim = "Iniciar simulación acelerada",
+    pauseSim = "Pausar simulación",
+    repeatSim = "Repetir simulación acelerada",
+    onTime = "En hora",
+    nextStop = "Próxima parada",
+    arrivedDestination = "Llegada a destino",
+    arrivalAt = "Llegada a las",
+    minToNext = "min a próxima parada",
+    minToDest = "min a destino",
+    simFinished = "Viaje simulado finalizado",
+    speed = "Velocidad",
+    showRoute = "Ver ruta",
+    hideRoute = "Ocultar ruta",
+    routeStops = "Paradas del trayecto",
+    advanceNextStop = "Avanzar a la próxima parada",
+    simulateDelay = "Simular +8 min",
+    clearDelay = "Quitar retraso",
+    reset = "Reiniciar",
+    enableLiveUpdate = "Activar Live Update",
+    stopLiveUpdate = "Detener Live Update",
+    enableNotifHint = "Activa las notificaciones de En ruta en los ajustes de Android.",
+    viewFullRoute = "Ver trayecto",
+    zoomToTrain = "Acercar al tren",
+    flagTunnel = "Túnel",
+    flagTsr = "Limitación",
+    flagDoorsOpen = "Puertas abiertas",
+    statusAlertTitle = "AVE 02076 · Estado del tren",
+    stoppedByNotice = "Detenido · Aviso del interventor",
+    minToStationFmt = "min a",
+    arrivalShort = "Llegada",
+)
+
+private val GL = UiStrings(
+    yourTicket = "O teu billete",
+    demoTicket = "Billete de demostración",
+    notValidForTravel = "Sen validez para viaxar",
+    train = "Tren",
+    coach = "Coche",
+    seat = "Praza",
+    locator = "Localizador",
+    enRuta = "En ruta",
+    alertsTitle = "Avisos",
+    liveStatusPrefix = "Estado en directo",
+    showHistory = "Ver historial de avisos",
+    hideHistory = "Ocultar historial",
+    noAnnouncementsYet = "Aínda non hai avisos.",
+    startSim = "Iniciar simulación acelerada",
+    pauseSim = "Pausar simulación",
+    repeatSim = "Repetir simulación acelerada",
+    onTime = "En hora",
+    nextStop = "Próxima parada",
+    arrivedDestination = "Chegada a destino",
+    arrivalAt = "Chegada ás",
+    minToNext = "min á próxima parada",
+    minToDest = "min ao destino",
+    simFinished = "Viaxe simulada finalizada",
+    speed = "Velocidade",
+    showRoute = "Ver ruta",
+    hideRoute = "Ocultar ruta",
+    routeStops = "Paradas do traxecto",
+    advanceNextStop = "Avanzar á próxima parada",
+    simulateDelay = "Simular +8 min",
+    clearDelay = "Quitar atraso",
+    reset = "Reiniciar",
+    enableLiveUpdate = "Activar Live Update",
+    stopLiveUpdate = "Deter Live Update",
+    enableNotifHint = "Activa as notificacións de En ruta nos axustes de Android.",
+    viewFullRoute = "Ver traxecto",
+    zoomToTrain = "Achegar ao tren",
+    flagTunnel = "Túnel",
+    flagTsr = "Limitación",
+    flagDoorsOpen = "Portas abertas",
+    statusAlertTitle = "AVE 02076 · Estado do tren",
+    stoppedByNotice = "Detido · Aviso do interventor",
+    minToStationFmt = "min a",
+    arrivalShort = "Chegada",
+)
+
+private val JA = UiStrings(
+    yourTicket = "乗車券",
+    demoTicket = "デモ乗車券",
+    notValidForTravel = "実際の乗車には使用できません",
+    train = "列車",
+    coach = "号車",
+    seat = "座席",
+    locator = "予約番号",
+    enRuta = "運行状況",
+    alertsTitle = "お知らせ",
+    liveStatusPrefix = "リアルタイム状況",
+    showHistory = "お知らせ履歴を見る",
+    hideHistory = "履歴を隠す",
+    noAnnouncementsYet = "お知らせはまだありません。",
+    startSim = "高速シミュレーション開始",
+    pauseSim = "シミュレーション一時停止",
+    repeatSim = "シミュレーションを再開",
+    onTime = "定刻",
+    nextStop = "次の停車駅",
+    arrivedDestination = "終点到着",
+    arrivalAt = "到着予定",
+    minToNext = "分（次の駅）",
+    minToDest = "分（終点）",
+    simFinished = "シミュレーション終了",
+    speed = "速度",
+    showRoute = "停車駅を見る",
+    hideRoute = "停車駅を隠す",
+    routeStops = "停車駅一覧",
+    advanceNextStop = "次の停車駅へ進む",
+    simulateDelay = "+8分遅延をシミュレート",
+    clearDelay = "遅延を解除",
+    reset = "リセット",
+    enableLiveUpdate = "ライブ通知をオン",
+    stopLiveUpdate = "ライブ通知をオフ",
+    enableNotifHint = "Androidの設定でEn rutaの通知を有効にしてください。",
+    viewFullRoute = "全区間を見る",
+    zoomToTrain = "列車にズーム",
+    flagTunnel = "トンネル",
+    flagTsr = "速度制限",
+    flagDoorsOpen = "ドア開放中",
+    statusAlertTitle = "AVE 02076 · 列車状況",
+    stoppedByNotice = "停車中 · 車掌からのお知らせ",
+    minToStationFmt = "分 →",
+    arrivalShort = "到着",
+)
+
+internal fun stringsFor(langIndex: Int): UiStrings = when (langIndex) {
+    1 -> GL
+    2 -> JA
+    else -> ES
+}
+
+internal fun localizedTrainState(state: TrainState, langIndex: Int): String = when (langIndex) {
+    1 -> when (state) {
+        TrainState.EN_MARCHA -> "En marcha"
+        TrainState.PARADO -> "Parado"
+        TrainState.DETENIDO_INCIDENCIA -> "Detido por incidencia"
+        TrainState.LLEGANDO -> "Chegando á estación"
+        TrainState.EN_ESTACION -> "Na estación"
+        TrainState.RETRASADO -> "Circulando con atraso"
+    }
+    2 -> when (state) {
+        TrainState.EN_MARCHA -> "走行中"
+        TrainState.PARADO -> "停車中"
+        TrainState.DETENIDO_INCIDENCIA -> "トラブルにより停車中"
+        TrainState.LLEGANDO -> "まもなく停車"
+        TrainState.EN_ESTACION -> "駅に停車中"
+        TrainState.RETRASADO -> "遅延して走行中"
+    }
+    else -> state.label
+}
