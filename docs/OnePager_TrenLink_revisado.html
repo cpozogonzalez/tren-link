@@ -159,7 +159,7 @@
   }
   .sol-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 2.2mm;
     margin-top: 1.6mm;
   }
@@ -181,80 +181,97 @@
     color: var(--body);
     line-height: 1.26;
   }
-  .ble-flow {
-    margin-top: 2.6mm;
-    padding: 2.5mm 3.4mm;
-    border-radius: 9px;
-    background: var(--tint);
-    border: 1px solid #E2CCE0;
-  }
-  .ble-title {
-    margin: 0 0 1.6mm;
-    color: var(--brand);
-    font-size: 8.6pt;
-    font-weight: 800;
-  }
-  .flow {
+  .solution-layout {
     display: grid;
-    grid-template-columns: 1fr auto 1fr auto 1fr;
-    gap: 2mm;
+    grid-template-columns: minmax(0, 1fr) 37mm;
+    gap: 3mm;
     align-items: center;
   }
-  .flow span {
-    padding: 1.6mm 2mm;
-    border-radius: 6px;
-    background: #FFF;
-    text-align: center;
-    font-size: 7.8pt;
-    font-weight: 700;
-    color: var(--ink);
-    border: 1px solid #E8DAE6;
-  }
-  .flow b {
-    color: var(--brand);
-    font-size: 10pt;
-  }
-  .ble-note {
-    margin: 1.5mm 0 0;
-    color: var(--body);
-    font-size: 7.5pt;
-    line-height: 1.26;
-  }
-  .renfe-value {
-    margin-top: 2.4mm;
-    padding: 2.4mm 3.4mm;
-    border-left: 3.5px solid var(--brand);
-    background: var(--pale);
-    border-radius: 0 7px 7px 0;
-    font-size: 7.9pt;
-    line-height: 1.28;
-    color: var(--body);
-  }
-  .renfe-value strong {
-    color: var(--brand);
-  }
-  .kpis {
+  .sol-flow {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.8mm;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 1.4mm;
+    align-items: center;
     margin-top: 1.6mm;
+    padding: 1.5mm 2mm;
+    background: #F3E8F0;
+    border-radius: 6px;
   }
-  .kpi {
-    background: #FFF;
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    padding: 1.3mm 1.8mm;
-  }
-  .kpi b {
-    display: block;
-    font-size: 7.3pt;
-    color: var(--brand);
-  }
-  .kpi span {
+  .sol-flow span {
+    text-align: center;
     font-size: 7.1pt;
-    color: var(--muted);
-    line-height: 1.2;
+    font-weight: 700;
+    color: var(--body);
+  }
+  .sol-flow b {
+    color: var(--brand);
+    font-size: 9pt;
+  }
+  .phone-figure {
+    margin: 0;
+    text-align: center;
+  }
+  .mock-phone {
+    width: 32mm;
+    min-height: 48mm;
+    margin: 0 auto;
+    padding: 2mm;
+    border: 2px solid #39343C;
+    border-radius: 6mm;
+    background: #F8F3F8;
+    box-shadow: 0 1mm 2mm #35134418;
+  }
+  .phone-notch {
+    width: 11mm;
+    height: 1mm;
+    margin: 0 auto 1.4mm;
+    border-radius: 2mm;
+    background: #39343C;
+  }
+  .phone-head {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1.4mm;
+    color: var(--brand);
+    font-size: 6.2pt;
+    font-weight: 800;
+  }
+  .phone-alert {
+    padding: 1.8mm;
+    border: 1px solid #E5D6E3;
+    border-radius: 2mm;
+    background: #FFF;
+    text-align: left;
+  }
+  .phone-alert small {
     display: block;
+    color: var(--brand);
+    font-size: 5.2pt;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .phone-alert strong {
+    display: block;
+    margin: 1mm 0 .6mm;
+    color: var(--ink);
+    font-size: 7pt;
+    line-height: 1.1;
+  }
+  .phone-alert p {
+    margin: 0;
+    color: var(--body);
+    font-size: 5.8pt;
+    line-height: 1.2;
+  }
+  .phone-tag {
+    margin-top: 1mm;
+    color: var(--muted);
+    font-size: 5pt;
+  }
+  .phone-caption {
+    margin-top: 1mm;
+    color: var(--muted);
+    font-size: 6pt;
   }
   footer {
     display: flex;
@@ -309,21 +326,45 @@
     </article>
 
     <article class="item solution">
-      <h2><b>04</b> Idea de solución · Diferencial BLE</h2>
-      <p>La baliza embarcada transmite avisos de incidencias y megafonía subtitulada/traducida por <strong>Bluetooth de bajo consumo (BLE)</strong>; la <strong>Nueva App de Renfe</strong> (potenciando su vista <em>En Ruta</em>) recibe el broadcast y muestra una notificación local sin Internet, datos ni Wi-Fi. Mensajes claros y coherentes que <strong>complementan —no sustituyen—</strong> megafonía, pantallas ni personal.</p>
-      <div class="sol-grid">
-        <div class="sol-pill">
-          <strong>BLE económico y ultrarrápido</strong>
-          <span>Hardware de pocos euros por nodo y despliegue en semanas sin obras ni tocar sistemas críticos; válido para toda la flota.</span>
+      <h2><b>04</b> Solución propuesta · aviso local por BLE</h2>
+      <div class="solution-layout">
+        <div>
+          <p>Una baliza a bordo transmite avisos operativos y mensajes de megafonía por <strong>Bluetooth de bajo consumo (BLE)</strong>. La <strong>Nueva App de Renfe</strong>, desde <em>En Ruta</em>, recibe el broadcast y genera una notificación local, incluso sin Internet, datos móviles o Wi-Fi. El mensaje es un canal adicional que <strong>complementa —no sustituye—</strong> la megafonía, las pantallas ni al personal.</p>
+          <div class="sol-flow" aria-label="Flujo de aviso por Bluetooth">
+            <span>Aviso del tren</span><b>→</b><span>Broadcast BLE</span><b>→</b><span>Notificación en En Ruta</span>
+          </div>
+          <div class="sol-grid">
+            <div class="sol-pill">
+              <strong>Avisos incluso sin red</strong>
+              <span>Comunicación local cuando hay poca cobertura o la red está saturada.</span>
+            </div>
+            <div class="sol-pill">
+              <strong>Mejoras en accesibilidad</strong>
+              <span>Avisos visibles para personas con dificultades auditivas y mensajes en varios idiomas.</span>
+            </div>
+            <div class="sol-pill">
+              <strong>Adopción de la app</strong>
+              <span>En Ruta ofrece un valor añadido: información útil del viaje en el móvil.</span>
+            </div>
+            <div class="sol-pill">
+              <strong>Confianza y soporte</strong>
+              <span>Difusión inmediata de las comunicaciones para reducir incertidumbre y apoyar al personal.</span>
+            </div>
+          </div>
         </div>
-        <div class="sol-pill">
-          <strong>Impulso a descargar la App</strong>
-          <span>Al subir, BLE activa alertas si ya tienes la app; si no, invita en un toque a descargarla (proximidad + QR/NFC App Clip y PlayRenfe).</span>
-        </div>
-        <div class="sol-pill">
-          <strong>Inclusión multi-segmento</strong>
-          <span>Un mismo aviso llega en texto, vibración y múltiples idiomas a viajeros con auriculares, turistas extranjeros y personas sordas o ciegas.</span>
-        </div>
+        <figure class="phone-figure" aria-label="Mockup conceptual de una notificación de TrenLink en la app En Ruta">
+          <div class="mock-phone">
+            <div class="phone-notch"></div>
+            <div class="phone-head"><span>RENFE</span><span>En Ruta</span></div>
+            <div class="phone-alert">
+              <small>Incidencia · Aviso local</small>
+              <strong>Información de tu tren</strong>
+              <p>Tu tren circula con retraso. Recibirás aquí las próximas actualizaciones.</p>
+              <div class="phone-tag">Recibido por BLE · sin conexión</div>
+            </div>
+          </div>
+          <figcaption class="phone-caption">Mockup conceptual de notificación</figcaption>
+        </figure>
       </div>
     </article>
 
@@ -341,28 +382,6 @@
       <h2><b>07</b> Ayuda de mentores</h2>
       <p>Validar fuentes operativas e integración con <strong>listados de intervención / Sertren</strong> y encaje con la <strong>Nueva App de Renfe (<em>En Ruta</em>) y PlayRenfe</strong>. Información sobre segmentos de usuarios: con auriculares, extranjeros, personas con capacidad auditiva reducida, etc.</p>
     </article>
-  </section>
-
-  <section class="ble-flow">
-    <p class="ble-title">Diferenciación · el aviso viaja por Bluetooth local, no por la red móvil</p>
-    <div class="flow">
-      <span>Aviso del tren (Sertren / megafonía)</span>
-      <b>→</b>
-      <span>Broadcast BLE local (barato y rápido)</span>
-      <b>→</b>
-      <span>App Renfe (alerta en múltiples idiomas, sin red)</span>
-    </div>
-    <p class="ble-note">Funciona en túneles y zonas sin Internet, datos móviles ni Wi-Fi. La baliza no envía una <em>push</em> de servidor: la app cercana recibe el broadcast BLE y genera la notificación local (requiere Bluetooth activo y permisos). Escalable después a Cercanías y estaciones.</p>
-  </section>
-
-  <section class="renfe-value">
-    <strong>Valor para Renfe y medición de impacto:</strong> refuerza la <strong>confianza</strong> en incidencias, llega a múltiples segmentos con coste mínimo, apoya al personal e impulsa descargas de la Nueva App de Renfe.
-    <div class="kpis">
-      <div class="kpi"><b>Continuidad sin red</b><span>% del trayecto informado en zonas sin 4G/5G</span></div>
-      <div class="kpi"><b>Alcance inclusivo</b><span>Lectura de avisos en &lt;30 s (auriculares / idiomas)</span></div>
-      <div class="kpi"><b>Adopción de la App</b><span>Descargas y activaciones al embarcar</span></div>
-      <div class="kpi"><b>Confianza y soporte</b><span>NPS de información y menos consultas a tripulación</span></div>
-    </div>
   </section>
 
   <footer>
