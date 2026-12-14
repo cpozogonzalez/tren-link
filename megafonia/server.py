@@ -1,6 +1,16 @@
 from pathlib import Path
-import io
 import json
+import os
+from accel import (
+    ASREngine,
+    acceleration_summary,
+    allowed_hosts,
+    load_llm,
+    perf_cpu_count,
+    print_startup_banner,
+    probe_ports,
+    server_port,
+)
 from translate import translate, languages
 from redaccion import CONTEXT, OUTPUT, RULES, checks, rewrite
 import threading
@@ -8,44 +18,108 @@ import time
 import zlib
 
 import serial
-from serial.tools import list_ports
 from flask import Flask, request, send_file, abort
 from waitress import serve
-from faster_whisper import WhisperModel
-from llama_cpp import Llama
 
 ROOT = Path(__file__).parent
+INITIAL_PROMPT = (
+    "El tren con destino a Madrid Atocha saldrá por la vía indicada. Por obras en la vía. "
+    "AVE Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada. "
+    "El transbordo se realizará en la estación. Coche, vía y andén."
+)
 console = Flask("operador", static_folder=None)
 console.config["MAX_CONTENT_LENGTH"] = 4_000_000
 inference = threading.Lock()
 publish_lock = threading.Lock()
-asr = WhisperModel(str(ROOT/"models/small"), device="cpu", compute_type="int8", cpu_threads=4)
-editor = Llama(model_path=str(ROOT/"models/gemma.gguf"), n_ctx=CONTEXT, n_threads=4, verbose=False)
+def resolve_llm_path() -> Path:
+    override = os.environ.get("TRENLINK_LLM", "").strip()
+    if override:
+        path = Path(override)
+        return path if path.is_absolute() else ROOT / path
+    fast = ROOT / "models/gemma-3-1b-it.gguf"
+    return fast if fast.exists() else ROOT / "models/gemma.gguf"
 
-def send_probe(payload):
-    for port in list_ports.comports():
-        if port.vid != 0x2e8a or port.pid != 0x0005:
-            continue
+asr = ASREngine(ROOT)
+LLM_PATH = resolve_llm_path()
+editor, llm_info = load_llm(LLM_PATH, n_ctx=CONTEXT)
+llm_info["model"] = LLM_PATH.name
+accel_info = acceleration_summary(asr, llm_info, perf_cpu_count())
+
+BROADCAST_SECONDS = 120.0
+active_payload = None
+active_until = 0.0
+
+
+def _handshake(usb) -> bool:
+    usb.reset_input_buffer()
+    usb.write(b"\nTL?\n")
+    usb.flush()
+    for _ in range(3):
+        line = usb.readline().strip()
+        if line == b"TL2":
+            return True
+        if not line:
+            break
+    return False
+
+
+def _write_command(usb, command: bytes) -> bytes:
+    for i in range(0, len(command), 48):
+        usb.write(command[i : i + 48])
+        usb.flush()
+        time.sleep(0.010)
+    usb.write(b"\n")
+    usb.flush()
+    return usb.readline().strip()
+
+
+def send_probe(payload, attempts: int = 3) -> bool:
+    command = b"PA " + payload.hex().encode() if payload else b"STOP"
+    for attempt in range(attempts):
+        for device in probe_ports():
+            try:
+                with serial.Serial(device, 115200, timeout=2, write_timeout=2, exclusive=True) as usb:
+                    if not _handshake(usb):
+                        continue
+                    if _write_command(usb, command) == b"OK":
+                        return True
+            except serial.SerialException:
+                continue
+        if attempt + 1 < attempts:
+            time.sleep(0.15)
+    return False
+
+
+def _probe_is_idle() -> bool:
+    for device in probe_ports():
         try:
-            with serial.Serial(port.device,115200,timeout=1,write_timeout=1,exclusive=True) as usb:
-                usb.reset_input_buffer()
-                usb.write(b"TL?\n")
-                if usb.readline().strip()!=b"TL2":
+            with serial.Serial(device, 115200, timeout=1, write_timeout=1, exclusive=True) as usb:
+                if not _handshake(usb):
                     continue
-                command = b"PA "+payload.hex().encode() if payload else b"STOP"
-                for i in range(0,len(command),48):
-                    usb.write(command[i:i+48])
-                    time.sleep(.015)
-                usb.write(b"\n")
-                if usb.readline().strip()==b"OK":
-                    return True
+                usb.write(b"ST?\n")
+                usb.flush()
+                return usb.readline().strip() == b"IDLE"
         except serial.SerialException:
             continue
     return False
 
+
+def _probe_watchdog() -> None:
+    while True:
+        time.sleep(15)
+        with publish_lock:
+            payload = active_payload if time.monotonic() < active_until else None
+            if payload is None:
+                continue
+            if _probe_is_idle():
+                send_probe(payload, attempts=2)
+
+
+threading.Thread(target=_probe_watchdog, daemon=True).start()
+
 @console.before_request
 def local_only():
-    if request.host not in ("127.0.0.1:8765","localhost:8765"):
+    if request.host not in allowed_hosts():
         abort(403)
     if request.method=="POST" and request.headers.get("X-TrenLink")!="1":
         abort(403)
@@ -63,17 +137,14 @@ def font(weight):
 
 @console.get("/config")
 def config():
-    return dict(rules=RULES, context=editor.n_ctx(), reserved=OUTPUT)
+    return dict(rules=RULES, context=editor.n_ctx(), reserved=OUTPUT, acceleration=accel_info)
 
 @console.post("/process")
 def process():
     with inference:
         text=request.form.get("text","").strip()
         if "audio" in request.files:
-            segments,_=asr.transcribe(io.BytesIO(request.files["audio"].read()), language="es",
-                                      initial_prompt="El tren con destino a Madrid Atocha saldrá por la vía indicada. Por obras en la vía. AVE Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada. El transbordo se realizará en la estación. Coche, vía y andén.",
-                                      beam_size=4, vad_filter=True, condition_on_previous_text=False)
-            text=" ".join(segment.text.strip() for segment in segments)
+            text = asr.transcribe_bytes(request.files["audio"].read(), initial_prompt=INITIAL_PROMPT)
         if not text or len(text)>750:
             return {"error":"Graba una frase clara de hasta 30 segundos."},400
         instructions = request.form.get("rules", "").strip() or RULES
@@ -108,15 +179,24 @@ def publish():
     raw=b"TL6"+zlib.compress(json.dumps({**texts, "_id":time.time_ns()},ensure_ascii=False,separators=(",",":")).encode(),9)
     if len(raw)>1750:
         return {"error":"Acorta el aviso para que quepa en la sonda."},400
+    global active_payload, active_until
     with publish_lock:
         identifier=zlib.crc32(raw)
-        sent=send_probe(identifier.to_bytes(4,"big")+raw)
+        packet=identifier.to_bytes(4,"big")+raw
+        active_payload=packet
+        active_until=time.monotonic()+BROADCAST_SECONDS
+        sent=send_probe(packet)
     return dict(probe=sent)
 
 @console.post("/clear")
 def clear():
+    global active_payload, active_until
     with publish_lock:
+        active_payload=None
+        active_until=0.0
         return dict(probe=send_probe(None))
 
 if __name__=="__main__":
-    serve(console,host="127.0.0.1",port=8765)
+    port = server_port()
+    print_startup_banner(accel_info, port)
+    serve(console, host="127.0.0.1", port=port)

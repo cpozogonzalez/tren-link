@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Raspberry Pi Pico 2 W (MicroPython USB CDC 2e8a:0005) -->
+    <usb-device vendor-id="11914" product-id="5"/>
+    <!-- Generic USB CDC ACM devices (class 2, subclass 2) -->
+    <usb-device class="2" subclass="2"/>
+</resources>

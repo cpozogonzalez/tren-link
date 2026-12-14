@@ -97,7 +97,7 @@ small{font-size:14px;color:var(--gray)}
 <nav><button class="primary" id="record">Grabar</button><button id="process">Aplicar reglas</button></nav>
 <details><summary>Reglas de redacción</summary><textarea id="rules" rows="14" aria-label="Reglas"></textarea><small id="budget"></small></details></section>
 <section><div class="row"><h2><svg class="glyph" viewBox="0 0 24 24"><path d="M3 6h18v13H3zM6 11h4m4 0h4M6 15h12"/></svg>Aviso al viajero</h2>
-<select id="language" aria-label="Idioma del aviso" style="margin-left:10px;font:inherit;padding:5px;border-radius:8px"><option value="es">Español</option><option value="ca">Català</option><option value="eu">Euskara</option><option value="gl">Galego</option><option value="fr">Français</option><option value="en">English</option></select></div>
+<select id="language" aria-label="Idioma del aviso" style="margin-left:10px;font:inherit;padding:5px;border-radius:8px"><option value="es">Español</option><option value="gl">Galego</option><option value="ja">日本語</option></select></div>
 <textarea id="result" rows="4" aria-label="Texto para publicar" placeholder="El aviso aparecerá aquí para revisarlo"></textarea>
 <nav><button class="primary" id="send" disabled>Enviar al móvil</button><button id="clear">Retirar</button><small id="count"></small></nav>
 <p id="warn"></p>
@@ -209,6 +209,7 @@ el('clear').onclick=async()=>{
 }
 fetch('/config').then(r=>r.json()).then(data=>{
  el('rules').value=data.rules
- el('budget').textContent='Gemma 3 · '+data.context+' tokens de contexto · '+data.reserved+' reservados para responder'
+ const modelLabel=(data.acceleration&&data.acceleration.llm&&data.acceleration.llm.model)||'Gemma 3'
+ el('budget').textContent=modelLabel+' · '+data.context+' tokens de contexto · '+data.reserved+' reservados para responder'
 })
 </script></html>

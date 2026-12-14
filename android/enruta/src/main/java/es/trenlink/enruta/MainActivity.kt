@@ -2,6 +2,7 @@ package es.trenlink.enruta
 
 import android.os.Bundle
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import es.trenlink.pa.TrainState
 
 private val Paper = Color(0xFFF6F6F8)
 private val Ink = Color(0xFF0F0F0F)
@@ -69,7 +71,7 @@ class MainActivity : ComponentActivity() {
                 secondaryContainer = Lilac, onSecondaryContainer = Purple,
                 outline = StopGrey, outlineVariant = Line,
             ), typography = renfeTypography) {
-                RouteDemo()
+                RouteDemo(onClose = ::finish)
             }
         }
     }
@@ -77,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun RouteDemo() {
+private fun RouteDemo(onClose: () -> Unit) {
 
     var minute by rememberSaveable { mutableIntStateOf(0) }
     var delay by rememberSaveable { mutableIntStateOf(0) }
@@ -91,12 +93,52 @@ private fun RouteDemo() {
         liveEnabled = granted && JourneyLiveUpdate.allowed(context)
         notificationDenied = !liveEnabled
     }
-    val reading = JourneyReading.Progress(minute, delay)
+    var liveSpeedOverride by rememberSaveable { mutableStateOf<Int?>(null) }
+    var liveStatusLabel by rememberSaveable { mutableStateOf<String?>(null) }
+    val reading = JourneyReading.Progress(minute, delay, liveSpeedOverride, liveStatusLabel)
     val progress = reading
     val pa = rememberAnnouncements { announcement ->
         // BLE callbacks also run when the lock screen pauses composition.
         if (liveEnabled && progress.nextStop != null) {
             JourneyLiveUpdate.publish(context, progress, announcement)
+        }
+    }
+    // Sync simulation with live TrainStatus from the interventor via Pico 2 W BLE
+    LaunchedEffect(pa.trainStatus) {
+        val ts = pa.trainStatus ?: return@LaunchedEffect
+        liveSpeedOverride = ts.speedKmh
+        liveStatusLabel = ts.state.label
+        delay = ts.delayMinutes
+        val stopped = ts.state == TrainState.PARADO ||
+            ts.state == TrainState.DETENIDO_INCIDENCIA ||
+            ts.state == TrainState.EN_ESTACION ||
+            ts.speedKmh == 0
+        if (stopped) {
+            accelerated = false
+        } else if (progress.nextStop != null) {
+            accelerated = true
+        }
+    }
+    // Sync simulation with PA announcements from the interventor (delays, stops, resumptions)
+    LaunchedEffect(pa.latestId) {
+        val es = pa.latestEs ?: return@LaunchedEffect
+        val lower = es.lowercase()
+        val delayMatch = Regex("""(\d{1,3})\s*(?:min|minutos?)""").find(lower)
+        if (delayMatch != null && (lower.contains("retraso") || lower.contains("demora"))) {
+            delay = delayMatch.groupValues[1].toIntOrNull()?.coerceIn(0, 999) ?: delay
+        }
+        when {
+            Regex("""\b(parado|detenido|aver[ií]a|transbordo|interrumpid[oa])\b""").containsMatchIn(lower) -> {
+                accelerated = false
+                liveSpeedOverride = 0
+                liveStatusLabel = "Detenido · Aviso del interventor"
+            }
+            Regex("""\b(reanuda|reanudamos|en marcha|contin[uú]a|sin retraso)\b""").containsMatchIn(lower) -> {
+                liveSpeedOverride = null
+                liveStatusLabel = "En marcha"
+                if (lower.contains("sin retraso")) delay = 0
+                if (progress.nextStop != null) accelerated = true
+            }
         }
     }
     LaunchedEffect(accelerated, minute, delay) {
@@ -115,7 +157,7 @@ private fun RouteDemo() {
         else JourneyLiveUpdate.cancel(context)
     }
     if (page == "ticket") {
-        TicketDetail(pa, onClose = { page = "route" }, onFollow = {
+        TicketDetail(pa, onClose = onClose, onFollow = {
             page = "route"
             liveEnabled = JourneyLiveUpdate.allowed(context)
             notificationDenied = !liveEnabled
@@ -123,6 +165,9 @@ private fun RouteDemo() {
         })
         return
     }
+
+    val goBack = { page = "ticket" }
+    BackHandler(onBack = goBack)
 
     Scaffold(containerColor = Paper) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
@@ -132,6 +177,9 @@ private fun RouteDemo() {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconButton(onClick = goBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back_black_24), "Volver al billete")
+                    }
                     Box(Modifier.size(34.dp, 50.dp).background(Purple, RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center) {
                         Text("MZA", color=Color.White, style=MaterialTheme.typography.labelSmall)
@@ -145,23 +193,21 @@ private fun RouteDemo() {
                     }
                 }
                 AnnouncementPanel(pa)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ page = "ticket" }, Modifier.weight(1f)) { Text("Ver billete") }
-                }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
-                            onClick = {
-                                if (reading.nextStop == null) { minute = 0; delay = 0 }
-                                accelerated = !accelerated
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(when {
-                                accelerated -> "Pausar simulación"
-                                reading.nextStop == null -> "Repetir simulación acelerada"
-                                minute == 0 -> "Iniciar simulación acelerada"
-                                else -> "Continuar simulación acelerada"
-                            })
+                        if (accelerated || minute == 0 || reading.nextStop == null) {
+                            Button(
+                                onClick = {
+                                    if (reading.nextStop == null) { minute = 0; delay = 0 }
+                                    accelerated = !accelerated
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(when {
+                                    accelerated -> "Pausar simulación"
+                                    reading.nextStop == null -> "Repetir simulación acelerada"
+                                    else -> "Iniciar simulación acelerada"
+                                })
+                            }
                         }
                         TrackingMap(reading, showStops) { showStops = !showStops }
                         if (showStops) RouteCard(reading)
@@ -186,7 +232,7 @@ private fun RouteDemo() {
                                 Text(if (delay == 0) "Simular +8 min" else "Quitar retraso")
                             }
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { minute = 0; delay = 0; liveEnabled = false; accelerated = false }) { Text("Reiniciar") }
+                            TextButton(onClick = { minute = 0; delay = 0; liveSpeedOverride = null; liveStatusLabel = null; liveEnabled = false; accelerated = false }) { Text("Reiniciar") }
                         }
                         OutlinedButton(
                             onClick = {
@@ -251,7 +297,10 @@ private fun TrackingMap(progress: JourneyReading.Progress, showStops: Boolean, o
                         ?: "Viaje simulado finalizado",
                     style = MaterialTheme.typography.bodyMedium, color = Muted,
                 )
-                Text("Velocidad · ${progress.speedKmh} km/h", color = Muted)
+                Text(
+                    "Velocidad · ${progress.speedKmh} km/h" + (progress.liveStatusLabel?.let { " · $it" } ?: ""),
+                    color = Muted,
+                )
                 TextButton(onClick = onRoute) { Text(if (showStops) "Ocultar ruta" else "Ver ruta") }
             }
         }

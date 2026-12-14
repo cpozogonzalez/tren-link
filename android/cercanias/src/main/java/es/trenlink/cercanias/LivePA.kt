@@ -42,7 +42,7 @@ import es.trenlink.pa.*
     val code=languageCodes[j.lang]
     val visible=history.mapNotNull { it.second[code] }
     fun receive(item:Pair<Long,String>){
-        if(history.firstOrNull()?.first==item.first) return
+        if(history.any { it.first == item.first }) return
         val texts=decodeNotice(item.second) ?: return
         history.add(0,item.first to texts)
         if(history.size>30) history.removeAt(history.lastIndex)
@@ -81,12 +81,21 @@ import es.trenlink.pa.*
                 val packet=result.scanRecord?.getManufacturerSpecificData(65535) ?: return
                 decoder.accept(packet)?.let{status="Señal recibida · TrenLink"; receive(it)}
             }
+            override fun onBatchScanResults(results: MutableList<ScanResult>){
+                for(r in results) onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES,r)
+            }
             override fun onScanFailed(code:Int){status="Error de recepción $code. Vuelve a conectar"}
         }
         val scanner=runCatching{c.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner}.getOrNull()
         val filter=ScanFilter.Builder().setManufacturerData(65535,byteArrayOf(84,76,2,4)).build()
+        val settings=ScanSettings.Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
+            .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
+            .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT)
+            .build()
         status=if(scanner==null)"Activa la radio del móvil" else "Escuchando · TrenLink"
-        runCatching{scanner?.startScan(listOf(filter),ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)}
+        runCatching{scanner?.startScan(listOf(filter),settings,callback)}
             .onFailure{status="Revisa los permisos de dispositivos cercanos"}
         onDispose{runCatching{scanner?.stopScan(callback)}}
     }

@@ -5,7 +5,7 @@ Prototipo de información al viajero con verificación del tren, seguimiento del
 | Carpeta | Contenido |
 | --- | --- |
 | [megafonía](megafonia/) | Consola de grabación, modelos locales y firmware de la sonda Pico 2 W. |
-| [android/](android/) | [AVE Madrid–Granada](docs/ANDROID.md#ave-madridgranada) y MZA Cercanías con megafonía TrenLink. |
+| [android/](android/) | [AVE Madrid–Granada](docs/ANDROID.md#ave-madridgranada), MZA Cercanías y consola móvil **MZA · Interventor** (USB-OTG → Pico 2 W + LLM local). |
 | [ios/](ios/) | App SwiftUI, extensión de Live Activities, paquete Swift y simulador de balizas para macOS. |
 | [docs/](docs/) | Guías de compilación y demostración, fuentes de datos y protocolo BLE. |
 
@@ -17,10 +17,10 @@ Con JDK 17 y Android SDK 36, ejecuta estos comandos desde la raíz.
 
 ```sh
 cd android
-./gradlew :enruta:assembleDebug :cercanias:assembleDebug
+./gradlew :enruta:assembleDebug :cercanias:assembleDebug :interventor:assembleDebug
 ```
 
-El APK se genera en `android/cercanias/build/outputs/apk/debug/cercanias-debug.apk`. [Guion de Android](docs/ANDROID.md) · [Datos del tramo](docs/ANDROID_DATOS.md)
+Los APK se generan en `android/cercanias/build/outputs/apk/debug/cercanias-debug.apk`, `android/enruta/build/outputs/apk/debug/enruta-debug.apk` y `android/interventor/build/outputs/apk/debug/interventor-debug.apk`. [Guion de Android](docs/ANDROID.md) · [Datos del tramo](docs/ANDROID_DATOS.md)
 
 ## iOS
 

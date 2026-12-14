@@ -41,9 +41,10 @@ def checks(original, texts):
     if any(numbers(original) != numbers(t) for t in texts.values()):
         alerts.append("Compruebe las cifras y los horarios en las traducciones.")
     stations = ["Madrid", "Atocha", "Córdoba", "Puente Genil", "Antequera", "Santa Ana", "Granada"]
+    latin_texts = [t for code, t in texts.items() if code not in {"zh", "ja", "ko"}]
     for station in stations:
         present = station.casefold() in original.casefold()
-        if any((station.casefold() in t.casefold()) != present for t in texts.values()):
+        if any((station.casefold() in t.casefold()) != present for t in latin_texts):
             alerts.append(f"Revise el nombre de la estación de {station}.")
     if any(len(value)>180 for value in texts.values()):
         alerts.append("Alguna versión supera los 180 caracteres.")

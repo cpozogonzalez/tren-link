@@ -21,7 +21,12 @@ internal fun clock(minute: Int): String {
 }
 
 internal sealed interface JourneyReading {
-    data class Progress(val minute: Int, val delay: Int) : JourneyReading {
+    data class Progress(
+        val minute: Int,
+        val delay: Int,
+        val liveSpeedOverrideKmh: Int? = null,
+        val liveStatusLabel: String? = null,
+    ) : JourneyReading {
         private fun effectiveMinute(stop: Stop) = stop.minute + if (stop.minute == 0) 0 else delay
         fun timeAt(stop: Stop) = clock(effectiveMinute(stop))
         fun reached(stop: Stop) = minute >= effectiveMinute(stop)
@@ -46,6 +51,7 @@ internal sealed interface JourneyReading {
             }
         val speedKmh: Int
             get() {
+                liveSpeedOverrideKmh?.let { return it }
                 if (nextStop == null) return 0
                 val speedFactor = min(legFraction / .20f, (1f - legFraction) / .16f).coerceIn(0f, 1f)
                 val cruise = listOf(294, 254, 221, 110, 233)[currentLeg]

@@ -1,0 +1,1497 @@
+package es.trenlink.interventor
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CloseFullscreen
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import es.trenlink.pa.TrainState
+import es.trenlink.pa.TrainStatus
+import es.trenlink.pa.encodeTrainStatus
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
+import java.io.File
+
+private val Paper = Color(0xFFF6F6F8)
+private val Ink = Color(0xFF161519)
+private val Purple = Color(0xFF5B064B)
+private val PurpleActive = Color(0xFF81005E)
+private val PurpleDark = Color(0xFF46083E)
+private val PurpleMid = Color(0xFF660650)
+private val PurpleBright = Color(0xFF8C1266)
+private val Lilac = Color(0xFFEFE6EE)
+private val Edge = Color(0xFFDBDCE2)
+private val Muted = Color(0xFF60636C)
+private val Crimson = Color(0xFFAA213C)
+private val MintDot = Color(0xFFA5EAD3)
+private val RecordingDot = Color(0xFFFF917E)
+private val WarnBg = Color(0xFFFFF2DC)
+private val WarnText = Color(0xFF81400A)
+private val OkGreen = Color(0xFF137333)
+private val OkGreenBg = Color(0xFFE6F4EA)
+
+private val RenfeSans = FontFamily(
+    Font(R.font.renfe_sans_regular),
+    Font(R.font.renfe_sans_medium, FontWeight.Medium),
+    Font(R.font.renfe_sans_bold, FontWeight.Bold),
+)
+
+private val InterventorTypography = Typography().let {
+    it.copy(
+        headlineMedium = it.headlineMedium.copy(fontFamily = RenfeSans),
+        headlineSmall = it.headlineSmall.copy(fontFamily = RenfeSans),
+        titleLarge = it.titleLarge.copy(fontFamily = RenfeSans),
+        titleMedium = it.titleMedium.copy(fontFamily = RenfeSans),
+        titleSmall = it.titleSmall.copy(fontFamily = RenfeSans),
+        bodyLarge = it.bodyLarge.copy(fontFamily = RenfeSans),
+        bodyMedium = it.bodyMedium.copy(fontFamily = RenfeSans),
+        bodySmall = it.bodySmall.copy(fontFamily = RenfeSans),
+        labelLarge = it.labelLarge.copy(fontFamily = RenfeSans),
+        labelMedium = it.labelMedium.copy(fontFamily = RenfeSans),
+        labelSmall = it.labelSmall.copy(fontFamily = RenfeSans),
+    )
+}
+
+private val LANGUAGE_OPTIONS = listOf(
+    "es" to "Español",
+    "gl" to "Galego",
+    "ja" to "日本語",
+)
+
+private val QUICK_EXAMPLES = listOf(
+    "Próxima parada, Córdoba",
+    "Transbordo en Córdoba, coche 5, a las 10:15",
+    "El tren con destino a Madrid Atocha saldrá por la vía 4 a las 11:30 por obras",
+    "Por obras en la vía, llegaremos a Granada con unos 15 minutos de retraso",
+)
+
+class MainActivity : ComponentActivity() {
+    private lateinit var picoBridge: PicoUsbBridge
+    private lateinit var llmEngine: LocalLlmEngine
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        picoBridge = PicoUsbBridge(applicationContext)
+        llmEngine = LocalLlmEngine(applicationContext)
+
+        setContent {
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    primary = Purple,
+                    onPrimary = Color.White,
+                    surface = Color.White,
+                    onSurface = Ink,
+                    background = Paper,
+                    onBackground = Ink,
+                    secondaryContainer = Lilac,
+                    onSecondaryContainer = Purple,
+                    outline = Muted,
+                    outlineVariant = Edge,
+                ),
+                typography = InterventorTypography,
+            ) {
+                InterventorScreen(
+                    picoBridge = picoBridge,
+                    llmEngine = llmEngine,
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        picoBridge.refreshDeviceState()
+    }
+
+    override fun onDestroy() {
+        picoBridge.stopMonitoring()
+        llmEngine.close()
+        super.onDestroy()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InterventorScreen(
+    picoBridge: PicoUsbBridge,
+    llmEngine: LocalLlmEngine,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val picoStatus by picoBridge.status.collectAsState()
+    val llmStatus by llmEngine.status.collectAsState()
+
+    val defaultRules = remember { EditorialRules.loadDefaultRules(context) }
+    var rulesText by rememberSaveable { mutableStateOf(defaultRules) }
+    var showRules by rememberSaveable { mutableStateOf(false) }
+
+    var originalText by rememberSaveable { mutableStateOf("") }
+    var selectedLanguage by rememberSaveable { mutableStateOf("es") }
+    val texts = remember { mutableStateMapOf<String, String>() }
+    var warnings by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    var statusMessage by rememberSaveable { mutableStateOf("Preparado para grabar") }
+    var isRecording by remember { mutableStateOf(false) }
+    var isBusy by remember { mutableStateOf(false) }
+    var autoSend by rememberSaveable { mutableStateOf(false) }
+    var fullscreenStage by rememberSaveable { mutableStateOf(false) }
+    var showLlmSheet by remember { mutableStateOf(false) }
+    var importProgress by remember { mutableFloatStateOf(-1f) }
+    var discoveredModels by remember { mutableStateOf<List<File>>(emptyList()) }
+    var preferGpu by remember { mutableStateOf(llmEngine.preferGpu) }
+
+    var trainState by remember { mutableStateOf(TrainState.EN_MARCHA) }
+    var trainSpeedKmh by remember { mutableIntStateOf(250) }
+    var trainDelayMin by remember { mutableIntStateOf(0) }
+    var flagTsr by remember { mutableStateOf(false) }
+    var flagTunnel by remember { mutableStateOf(false) }
+    var flagDoorsOpen by remember { mutableStateOf(false) }
+    var statusSeq by remember { mutableIntStateOf(1) }
+    var statusSending by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        picoBridge.startMonitoring()
+        onDispose { picoBridge.stopMonitoring() }
+    }
+
+    LaunchedEffect(Unit) {
+        discoveredModels = llmEngine.discoverModels()
+        llmEngine.autoLoadIfAvailable()
+    }
+
+    val currentPreview = texts[selectedLanguage].orEmpty()
+    val currentCharCount = currentPreview.codePointCount(0, currentPreview.length)
+    val canSend = !isBusy &&
+        !isRecording &&
+        texts.size == 6 &&
+        PaPacketEncoder.REQUIRED_LANGUAGES.all { code ->
+            val v = texts[code]?.trim().orEmpty()
+            v.isNotEmpty() && v.codePointCount(0, v.length) <= PaPacketEncoder.MAX_CHARS_PER_LANGUAGE
+        }
+
+    fun sendToPico() {
+        val snapshot = PaPacketEncoder.REQUIRED_LANGUAGES.associateWith { texts[it]?.trim().orEmpty() }
+        val encoded = PaPacketEncoder.encode(snapshot)
+        if (encoded is PaPacketEncoder.EncodeResult.Error) {
+            statusMessage = encoded.message
+            return
+        }
+        val packet = encoded as PaPacketEncoder.EncodeResult.Success
+        scope.launch {
+            isBusy = true
+            statusMessage = "Enviando ${packet.rawSize} B (${packet.frameCount} tramas BLE) a la Pico 2 W…"
+            val result = picoBridge.publish(packet.payload)
+            isBusy = false
+            statusMessage = result.fold(
+                onSuccess = {
+                    "Emitiendo en la sonda TrenLink (${packet.frameCount} tramas · 90 s)"
+                },
+                onFailure = { err ->
+                    err.message ?: "Envío sin confirmar · Revisa la Pico por USB"
+                },
+            )
+        }
+    }
+
+    fun processText(input: String) {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty() || trimmed.length > 750) {
+            statusMessage = "Graba o escribe una frase clara de hasta 750 caracteres."
+            return
+        }
+        scope.launch {
+            isBusy = true
+            texts.clear()
+            selectedLanguage = "es"
+            warnings = emptyList()
+            statusMessage = if (llmStatus.state == LlmState.READY) {
+                "Redactando y traduciendo en el móvil con ${llmStatus.modelName}…"
+            } else {
+                "Aplicando reglas y plantillas locales…"
+            }
+
+            val outcome = llmEngine.processAnnouncement(trimmed, rulesText)
+            originalText = outcome.original
+            texts.clear()
+            texts.putAll(outcome.texts)
+            warnings = outcome.warnings
+            statusMessage = when {
+                outcome.usedTemplate -> "Vista previa lista (plantilla verificada) · Pendiente de envío"
+                outcome.usedLlm -> "Vista previa lista (LLM local) · Pendiente de envío"
+                else -> "Vista previa local · Revisa traducciones antes de enviar"
+            }
+            isBusy = false
+
+            if (autoSend && outcome.warnings.isEmpty()) {
+                sendToPico()
+            }
+        }
+    }
+
+    val voiceController = remember {
+        VoiceDictationController(
+            context = context,
+            onPartialText = { partial ->
+                originalText = partial
+                statusMessage = "Escuchando… $partial"
+            },
+            onFinalText = { final ->
+                originalText = final
+                processText(final)
+            },
+            onRecordingChanged = { active ->
+                isRecording = active
+                if (active) {
+                    statusMessage = "Grabando · Hasta 30 segundos"
+                }
+            },
+            onError = { err ->
+                statusMessage = err
+            },
+        )
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { voiceController.release() }
+    }
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            originalText = ""
+            texts.clear()
+            warnings = emptyList()
+            voiceController.start()
+        } else {
+            statusMessage = "Concede permiso de micrófono para grabar locuciones."
+        }
+    }
+
+    val modelPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                importProgress = 0f
+                val imported = llmEngine.importModelFromUri(uri) { progress ->
+                    importProgress = progress
+                }
+                importProgress = -1f
+                imported.onSuccess { file ->
+                    discoveredModels = llmEngine.discoverModels()
+                    llmEngine.loadModel(file)
+                }.onFailure { err ->
+                    statusMessage = err.message ?: "No se pudo importar el modelo."
+                }
+            }
+        }
+    }
+
+    fun toggleRecording() {
+        if (isRecording) {
+            voiceController.stop()
+            return
+        }
+        val hasAudio = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasAudio) {
+            originalText = ""
+            texts.clear()
+            warnings = emptyList()
+            voiceController.start()
+        } else {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    if (fullscreenStage) {
+        FullscreenStageOverlay(
+            message = currentPreview.ifBlank { "Próximo aviso de megafonía" },
+            statusMessage = statusMessage,
+            isRecording = isRecording,
+            isBusy = isBusy,
+            onToggleRecord = ::toggleRecording,
+            onExit = { fullscreenStage = false },
+        )
+        return
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Paper,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding(),
+        ) {
+            TopBrandBar(
+                picoStatus = picoStatus,
+                llmStatus = llmStatus,
+                onPicoClick = {
+                    if (picoStatus.state == PicoConnectionState.NEEDS_PERMISSION) {
+                        picoBridge.requestPermission()
+                    } else {
+                        scope.launch {
+                            isBusy = true
+                            val check = picoBridge.verifyHandshake()
+                            isBusy = false
+                            statusMessage = check.fold(
+                                onSuccess = { ok ->
+                                    if (ok) "Sonda Pico 2 W verificada por USB (TL2)"
+                                    else "La sonda no respondió TL2"
+                                },
+                                onFailure = { it.message ?: "Conecta la Pico 2 W por USB-C / OTG" },
+                            )
+                        }
+                    }
+                },
+                onLlmClick = {
+                    discoveredModels = llmEngine.discoverModels()
+                    showLlmSheet = true
+                },
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Header row: Megafonía + Fullscreen button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Megafonía",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp,
+                        ),
+                        color = Ink,
+                    )
+                    OutlinedButton(
+                        onClick = { fullscreenStage = true },
+                        border = BorderStroke(1.5.dp, Purple),
+                        shape = RoundedCornerShape(32.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.OpenInFull,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Pantalla completa", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+
+                // Stage Hero Card (matching megafonia/index.html)
+                StageHeroCard(
+                    message = currentPreview.ifBlank { "Próximo aviso de megafonía" },
+                    statusMessage = statusMessage,
+                    isRecording = isRecording,
+                    isBusy = isBusy,
+                )
+
+                // Card 0: Live Train Status (BLE TL\x02\x05)
+                SectionCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Estado del tren (BLE)",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                        Text(
+                            text = "${trainState.label} · $trainSpeedKmh km/h" + if (trainDelayMin > 0) " · +${trainDelayMin}m" else "",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Purple,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TrainState.entries.forEach { st ->
+                            FilterChip(
+                                selected = trainState == st,
+                                onClick = {
+                                    trainState = st
+                                    trainSpeedKmh = st.defaultSpeedKmh
+                                    if (st == TrainState.EN_ESTACION) flagDoorsOpen = true
+                                    else if (st == TrainState.EN_MARCHA) flagDoorsOpen = false
+                                },
+                                label = { Text(st.label, fontSize = 12.sp) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Velocidad: $trainSpeedKmh km/h", style = MaterialTheme.typography.labelMedium, color = Muted)
+                        Slider(
+                            value = trainSpeedKmh.toFloat(),
+                            onValueChange = { trainSpeedKmh = (it / 5f).toInt() * 5 },
+                            valueRange = 0f..310f,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Retraso:", style = MaterialTheme.typography.labelMedium, color = Muted)
+                        listOf(0, 5, 10, 15, 20, 30).forEach { mins ->
+                            FilterChip(
+                                selected = trainDelayMin == mins,
+                                onClick = { trainDelayMin = mins },
+                                label = { Text(if (mins == 0) "En hora" else "+${mins}m", fontSize = 12.sp) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(selected = flagTunnel, onClick = { flagTunnel = !flagTunnel }, label = { Text("Túnel", fontSize = 12.sp) })
+                        FilterChip(selected = flagTsr, onClick = { flagTsr = !flagTsr }, label = { Text("Limitación", fontSize = 12.sp) })
+                        FilterChip(selected = flagDoorsOpen, onClick = { flagDoorsOpen = !flagDoorsOpen }, label = { Text("Puertas abiertas", fontSize = 12.sp) })
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    statusSending = true
+                                    val flags = (if (flagTsr) TrainStatus.FLAG_TSR else 0) or
+                                        (if (flagTunnel) TrainStatus.FLAG_TUNNEL else 0) or
+                                        (if (flagDoorsOpen) TrainStatus.FLAG_DOORS_OPEN else 0)
+                                    val nextSeq = ((statusSeq % 65000) + 1)
+                                    statusSeq = nextSeq
+                                    val ts = TrainStatus(
+                                        seq = nextSeq,
+                                        state = trainState,
+                                        speedKmh = trainSpeedKmh,
+                                        delayMinutes = trainDelayMin,
+                                        flags = flags,
+                                    )
+                                    val summary = "${ts.state.label} · ${ts.speedKmh} km/h"
+                                    val res = picoBridge.publishStatus(encodeTrainStatus(ts), summary)
+                                    statusMessage = res.fold(
+                                        onSuccess = { "Estado emitido por BLE: $summary" },
+                                        onFailure = { it.message ?: "Error emitiendo estado por USB" },
+                                    )
+                                    statusSending = false
+                                }
+                            },
+                            enabled = !statusSending,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Emitir estado", fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    statusSending = true
+                                    val res = picoBridge.stopStatus()
+                                    statusMessage = res.fold(
+                                        onSuccess = { "Emisión de estado detenida" },
+                                        onFailure = { it.message ?: "No se pudo detener el estado" },
+                                    )
+                                    statusSending = false
+                                }
+                            },
+                            enabled = !statusSending,
+                        ) {
+                            Text("Detener")
+                        }
+                    }
+                }
+
+                // Card 1: Interventor (voice + text + rules)
+                SectionCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Mic,
+                            contentDescription = null,
+                            tint = PurpleActive,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(
+                            text = "Interventor",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // Quick railway examples for 1-tap demo / testing
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        QUICK_EXAMPLES.forEach { sample ->
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    if (!isBusy && !isRecording) {
+                                        originalText = sample
+                                        processText(sample)
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        text = sample,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        fontSize = 12.sp,
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = Lilac,
+                                    labelColor = Purple,
+                                ),
+                                border = null,
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = originalText,
+                        onValueChange = { originalText = it },
+                        enabled = !isBusy && !isRecording,
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 5,
+                        placeholder = { Text("Graba una locución o escribe el aviso aquí.", color = Muted) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Purple,
+                            unfocusedBorderColor = Color(0xFFB9BBC4),
+                        ),
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Button(
+                            onClick = ::toggleRecording,
+                            enabled = !isBusy,
+                            shape = RoundedCornerShape(32.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isRecording) Crimson else Purple,
+                                contentColor = Color.White,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (isRecording) "Terminar" else "Grabar",
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = { processText(originalText) },
+                            enabled = !isBusy && !isRecording && originalText.isNotBlank(),
+                            border = BorderStroke(1.5.dp, if (!isBusy && originalText.isNotBlank()) Purple else Edge),
+                            shape = RoundedCornerShape(32.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        ) {
+                            Text("Aplicar reglas", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = Color(0xFFE8E7EB))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showRules = !showRules }
+                            .padding(top = 12.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Reglas de redacción",
+                            color = Purple,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 15.sp,
+                        )
+                        Icon(
+                            imageVector = if (showRules) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = Purple,
+                        )
+                    }
+
+                    AnimatedVisibility(visible = showRules) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = rulesText,
+                                onValueChange = { rulesText = it },
+                                enabled = !isBusy,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
+                                minLines = 6,
+                                maxLines = 12,
+                                textStyle = MaterialTheme.typography.bodySmall,
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = llmStatus.detail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Muted,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { rulesText = defaultRules }) {
+                                    Text("Restaurar")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Card 2: Aviso al viajero (6 languages + send to Pico 2 W)
+                SectionCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.GraphicEq,
+                                contentDescription = null,
+                                tint = PurpleActive,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Text(
+                                text = "Aviso al viajero",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            )
+                        }
+                        Text(
+                            text = "$currentCharCount / 180 · ${texts.size}/6 idiomas",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (currentCharCount > 180) Crimson else Muted,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // 6-language selector chips
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        LANGUAGE_OPTIONS.forEach { (code, name) ->
+                            val selected = selectedLanguage == code
+                            val langText = texts[code].orEmpty()
+                            val overLimit = langText.codePointCount(0, langText.length) > 180
+                            FilterChip(
+                                selected = selected,
+                                onClick = { selectedLanguage = code },
+                                enabled = !isBusy,
+                                label = {
+                                    Text(
+                                        text = if (overLimit) "$name (!)" else name,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.sp,
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Purple,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = Color.White,
+                                    labelColor = if (overLimit) Crimson else Purple,
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = !isBusy,
+                                    selected = selected,
+                                    borderColor = if (overLimit) Crimson else Edge,
+                                ),
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = currentPreview,
+                        onValueChange = { edited ->
+                            texts[selectedLanguage] = edited
+                            val over = texts.filterValues { it.codePointCount(0, it.length) > 180 }.keys
+                            warnings = buildList {
+                                add("Edición individual. Comprueba los demás idiomas antes de enviar.")
+                                if (over.isNotEmpty()) {
+                                    add("Superan 180 caracteres: ${over.joinToString(", ")}.")
+                                }
+                            }
+                            statusMessage = "Vista previa · Pendiente de envío"
+                        },
+                        enabled = !isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 5,
+                        placeholder = { Text("El aviso aparecerá aquí para revisarlo", color = Muted) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Purple,
+                            unfocusedBorderColor = Color(0xFFB9BBC4),
+                        ),
+                    )
+
+                    if (warnings.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(WarnBg)
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = WarnText,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = warnings.joinToString(" "),
+                                color = WarnText,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Button(
+                            onClick = ::sendToPico,
+                            enabled = canSend,
+                            shape = RoundedCornerShape(32.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Purple,
+                                contentColor = Color.White,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Send,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("Enviar a la Pico 2 W", fontWeight = FontWeight.Bold)
+                        }
+
+                        TextButton(
+                            onClick = {
+                                scope.launch {
+                                    isBusy = true
+                                    val stopped = picoBridge.stopBroadcast()
+                                    texts.clear()
+                                    originalText = ""
+                                    warnings = emptyList()
+                                    isBusy = false
+                                    statusMessage = stopped.fold(
+                                        onSuccess = { "Aviso retirado de la sonda Pico 2 W" },
+                                        onFailure = { "Retirada sin confirmar · ${it.message ?: "Revisa la Pico"}" },
+                                    )
+                                }
+                            },
+                            enabled = !isBusy && !isRecording,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text("Retirar", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = Color(0xFFE8E7EB))
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Enviar automáticamente tras procesar",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = autoSend,
+                            onCheckedChange = { autoSend = it },
+                            enabled = !isBusy,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Purple,
+                            ),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+
+    if (showLlmSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showLlmSheet = false },
+            sheetState = sheetState,
+            containerColor = Color.White,
+        ) {
+            LocalLlmSheetContent(
+                llmStatus = llmStatus,
+                discoveredModels = discoveredModels,
+                preferGpu = preferGpu,
+                importProgress = importProgress,
+                externalDir = llmEngine.externalModelsDirectory()?.absolutePath
+                    ?: "/sdcard/Android/data/es.trenlink.interventor/files/models",
+                onToggleGpu = { gpu ->
+                    preferGpu = gpu
+                    llmEngine.preferGpu = gpu
+                },
+                onImportModel = {
+                    modelPickerLauncher.launch(arrayOf("*/*"))
+                },
+                onSelectModel = { file ->
+                    scope.launch { llmEngine.loadModel(file) }
+                },
+                onUnloadModel = {
+                    scope.launch { llmEngine.unloadModel() }
+                },
+                onRefresh = {
+                    discoveredModels = llmEngine.discoverModels()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBrandBar(
+    picoStatus: PicoStatus,
+    llmStatus: LlmStatus,
+    onPicoClick: () -> Unit,
+    onLlmClick: () -> Unit,
+) {
+    Surface(
+        color = Color.White,
+        shadowElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "MZA",
+                        color = Purple,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = FontStyle.Italic,
+                        fontSize = 24.sp,
+                        letterSpacing = (-1.5).sp,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(22.dp)
+                            .background(Edge),
+                    )
+                    Text(
+                        text = "TrenLink",
+                        color = Purple,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 18.sp,
+                    )
+                }
+                Text(
+                    text = "Interventor · Local",
+                    color = Muted,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                )
+            }
+
+            // Status pills row: Pico 2 W USB + Local LLM
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val (picoBg, picoFg) = when (picoStatus.state) {
+                    PicoConnectionState.READY -> OkGreenBg to OkGreen
+                    PicoConnectionState.NEEDS_PERMISSION -> WarnBg to WarnText
+                    PicoConnectionState.ERROR -> Color(0xFFFCE8E6) to Crimson
+                    PicoConnectionState.DISCONNECTED -> Paper to Muted
+                }
+                StatusPill(
+                    icon = Icons.Rounded.Usb,
+                    text = when (picoStatus.state) {
+                        PicoConnectionState.READY -> "Pico 2 W lista"
+                        PicoConnectionState.NEEDS_PERMISSION -> "Autorizar Pico USB"
+                        PicoConnectionState.ERROR -> "Error Pico USB"
+                        PicoConnectionState.DISCONNECTED -> "Pico USB sin conectar"
+                    },
+                    bg = picoBg,
+                    fg = picoFg,
+                    onClick = onPicoClick,
+                )
+
+                val (llmBg, llmFg) = when (llmStatus.state) {
+                    LlmState.READY -> OkGreenBg to OkGreen
+                    LlmState.LOADING -> Lilac to Purple
+                    LlmState.ERROR -> Color(0xFFFCE8E6) to Crimson
+                    LlmState.NO_MODEL -> Lilac to Purple
+                }
+                StatusPill(
+                    icon = Icons.Rounded.AutoAwesome,
+                    text = when (llmStatus.state) {
+                        LlmState.READY -> "LLM: ${llmStatus.modelName} (${llmStatus.backend})"
+                        LlmState.LOADING -> "Cargando LLM…"
+                        LlmState.ERROR -> "LLM: error al cargar"
+                        LlmState.NO_MODEL -> "Cargar LLM local (Gemma)"
+                    },
+                    bg = llmBg,
+                    fg = llmFg,
+                    onClick = onLlmClick,
+                )
+            }
+            HorizontalDivider(color = Edge)
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    bg: Color,
+    fg: Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+        Text(
+            text = text,
+            color = fg,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun StageHeroCard(
+    message: String,
+    statusMessage: String,
+    isRecording: Boolean,
+    isBusy: Boolean,
+) {
+    val pulse = rememberInfiniteTransition(label = "rec_pulse").animateFloat(
+        initialValue = 1f,
+        targetValue = 1.45f,
+        animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
+        label = "rec_scale",
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(PurpleDark, PurpleMid, PurpleBright),
+                ),
+            )
+            .padding(22.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.logo_ave_m),
+                    contentDescription = "AVE",
+                    modifier = Modifier.height(22.dp),
+                )
+                Text(
+                    text = "02076",
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(14.dp)
+                        .background(Color.White.copy(alpha = 0.4f)),
+                )
+                Text(
+                    text = "Madrid → Granada",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+
+            Text(
+                text = message,
+                color = Color.White,
+                fontSize = 24.sp,
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (isBusy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        color = MintDot,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .scale(if (isRecording) pulse.value else 1f)
+                            .clip(CircleShape)
+                            .background(if (isRecording) RecordingDot else MintDot),
+                    )
+                }
+                Text(
+                    text = statusMessage,
+                    color = Color.White.copy(alpha = 0.92f),
+                    fontSize = 14.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullscreenStageOverlay(
+    message: String,
+    statusMessage: String,
+    isRecording: Boolean,
+    isBusy: Boolean,
+    onToggleRecord: () -> Unit,
+    onExit: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.linearGradient(listOf(PurpleDark, PurpleMid, PurpleBright)))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(24.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.logo_ave_m),
+                        contentDescription = "AVE",
+                        modifier = Modifier.height(26.dp),
+                    )
+                    Text("02076 · Madrid → Granada", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                }
+                IconButton(onClick = onExit) {
+                    Icon(Icons.Rounded.CloseFullscreen, contentDescription = "Salir", tint = Color.White)
+                }
+            }
+
+            Text(
+                text = message,
+                color = Color.White,
+                fontSize = 34.sp,
+                lineHeight = 42.sp,
+                fontWeight = FontWeight.Bold,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(statusMessage, color = Color.White.copy(alpha = 0.9f), modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                Button(
+                    onClick = onToggleRecord,
+                    enabled = !isBusy,
+                    shape = RoundedCornerShape(32.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isRecording) Crimson else Color.White,
+                        contentColor = if (isRecording) Color.White else Purple,
+                    ),
+                ) {
+                    Icon(if (isRecording) Icons.Rounded.Stop else Icons.Rounded.Mic, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (isRecording) "Terminar" else "Grabar", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, Color(0xFFE4E3E8)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun LocalLlmSheetContent(
+    llmStatus: LlmStatus,
+    discoveredModels: List<File>,
+    preferGpu: Boolean,
+    importProgress: Float,
+    externalDir: String,
+    onToggleGpu: (Boolean) -> Unit,
+    onImportModel: () -> Unit,
+    onSelectModel: (File) -> Unit,
+    onUnloadModel: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Modelo LLM local (MediaPipe)",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            )
+            IconButton(onClick = onRefresh) {
+                Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar lista")
+            }
+        }
+
+        Text(
+            text = llmStatus.detail,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Muted,
+        )
+
+        if (importProgress in 0f..1f) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Importando modelo al almacenamiento interno… ${(importProgress * 100).toInt()}%", fontSize = 13.sp)
+                LinearProgressIndicator(
+                    progress = { importProgress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Purple,
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Aceleración por GPU (Vulkan)", fontWeight = FontWeight.Medium)
+                Text(
+                    "Si falla en este dispositivo, se usará CPU automáticamente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+            }
+            Switch(
+                checked = preferGpu,
+                onCheckedChange = onToggleGpu,
+                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Purple),
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                onClick = onImportModel,
+                shape = RoundedCornerShape(32.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Purple),
+            ) {
+                Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Importar .task / .bin", fontWeight = FontWeight.Bold)
+            }
+            if (llmStatus.state == LlmState.READY) {
+                OutlinedButton(
+                    onClick = onUnloadModel,
+                    shape = RoundedCornerShape(32.dp),
+                ) {
+                    Text("Descargar de RAM")
+                }
+            }
+        }
+
+        if (discoveredModels.isNotEmpty()) {
+            HorizontalDivider(color = Edge)
+            Text("Modelos detectados en el móvil", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            discoveredModels.forEach { file ->
+                val active = file.absolutePath == llmStatus.modelPath
+                val sizeMb = file.length() / (1024 * 1024)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (active) Lilac else Paper)
+                        .clickable { onSelectModel(file) }
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(file.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("$sizeMb MB · ${file.parentFile?.name}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    Text(
+                        text = if (active) "Activo" else "Cargar",
+                        color = Purple,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(color = Edge)
+        Text(
+            text = "Cómo cargar Gemma en el móvil:\n" +
+                "1. Descarga un modelo cuantizado en formato MediaPipe (.task), p. ej. Gemma 3 1B IT int4 o Gemma 3n E2B.\n" +
+                "2. Impórtalo con el botón superior o envíalo por ADB:\n" +
+                "   adb push gemma3-1b-it-int4.task $externalDir/",
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+        )
+    }
+}

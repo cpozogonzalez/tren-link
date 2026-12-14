@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.trenlink.pa.*
 
-private val alertTitles = listOf("Avisos", "Alerts", "Avis", "Avisos", "Abisuak", "Avisos")
+private val alertTitles = listOf("Avisos", "Avisos", "お知らせ")
 
 internal class Announcements(
     private val context: Context,
@@ -38,9 +38,47 @@ internal class Announcements(
         private set
     var status by mutableStateOf<String?>(null)
     var listening by mutableStateOf(false)
+    var trainStatus by mutableStateOf<TrainStatus?>(null)
+        private set
+    private var lastStatusSeq = -1
     private val messages = mutableStateListOf<Pair<Long, Map<String,String>>>()
     val captions get() = messages.mapNotNull { it.second[languageCodes[language]] }
     val latest get() = captions.firstOrNull()
+    val latestEs get() = messages.firstOrNull()?.second?.get("es")
+    val latestId get() = messages.firstOrNull()?.first
+
+    fun receiveStatus(next: TrainStatus) {
+        if (next.seq == lastStatusSeq && trainStatus == next) return
+        val prevState = trainStatus?.state
+        lastStatusSeq = next.seq
+        trainStatus = next
+        status = null
+        updateTrip(latest)
+        if (prevState != next.state && (next.state == TrainState.PARADO || next.state == TrainState.DETENIDO_INCIDENCIA)) {
+            notifyStatusAlert(next)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun notifyStatusAlert(ts: TrainStatus) {
+        if (!JourneyLiveUpdate.allowed(context)) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel("ave_pa_alerts","Avisos del AVE",NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
+        val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val detail = buildString {
+            append("${ts.state.label} · ${ts.speedKmh} km/h")
+            if (ts.delayMinutes > 0) append(" · +${ts.delayMinutes} min")
+            if (ts.inTunnel) append(" · En túnel")
+            if (ts.hasSpeedRestriction) append(" · Limitación de velocidad")
+        }
+        manager.notify("status-${ts.seq}", 605, Notification.Builder(context, "ave_pa_alerts")
+            .setSmallIcon(R.drawable.ic_train_front).setColor(0xff5b064b.toInt())
+            .setContentTitle("AVE 02076 · Estado del tren")
+            .setContentText(detail)
+            .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(open)
+            .setAutoCancel(true).build())
+    }
 
     fun select(index: Int) {
         language = index
@@ -51,7 +89,7 @@ internal class Announcements(
     }
 
     fun receive(item: Pair<Long,String>) {
-        if (messages.firstOrNull()?.first == item.first || prefs.getLong("last", -1) == item.first) return
+        if (messages.any { it.first == item.first } || prefs.getLong("last", -1) == item.first) return
         val translations = decodeNotice(item.second) ?: return
         messages.add(0,item.first to translations)
         if (messages.size > 20) messages.removeAt(messages.lastIndex)
@@ -115,6 +153,34 @@ internal class Announcements(
                     languageNames.forEachIndexed { index,name ->
                         DropdownMenuItem(text={Text(name)},onClick={pa.select(index);menu=false})
                     }
+                }
+            }
+        }
+        pa.trainStatus?.let { ts ->
+            val tags = buildList {
+                add("${ts.speedKmh} km/h")
+                if (ts.delayMinutes > 0) add("+${ts.delayMinutes} min")
+                if (ts.inTunnel) add("Túnel")
+                if (ts.hasSpeedRestriction) add("Limitación")
+                if (ts.doorsOpen) add("Puertas abiertas")
+            }.joinToString(" · ")
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Estado en directo · ${ts.state.label}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    Text(
+                        tags,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
                 }
             }
         }
