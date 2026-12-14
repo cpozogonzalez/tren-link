@@ -6,6 +6,7 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -38,9 +39,16 @@ internal class Announcements(
         private set
     var status by mutableStateOf<String?>(null)
     var listening by mutableStateOf(false)
+    var lastPacketAtMs by mutableLongStateOf(0L)
+        private set
     var trainStatus by mutableStateOf<TrainStatus?>(null)
         private set
     private var lastStatusSeq = -1
+
+    fun markPacketDetected() {
+        lastPacketAtMs = SystemClock.elapsedRealtime()
+        status = null
+    }
     private val messages = mutableStateListOf<Pair<Long, Map<String,String>>>()
     val captions get() = messages.mapNotNull { it.second[languageCodes[language]] }
     val latest get() = captions.firstOrNull()

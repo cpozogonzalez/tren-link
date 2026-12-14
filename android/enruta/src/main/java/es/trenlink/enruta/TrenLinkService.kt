@@ -22,6 +22,9 @@ class TrenLinkService : Service() {
         override fun onScanResult(type: Int, result: ScanResult) {
             val packet = result.scanRecord?.getManufacturerSpecificData(65535) ?: return
             if (!pa.listening) return
+            if (packet.size >= 4 && packet[0] == 84.toByte() && packet[1] == 76.toByte() && packet[2] == 2.toByte()) {
+                pa.markPacketDetected()
+            }
             decodeTrainStatus(packet)?.let(pa::receiveStatus)
             decoder.accept(packet)?.let(pa::receive)
         }

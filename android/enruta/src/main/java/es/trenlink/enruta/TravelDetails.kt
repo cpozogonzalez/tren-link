@@ -24,7 +24,12 @@ private val tint = Color(0xFFF3E8F0)
 private val paper = Color(0xFFF6F6F8)
 
 @Composable
-internal fun TravelDetailPage(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun TravelDetailPage(
+    title: String,
+    onClose: () -> Unit,
+    picoDetected: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     BackHandler(onBack = onClose)
     Scaffold(containerColor = paper) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
@@ -35,6 +40,13 @@ internal fun TravelDetailPage(title: String, onClose: () -> Unit, content: @Comp
                         Icon(painterResource(R.drawable.ic_arrow_back_black_24), "Volver")
                     }
                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Icon(
+                        painterResource(R.drawable.ic_live_broadcast),
+                        contentDescription = if (picoDetected) "Pico 2 W detectada" else "Sin señal Pico 2 W",
+                        modifier = Modifier.size(26.dp),
+                        tint = if (picoDetected) Color(0xFF08783F) else Color(0xFF9AA3AE),
+                    )
                 }
                 content()
             }
@@ -43,9 +55,9 @@ internal fun TravelDetailPage(title: String, onClose: () -> Unit, content: @Comp
 }
 
 @Composable
-internal fun TicketDetail(pa: Announcements, onClose: () -> Unit, onFollow: () -> Unit) {
+internal fun TicketDetail(pa: Announcements, picoDetected: Boolean, onClose: () -> Unit, onFollow: () -> Unit) {
     val s = stringsFor(pa.language)
-    TravelDetailPage(s.yourTicket, onClose) {
+    TravelDetailPage(s.yourTicket, onClose, picoDetected = picoDetected) {
         Panel {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.logo_ave_m), "AVE")

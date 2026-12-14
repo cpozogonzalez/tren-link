@@ -2,6 +2,7 @@ package es.trenlink.enruta
 
 import android.os.Bundle
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -85,10 +86,11 @@ private fun RouteDemo(onClose: () -> Unit) {
     var minute by rememberSaveable { mutableIntStateOf(0) }
     var delay by rememberSaveable { mutableIntStateOf(0) }
     var accelerated by rememberSaveable { mutableStateOf(false) }
-    var showStops by rememberSaveable { mutableStateOf(false) }
+    var showStops by rememberSaveable { mutableStateOf(true) }
     var page by rememberSaveable { mutableStateOf("ticket") }
     var liveEnabled by rememberSaveable { mutableStateOf(true) }
     var notificationDenied by rememberSaveable { mutableStateOf(false) }
+    var picoDetected by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         liveEnabled = granted && JourneyLiveUpdate.allowed(context)
@@ -107,6 +109,25 @@ private fun RouteDemo(onClose: () -> Unit) {
     }
     paRef = pa
     val s = stringsFor(pa.language)
+    // Automatically enable Live Update when opening the app
+    LaunchedEffect(Unit) {
+        if (JourneyLiveUpdate.allowed(context)) {
+            liveEnabled = true
+            notificationDenied = false
+        } else if (Build.VERSION.SDK_INT >= 33) {
+            notifications.launch(JourneyLiveUpdate.notificationPermission)
+        }
+    }
+    // Track live Pico 2 W packet presence (green if seen within last 10 s, grey otherwise)
+    LaunchedEffect(pa.lastPacketAtMs) {
+        while (true) {
+            val last = pa.lastPacketAtMs
+            val active = last > 0L && (SystemClock.elapsedRealtime() - last) <= 10_000L
+            picoDetected = active
+            if (!active) break
+            kotlinx.coroutines.delay(2000L)
+        }
+    }
     // Sync simulation with live TrainStatus from the interventor via Pico 2 W BLE
     LaunchedEffect(pa.trainStatus, pa.language) {
         val ts = pa.trainStatus ?: return@LaunchedEffect
@@ -172,7 +193,7 @@ private fun RouteDemo(onClose: () -> Unit) {
         else JourneyLiveUpdate.cancel(context)
     }
     if (page == "ticket") {
-        TicketDetail(pa, onClose = onClose, onFollow = {
+        TicketDetail(pa, picoDetected = picoDetected, onClose = onClose, onFollow = {
             page = "route"
             liveEnabled = JourneyLiveUpdate.allowed(context)
             notificationDenied = !liveEnabled
@@ -201,67 +222,17 @@ private fun RouteDemo(onClose: () -> Unit) {
                     }
                     Text(s.enRuta, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    if (pa.listening && pa.status == null) {
-                        Icon(painterResource(R.drawable.ic_live_broadcast),
-                            contentDescription = "Avisos en directo",
-                            modifier = Modifier.size(24.dp), tint = Color(0xff08783f))
-                    }
+                    Icon(
+                        painterResource(R.drawable.ic_live_broadcast),
+                        contentDescription = if (picoDetected) "Pico 2 W detectada" else "Sin señal Pico 2 W",
+                        modifier = Modifier.size(26.dp),
+                        tint = if (picoDetected) Color(0xFF08783F) else Color(0xFF9AA3AE),
+                    )
                 }
                 AnnouncementPanel(pa)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (accelerated || minute == 0 || reading.nextStop == null) {
-                            Button(
-                                onClick = {
-                                    if (reading.nextStop == null) { minute = 0; delay = 0 }
-                                    accelerated = !accelerated
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(when {
-                                    accelerated -> s.pauseSim
-                                    reading.nextStop == null -> s.repeatSim
-                                    else -> s.startSim
-                                })
-                            }
-                        }
                         TrackingMap(reading, pa.trainStatus, pa.language, s, showStops) { showStops = !showStops }
                         if (showStops) RouteCard(reading, s)
-                        OutlinedButton(
-                            onClick = {
-                                val advanced = reading.advance()
-                                minute = advanced.minute
-                                if (advanced.nextStop == null) liveEnabled = false
-                            },
-                            enabled = reading.nextStop != null && !accelerated,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(s.advanceNextStop) }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(
-                                onClick = {
-                                    val nextReading = reading.toggleDelay()
-                                    minute = nextReading.minute
-                                    delay = nextReading.delay
-                                },
-                                enabled = reading.nextStop != null,
-                            ) {
-                                Text(if (delay == 0) s.simulateDelay else s.clearDelay)
-                            }
-                            Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { minute = 0; delay = 0; liveSpeedOverride = null; liveStatusLabel = null; liveEnabled = false; accelerated = false }) { Text(s.reset) }
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                if (liveEnabled) liveEnabled = false
-                                else if (JourneyLiveUpdate.allowed(context)) {
-                                    notificationDenied = false
-                                    liveEnabled = true
-                                } else if (Build.VERSION.SDK_INT >= 33) {
-                                    notifications.launch(JourneyLiveUpdate.notificationPermission)
-                                } else notificationDenied = true
-                            },
-                            enabled = reading.nextStop != null,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(if (liveEnabled) s.stopLiveUpdate else s.enableLiveUpdate) }
                         if (notificationDenied) Text(s.enableNotifHint, color = Muted)
                     }
             }
