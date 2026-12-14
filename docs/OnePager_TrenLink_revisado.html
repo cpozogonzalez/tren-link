@@ -3,63 +3,372 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrenLink | Onepager revisado</title>
+<title>TrenLink | One-Pager Consolidado</title>
 <style>
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
-  :root { --red:#c8102e; --ink:#20242b; --muted:#5e6671; --pale:#f4f5f7; --line:#e4e6e9; --green:#237553; }
-  body { margin:0; background:#e9eaed; color:var(--ink); font:11pt/1.42 Arial, Helvetica, sans-serif; }
-  .page { width:210mm; min-height:297mm; margin:14px auto; padding:9mm 13mm 8mm; background:#fff; display:flex; flex-direction:column; }
-  .topline { display:flex; justify-content:space-between; align-items:center; margin-bottom:5mm; color:var(--muted); font-size:8.5pt; letter-spacing:.08em; text-transform:uppercase; }
-  .brand { display:flex; align-items:center; gap:8px; color:var(--red); font-weight:700; letter-spacing:0; text-transform:none; font-size:12pt; }
-  .brand-mark { width:25px; height:25px; border:3px solid var(--red); border-radius:50%; display:grid; place-items:center; font-size:10px; }
-  .hero { border-radius:13px; padding:6mm 8mm; background:var(--red); color:white; position:relative; overflow:hidden; }
-  .hero:after { content:""; position:absolute; width:95mm; height:95mm; border:1px solid rgba(255,255,255,.18); border-radius:50%; right:-40mm; top:-54mm; box-shadow:0 0 0 18mm rgba(255,255,255,.04),0 0 0 37mm rgba(255,255,255,.035); }
-  .kicker { font-size:9pt; font-weight:700; text-transform:uppercase; letter-spacing:.13em; opacity:.88; margin:0 0 3mm; }
-  h1 { font-size:24pt; line-height:1.04; letter-spacing:-.03em; margin:0 0 2mm; max-width:155mm; }
-  .hero p { margin:0; font-size:10.5pt; max-width:155mm; line-height:1.32; }
-  .sections { display:grid; grid-template-columns:repeat(2,1fr); gap:2.5mm; margin-top:4mm; }
-  .item { padding:2.7mm 3.2mm; border:1px solid var(--line); border-radius:9px; background:#fff; }
-  .item h2 { display:flex; gap:2mm; align-items:baseline; margin:0 0 1mm; font-size:10pt; line-height:1.15; }
-  .item h2 b { color:var(--red); font-size:9pt; }
-  .item p { margin:0; font-size:8.8pt; color:#454c55; line-height:1.32; }
-  .item.solution { background:#fff8f9; border-color:#f1c7d0; }
-  .ble-flow { margin-top:3mm; padding:3mm 4mm; border-radius:10px; background:#f5f2fa; }
-  .ble-title { margin:0 0 2mm; color:var(--red); font-size:10pt; font-weight:700; }
-  .flow { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:2mm; align-items:center; }
-  .flow span { padding:2mm; border-radius:6px; background:#fff; text-align:center; font-size:8.3pt; font-weight:700; }
-  .flow b { color:var(--red); font-size:11pt; }
-  .ble-note { margin:2mm 0 0; color:#454c55; font-size:8.2pt; line-height:1.28; }
-  .renfe-value { margin-top:3mm; padding:2.8mm 4mm; border-left:3px solid var(--red); background:#fff8f9; font-size:8.8pt; line-height:1.3; }
-  .renfe-value strong { color:var(--red); }
-  footer { display:flex; justify-content:space-between; gap:8mm; align-items:center; margin-top:2.5mm; padding-top:1.5mm; border-top:1px solid var(--line); color:var(--muted); font-size:7.2pt; }
-  @media print { body { background:#fff; } .page { margin:0; box-shadow:none; } }
+  :root {
+    --brand: #5B064B;
+    --brand-mid: #830065;
+    --accent: #064E91;
+    --ink: #0F0F0F;
+    --body: #343A43;
+    --muted: #676C73;
+    --pale: #F6F6F8;
+    --tint: #F3E8F0;
+    --line: #D8DDE4;
+  }
+  body {
+    margin: 0;
+    background: #E9EAED;
+    color: var(--ink);
+    font: 9.2pt/1.34 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, Helvetica, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    margin: 10px auto;
+    padding: 8mm 11mm 7mm;
+    background: #FFF;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3.5mm;
+    color: var(--muted);
+    font-size: 7.8pt;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--brand);
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 11.5pt;
+  }
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border: 2.5px solid var(--brand);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 9.5pt;
+    font-weight: 800;
+  }
+  .hero {
+    border-radius: 12px;
+    padding: 5mm 7mm 4.8mm;
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-mid) 100%);
+    color: #FFF;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero:after {
+    content: "";
+    position: absolute;
+    width: 88mm;
+    height: 88mm;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 50%;
+    right: -35mm;
+    top: -50mm;
+    box-shadow: 0 0 0 16mm rgba(255,255,255,.04), 0 0 0 32mm rgba(255,255,255,.03);
+  }
+  .kicker {
+    font-size: 7.6pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .11em;
+    color: #F3CBEB;
+    margin: 0 0 1.8mm;
+  }
+  h1 {
+    font-size: 20.5pt;
+    line-height: 1.06;
+    letter-spacing: -.025em;
+    margin: 0 0 1.8mm;
+    max-width: 162mm;
+  }
+  .hero p.lead {
+    margin: 0;
+    font-size: 9.2pt;
+    max-width: 165mm;
+    line-height: 1.3;
+    color: #FAF0F8;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4.5px;
+    margin-top: 2.5mm;
+  }
+  .pills span {
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.26);
+    border-radius: 999px;
+    padding: 1.5px 7.5px;
+    font-size: 7.1pt;
+    font-weight: 600;
+  }
+  .sections {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.3mm;
+    margin-top: 3.2mm;
+  }
+  .item {
+    padding: 2.4mm 3mm;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #FFF;
+  }
+  .item.solution {
+    grid-column: 1 / -1;
+    background: #FBF6FA;
+    border-color: #DEC1D8;
+  }
+  .item h2 {
+    display: flex;
+    gap: 1.8mm;
+    align-items: baseline;
+    margin: 0 0 1mm;
+    font-size: 9pt;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .item h2 b {
+    color: var(--brand);
+    font-size: 8.5pt;
+  }
+  .item p {
+    margin: 0;
+    font-size: 8pt;
+    color: var(--body);
+    line-height: 1.3;
+  }
+  .sol-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.2mm;
+    margin-top: 1.6mm;
+  }
+  .sol-pill {
+    background: #FFF;
+    border: 1px solid #E5D0E0;
+    border-radius: 6px;
+    padding: 1.8mm 2.3mm;
+  }
+  .sol-pill strong {
+    display: block;
+    font-size: 7.7pt;
+    color: var(--brand);
+    margin-bottom: 0.6mm;
+  }
+  .sol-pill span {
+    display: block;
+    font-size: 7.5pt;
+    color: var(--body);
+    line-height: 1.26;
+  }
+  .ble-flow {
+    margin-top: 2.6mm;
+    padding: 2.5mm 3.4mm;
+    border-radius: 9px;
+    background: var(--tint);
+    border: 1px solid #E2CCE0;
+  }
+  .ble-title {
+    margin: 0 0 1.6mm;
+    color: var(--brand);
+    font-size: 8.6pt;
+    font-weight: 800;
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 2mm;
+    align-items: center;
+  }
+  .flow span {
+    padding: 1.6mm 2mm;
+    border-radius: 6px;
+    background: #FFF;
+    text-align: center;
+    font-size: 7.8pt;
+    font-weight: 700;
+    color: var(--ink);
+    border: 1px solid #E8DAE6;
+  }
+  .flow b {
+    color: var(--brand);
+    font-size: 10pt;
+  }
+  .ble-note {
+    margin: 1.5mm 0 0;
+    color: var(--body);
+    font-size: 7.5pt;
+    line-height: 1.26;
+  }
+  .renfe-value {
+    margin-top: 2.4mm;
+    padding: 2.4mm 3.4mm;
+    border-left: 3.5px solid var(--brand);
+    background: var(--pale);
+    border-radius: 0 7px 7px 0;
+    font-size: 7.9pt;
+    line-height: 1.28;
+    color: var(--body);
+  }
+  .renfe-value strong {
+    color: var(--brand);
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.8mm;
+    margin-top: 1.6mm;
+  }
+  .kpi {
+    background: #FFF;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1.3mm 1.8mm;
+  }
+  .kpi b {
+    display: block;
+    font-size: 7.3pt;
+    color: var(--brand);
+  }
+  .kpi span {
+    font-size: 7.1pt;
+    color: var(--muted);
+    line-height: 1.2;
+    display: block;
+  }
+  footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 6mm;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 1.8mm;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 6.9pt;
+  }
+  @media print {
+    body { background: #FFF; }
+    .page { margin: 0; box-shadow: none; }
+  }
 </style>
 </head>
 <body>
 <main class="page">
-  <div class="topline"><div class="brand"><span class="brand-mark">T</span> TrenLink</div><div>Hackathon Renfe · Onepager</div></div>
+  <div class="topline">
+    <div class="brand"><span class="brand-mark">T</span> TrenLink</div>
+    <div>Hackathon Renfe Digital 2026 · One-Pager Consolidado</div>
+  </div>
+
   <section class="hero">
-    <p class="kicker">Reto elegido · Viajes de larga distancia · Accesibilidad</p>
-    <h1>Avisos importantes, incluso sin cobertura.</h1>
-    <p>TrenLink propone emitir avisos del tren por Bluetooth BLE y mostrarlos en la app, como canal local alternativo a los que necesitan conexión.</p>
+    <p class="kicker">Reto 01 · Información al viajero en tiempo real · Transversal: Accesibilidad</p>
+    <h1>Confianza en cada kilómetro, incluso sin cobertura.</h1>
+    <p class="lead">Balizas Bluetooth Low Energy (BLE) económicas y de rápido despliegue a bordo que llevan avisos en tiempo real, subtítulos y traducciones a la Nueva App de Renfe, sin depender de la red móvil.</p>
+    <div class="pills">
+      <span>Eje central: Confianza</span>
+      <span>Fase 1: Alta Velocidad y Media/Larga Distancia</span>
+      <span>Auriculares · Extranjeros (6 idiomas) · Accesibilidad</span>
+      <span>BLE barato y rápido</span>
+    </div>
   </section>
+
   <section class="sections">
-    <article class="item"><h2><b>01</b> Reto elegido</h2><p>Mejorar la información en tiempo real durante viajes de larga distancia, sobre todo ante incidencias, con avisos accesibles y un canal alternativo sin cobertura móvil.</p></article>
-    <article class="item"><h2><b>02</b> Problema</h2><p>Sin conexión o con la red saturada, el aviso puede no llegar. En una incidencia, la falta de información clara y a tiempo reduce la confianza. Auriculares, ruido, dificultades auditivas o idioma también pueden ocultar el mensaje.</p></article>
-    <article class="item"><h2><b>03</b> Usuario</h2><p>Viajeros de larga distancia, especialmente quienes usan auriculares, personas con dificultades auditivas y visitantes internacionales. La propuesta puede aplicarse también a Cercanías y estaciones.</p></article>
-    <article class="item solution"><h2><b>04</b> Idea de solución · diferencial BLE</h2><p>La baliza transmite avisos de incidencias en tiempo real por Bluetooth de bajo consumo (BLE); la app cercana los recibe y crea una notificación, incluso sin Internet, datos móviles o Wi-Fi. Mensajes claros, coherentes y consistentes ayudan a mantener la confianza. Requiere Bluetooth, app y permisos. Complementa —no sustituye— los canales actuales.</p></article>
-    <article class="item"><h2><b>05</b> Datos · pendiente de validar</h2><p>Falta validar con Renfe las fuentes, el formato y la actualización de los avisos, incluidos los listados de intervención/Sertren. La demo usa rutas de ejemplo y avisos generados localmente.</p></article>
-    <article class="item"><h2><b>06</b> Modalidad · M3 · demo funcional</h2><p>En Android: el portátil prepara y traduce el aviso a seis idiomas; un pequeño emisor Bluetooth (Pico 2 W) lo transmite al móvil, que muestra el mensaje. Wi-Fi local es otra vía de prueba.</p></article>
-    <article class="item"><h2><b>07</b> Ayuda</h2><p>Validar fuentes operativas e integración, alcance BLE dentro del tren, recepción con la app cerrada y comprensión con viajeros y personal.</p></article>
+    <article class="item">
+      <h2><b>01</b> Reto elegido</h2>
+      <p><strong>Reto 01 (Información en tiempo real)</strong> + transversal <strong>Reto 03 (Accesibilidad e inclusión)</strong>. Foco inicial en <strong>Alta Velocidad, Larga y Media Distancia</strong> para acompañar al viajero ante incidencias, incluso sin cobertura móvil.</p>
+    </article>
+
+    <article class="item">
+      <h2><b>02</b> Problema</h2>
+      <p>En túneles, zonas rurales o red saturada, el aviso no llega justo cuando hay una incidencia y <strong>se rompe la confianza en Renfe</strong>. Además, <strong>auriculares</strong> (caso masivo), ruido, dificultades auditivas o idioma ocultan la megafonía.</p>
+    </article>
+
+    <article class="item">
+      <h2><b>03</b> Usuario y hoja de ruta</h2>
+      <p><strong>Fase 1:</strong> viajeros a bordo de <strong>AV y Media/Larga Distancia</strong> (tren 100 % Renfe), impactando a la vez en <strong>auriculares</strong>, <strong>extranjeros</strong> (6 idiomas) y <strong>accesibilidad</strong>. <strong>Fase 2:</strong> extensión natural a <strong>Cercanías y estaciones</strong>.</p>
+    </article>
+
+    <article class="item solution">
+      <h2><b>04</b> Idea de solución · Diferencial BLE</h2>
+      <p>La baliza embarcada transmite avisos de incidencias y megafonía subtitulada/traducida por <strong>Bluetooth de bajo consumo (BLE)</strong>; la <strong>Nueva App de Renfe</strong> (potenciando su <em>Modo Tren</em>) recibe el broadcast y muestra una notificación local sin Internet, datos ni Wi-Fi. Mensajes claros y coherentes que <strong>complementan —no sustituyen—</strong> megafonía, pantallas ni personal.</p>
+      <div class="sol-grid">
+        <div class="sol-pill">
+          <strong>BLE económico y ultrarrápido</strong>
+          <span>Hardware de pocos euros por nodo y despliegue en semanas sin obras ni tocar sistemas críticos; válido para toda la flota.</span>
+        </div>
+        <div class="sol-pill">
+          <strong>Impulso a descargar la App</strong>
+          <span>Al subir, BLE activa alertas si ya tienes la app; si no, invita en un toque a descargarla (proximidad + QR/NFC App Clip y PlayRenfe).</span>
+        </div>
+        <div class="sol-pill">
+          <strong>Inclusión multi-segmento</strong>
+          <span>Un mismo aviso llega en texto, vibración y 6 idiomas a viajeros con auriculares, turistas extranjeros y personas sordas o ciegas.</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="item">
+      <h2><b>05</b> Datos</h2>
+      <p><strong>Renfe Open Data</strong> (GTFS / GTFS-RT) y <strong>LTV de Adif</strong> para contexto del viaje + validar con Renfe integración con <strong>listados de intervención / Sertren</strong> (que ya funciona sin red). La demo etiqueta rutas y avisos locales como simulados.</p>
+    </article>
+
+    <article class="item">
+      <h2><b>06</b> Modalidad · M3 · Demo funcional</h2>
+      <p>Prototipo real en <strong>Android</strong>: el portátil transcribe/revisa el aviso y lo traduce a <strong>seis idiomas</strong>; un emisor Bluetooth de bajo coste (<strong>Raspberry Pi Pico 2 W</strong>) lo emite por BLE al móvil sin datos móviles. Wi-Fi local como vía alternativa de prueba.</p>
+    </article>
+
+    <article class="item">
+      <h2><b>07</b> Ayuda de mentores</h2>
+      <p>Validar fuentes operativas (<strong>Sertren / intervención</strong>) y encaje con <strong>Modo Tren</strong> y <strong>PlayRenfe</strong>; contrastar alcance BLE por coche (ej. <strong>serie S-103</strong>), recepción con la app cerrada/en segundo plano y claridad con viajeros y personal.</p>
+    </article>
   </section>
+
   <section class="ble-flow">
-    <p class="ble-title">Diferenciación · el aviso viaja por Bluetooth, no por la red móvil</p>
-    <div class="flow"><span>Aviso del tren</span><b>→</b><span>Broadcast BLE local</span><b>→</b><span>App Renfe muestra notificación</span></div>
-    <p class="ble-note">La emisión BLE puede llegar en una zona sin Internet, datos móviles o Wi-Fi. El móvil necesita Bluetooth activo y la app con permisos. La baliza no envía una push de servidor: la app recibe el broadcast y presenta el aviso. Aplicable a larga distancia, otros servicios y estaciones.</p>
+    <p class="ble-title">Diferenciación · el aviso viaja por Bluetooth local, no por la red móvil</p>
+    <div class="flow">
+      <span>Aviso del tren (Sertren / megafonía)</span>
+      <b>→</b>
+      <span>Broadcast BLE local (barato y rápido)</span>
+      <b>→</b>
+      <span>App Renfe (alerta en 6 idiomas, sin red)</span>
+    </div>
+    <p class="ble-note">Funciona en túneles y zonas sin Internet, datos móviles ni Wi-Fi. La baliza no envía una <em>push</em> de servidor: la app cercana recibe el broadcast BLE y genera la notificación local (requiere Bluetooth activo y permisos). Escalable después a Cercanías y estaciones.</p>
   </section>
-  <div class="renfe-value"><strong>Valor para Renfe:</strong> añadir una vía local de comunicación cuando la conexión no acompaña, mejorar la comprensión del aviso y apoyar al personal sin sustituir los canales existentes.</div>
-  <footer><span>TrenLink · Hackathon Renfe · prototipo M3</span><span>Datos, permisos, alcance BLE e integración requieren validación.</span></footer>
+
+  <section class="renfe-value">
+    <strong>Valor para Renfe y medición de impacto:</strong> refuerza la <strong>confianza</strong> en incidencias, llega a múltiples segmentos con coste mínimo, apoya al personal e impulsa descargas de la Nueva App de Renfe.
+    <div class="kpis">
+      <div class="kpi"><b>Continuidad sin red</b><span>% del trayecto informado en zonas sin 4G/5G</span></div>
+      <div class="kpi"><b>Alcance inclusivo</b><span>Lectura de avisos en &lt;30 s (auriculares / idiomas)</span></div>
+      <div class="kpi"><b>Adopción de la App</b><span>Descargas y activaciones al embarcar</span></div>
+      <div class="kpi"><b>Confianza y soporte</b><span>NPS de información y menos consultas a tripulación</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>TrenLink · Hackathon Renfe Digital 2026 · Modalidad M3</span>
+    <span>Datos operativos (Sertren), permisos del SO, alcance BLE e integración requieren validación en piloto.</span>
+  </footer>
 </main>
 </body>
 </html>
