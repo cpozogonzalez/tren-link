@@ -43,13 +43,6 @@ En túneles, tramos rurales o momentos de red saturada, las apps dejan de actual
 - **Adopción de la app:** *En Ruta* aporta información útil del viaje como valor añadido en el móvil.
 - **Confianza y soporte:** facilita la difusión inmediata de las comunicaciones y apoya al personal a bordo.
 
-**Mockup conceptual de notificación:**
-
-> **Incidencia · Aviso local**  
-> Información de tu tren  
-> Tu tren circula con retraso. Recibirás aquí las próximas actualizaciones.  
-> *Recibido por BLE · sin conexión*
-
 ---
 
 ## 05 · Datos
