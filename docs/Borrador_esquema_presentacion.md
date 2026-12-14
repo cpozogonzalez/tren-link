@@ -36,7 +36,7 @@
 **Objetivo:** presentar el reto que abordamos y delimitar el foco inicial.
 
 - Equipo 1 · Reto 01: informar mejor; Reto 03: incluir a más personas.
-- Foco inicial: Alta Velocidad y Media/Larga Distancia.
+- Foco inicial: larga distancia.
 - Oportunidad: añadir un canal local que mantenga los avisos disponibles cuando falla la conexión.
 
 **Visual sugerido:** canales de información actuales y una nueva vía BLE a bordo.
@@ -55,9 +55,9 @@
 
 **Objetivo:** mostrar un foco concreto y el alcance que podría tener después.
 
-- **Fase 1:** viajeros a bordo de Alta Velocidad y Media/Larga Distancia.
+- Viajeros a bordo de un tren de larga distancia.
 - Personas con auriculares, personas con dificultades auditivas y visitantes que necesitan recibir el aviso en su idioma.
-- **Fase 2:** valorar la extensión a Cercanías y estaciones.
+- Mención breve al cierre: el mismo canal podría aplicarse en Cercanías y estaciones.
 
 **Visual sugerido:** tres situaciones de viaje: auriculares, barrera auditiva y barrera de idioma.
 
@@ -82,9 +82,9 @@
 4. El aviso puede mostrarse como texto claro y en el idioma seleccionado.
 
 - El broadcast BLE no es una push enviada por un servidor: la app recibe el mensaje y crea el aviso en el móvil.
-- El esquema visual propone un despliegue en un AVE S-103 y una baliza por coche. El alcance dibujado es orientativo.
+- Usar el esquema de larga distancia para seguir el aviso desde su emisión a bordo hasta el móvil del viajero.
 
-**Recurso:** [esquema BLE editable del AVE S-103](trenlink-ble.html).  
+**Idea visual para esta diapositiva:** [cómo funciona TrenLink a bordo de un tren de larga distancia](trenlink-ble-larga-distancia-generico.html).  
 **Visual sugerido:** tren → baliza BLE → móvil con la pantalla En Ruta.
 
 ## 6. La demo funcional M3
@@ -96,7 +96,7 @@
 - La app demo Android lo recibe y muestra una notificación, incluso con los datos móviles y el Wi-Fi desactivados.
 - El Wi-Fi local queda como vía alternativa de demostración.
 
-**Visual sugerido:** hacer una prueba en directo: emitir un aviso, apagar la conexión móvil y enseñar cómo aparece en Android.
+**Visual sugerido:** desactivar los datos móviles y el Wi-Fi, mantener Bluetooth activo y emitir un aviso. Medir desde que el interventor pulsa enviar hasta que aparece la notificación.
 
 ## 7. Valor para viajeros y Renfe
 
@@ -107,7 +107,7 @@
 - Apoyo a interventores y otros canales; no sustituye al personal ni a la megafonía.
 - Posibilidad de unificar y registrar avisos para análisis, si se integra con las fuentes operativas.
 
-**Indicadores posibles:** continuidad de la información sin cobertura, tiempo hasta recibir el aviso, comprensión por idioma y confianza declarada por los viajeros.
+La confianza del viajero y el incentivo para usar la app son beneficios esperados alineados con los objetivos de Renfe. El tiempo de recepción sí se puede observar en la demo.
 
 ## 8. Datos, validación y piloto
 
@@ -116,7 +116,7 @@
 - **Fuentes para estudiar:** Renfe Open Data (GTFS/GTFS-RT), datos de Adif sobre limitaciones de velocidad y listados de intervención/Sertren.
 - **Pendiente:** validar acceso, formato y actualización de las fuentes e integración con En Ruta y PlayRenfe.
 - Probar alcance BLE por coche, recepción en segundo plano, permisos y fiabilidad de los mensajes y traducciones.
-- Empezar con un piloto acotado en Alta Velocidad/Media-Larga Distancia y valorar después Cercanías y estaciones.
+- Empezar con un piloto en un trayecto de larga distancia.
 
 **Ayuda que pedir a mentores:** contactos y validación de fuentes operativas, condiciones técnicas a bordo y diseño de un piloto medible.
 
