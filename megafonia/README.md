@@ -10,13 +10,13 @@ Desde esta carpeta, con uv, curl, CMake y compilador C++ instalados, ejecuta una
 systemd-run --user --unit=trenlink-pa --collect --working-directory="$PWD" "$PWD/.venv/bin/python" server.py
 ```
 
-Abre [la consola del interventor](http://127.0.0.1:8765) en el portátil y permite el micrófono. La consola muestra la IP de la red. Graba hasta 30 segundos y pulsa **Terminar**. Revisa la transcripción y la propuesta, corrige el texto o ajusta las reglas y pulsa **Aplicar reglas**. **Enviar al móvil** publica el texto visible. En pantalla completa pulsa espacio para empezar y terminar, y Escape para revisar. El envío automático es opcional y se detiene si cambian las cifras. Los modelos pueden confundir estaciones y números.
+Abre [la consola del interventor](http://127.0.0.1:8765) en el portátil y permite el micrófono. Graba hasta 30 segundos y pulsa **Terminar**. Revisa la transcripción y la propuesta, corrige el texto o ajusta las reglas y pulsa **Aplicar reglas**. **Enviar al móvil** publica el texto visible. En pantalla completa pulsa espacio para empezar y terminar, y Escape para revisar. El envío automático es opcional y se detiene si cambian las cifras. Los modelos pueden confundir estaciones y números.
 
-La consola solo escucha en loopback. Los viajeros leen por HTTP el último texto durante 90 segundos en `http://IP:8766/latest`. El audio se procesa en memoria. Usa una red local de demostración con acceso al puerto TCP 8766. La difusión es pública, sin autenticación. **Retirar** detiene nuevas entregas. Los avisos ya recibidos continúan en el historial del móvil. Para parar el servicio temporal usa `systemctl --user stop trenlink-pa`.
+La consola escucha en el portátil, en 127.0.0.1:8765. El audio se procesa en memoria. La Pico difunde el último texto durante 90 segundos mediante TrenLink. La difusión es pública. **Retirar** detiene nuevas entregas. Los avisos ya recibidos continúan en el historial del móvil. Para parar el servicio temporal usa `systemctl --user stop trenlink-pa`.
 
 ## Android
 
-En MZA Cercanías abre **Megafonía en vivo** y concede los permisos. Con el teléfono y el portátil en la misma red, escribe la IP privada, sin puerto, y pulsa **Wi-Fi**. Para probar la radio pulsa **TrenLink** con la Pico conectada al portátil. Elige un canal por vez. Mantén abierta la vista de recepción durante el pitch. La aplicación agrupa los avisos consecutivos idénticos. Pulsa **Parar** para terminar la escucha.
+En MZA Cercanías abre **Megafonía en vivo** y concede los permisos. La escucha de TrenLink comienza al entrar en la pantalla. Conecta la Pico al portátil por USB y mantén abierta la vista de recepción durante el pitch. La aplicación agrupa los avisos consecutivos idénticos. Pulsa **Parar** para terminar la escucha y **Escuchar TrenLink** para reanudarla.
 
 ## Sonda Pico 2 W
 

@@ -58,7 +58,7 @@ class MainActivity:ComponentActivity(){
                     if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)
                         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),5)
                 }
-                LaunchedEffect(j.screen,j.step,j.customCard,j.signal,j.wave,j.pmr,j.coach,j.lang,j.wifi,j.history.firstOrNull()?.id){
+                LaunchedEffect(j.screen,j.step,j.customCard,j.signal,j.wave,j.pmr,j.coach,j.lang,j.history.firstOrNull()?.id){
                     j.record()
                     alerts.update(j)
                 }
@@ -160,13 +160,10 @@ class MainActivity:ComponentActivity(){
                     }
                     T("Baliza simulada · ${if(!signal)"Sin señal" else receive()?.let{"Tren ${it.train}"} ?: "Estación de ${route.stops.first()}"}")
                     T("El icono de ondas señala la información local de TrenLink. La demo funciona sin datos móviles.",15,false,Gray)
-                    T("Recepción de locuciones",16,true)
-                    H{Chip("TrenLink",!wifi){wifi=false};Chip("Wi-Fi",wifi){wifi=true}}
                     Action(if(signal)"Simular pérdida de señal" else "Recuperar señal"){signal=!signal;sheet=""}
                 }
                 "Megafonía"->{
                     Languages(j)
-                    H{Chip("TrenLink",!wifi){wifi=false};Chip("Wi-Fi",wifi){wifi=true}}
                     if(signal)Action("Recibir locución por $transport"){demoTranscript()}
                     history.forEach{n->V(Modifier.fillMaxWidth().background(Fog,Round).padding(16.dp)){
                         T("${n.time}   ·   ${n.source}",13,true,Green)

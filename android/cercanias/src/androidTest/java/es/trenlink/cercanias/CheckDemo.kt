@@ -30,7 +30,6 @@ class CheckDemo:Instrumentation(){
             for(r in routes){
                 reverse=r.stops.first()=="Atocha"
                 choose(r)
-                wifi=false
                 check(transport=="TrenLink")
                 screen=Screen.Platform
                 record()
@@ -41,9 +40,8 @@ class CheckDemo:Instrumentation(){
                 step=2
                 record()
                 check(packet?.best(false)==5)
-                wifi=true
                 demoTranscript()
-                check(history.size==4 && history.first().source=="Wi-Fi")
+                check(history.size==4 && history.first().source=="TrenLink")
                 signal=false
                 demoTranscript()
                 check(history.size==4 && packet==null)

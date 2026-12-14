@@ -1,7 +1,6 @@
 from pathlib import Path
 import io
 import re
-import socket
 import threading
 import time
 import zlib
@@ -15,11 +14,9 @@ from llama_cpp import Llama
 
 ROOT = Path(__file__).parent
 console = Flask("operador", static_folder=None)
-feed = Flask("viajeros", static_folder=None)
 console.config["MAX_CONTENT_LENGTH"] = 4_000_000
 inference = threading.Lock()
 publish_lock = threading.Lock()
-latest = {}
 rules = "Elimina muletillas y repeticiones. Corrige puntuación. Mantén estaciones, horas, vías y motivos. Escribe un aviso breve en español."
 asr = WhisperModel(str(ROOT/"models/whisper"), device="cpu", compute_type="int8", cpu_threads=4)
 editor = Llama(model_path=str(ROOT/"models/qwen.gguf"), n_ctx=1536, n_threads=4, verbose=False, chat_format="chatml")
@@ -65,13 +62,7 @@ def index():
 
 @console.get("/config")
 def config():
-    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
-        try:
-            sock.connect(("192.0.2.1",80))
-            address=sock.getsockname()[0]
-        except OSError:
-            address="Sin red"
-    return dict(ip=address, rules=rules)
+    return dict(rules=rules)
 
 @console.post("/process")
 def process():
@@ -89,30 +80,19 @@ def process():
 
 @console.post("/publish")
 def publish():
-    global latest
     text=request.form.get("text","").strip()
     raw=text.encode()
     if not 0<len(raw)<=448:
         return {"error":"El aviso debe ocupar entre 1 y 448 bytes."},400
     with publish_lock:
         identifier=zlib.crc32(raw)
-        latest=dict(id=identifier,text=text,expires=time.time()+90)
         sent=send_probe(identifier.to_bytes(4,"big")+raw)
     return dict(probe=sent)
 
 @console.post("/clear")
 def clear():
-    global latest
     with publish_lock:
-        latest={}
-        send_probe(None)
-    return {}
-
-@feed.get("/latest")
-def current():
-    event=latest
-    return (event if event.get("expires",0)>time.time() else {}),200,{"Cache-Control":"no-store"}
+        return dict(probe=send_probe(None))
 
 if __name__=="__main__":
-    threading.Thread(target=serve,args=(feed,),kwargs=dict(host="0.0.0.0",port=8766),daemon=True).start()
     serve(console,host="127.0.0.1",port=8765)

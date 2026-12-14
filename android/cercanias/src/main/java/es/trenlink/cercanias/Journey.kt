@@ -29,7 +29,6 @@ class Journey(val routes:List<Route>){
     var reverse by mutableStateOf(false)
     var route by mutableStateOf(routes.first())
     var customCard by mutableStateOf(false)
-    var wifi by mutableStateOf(false)
     val history=mutableStateListOf<Notice>()
     var signal by mutableStateOf(true)
     var pmr by mutableStateOf(false)
@@ -73,7 +72,7 @@ class Journey(val routes:List<Route>){
     }
     fun translated(es:String,en:String,fr:String)=listOf(es,en,fr)
     val announcement get()=history.firstOrNull()?.texts?.get(lang) ?: messageTexts[lang]
-    val transport get()=if(wifi)"Wi-Fi" else "TrenLink"
+    val transport get()="TrenLink"
     fun receiveTranscript(n:Notice){
         if(!signal || n.texts.size!=3 || n.texts.any{it.isBlank()} || history.firstOrNull()?.id==n.id)return
         history.add(0,n)

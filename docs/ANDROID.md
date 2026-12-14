@@ -2,12 +2,16 @@
 
 Android 8 o posterior. El paquete independiente `es.trenlink.cercanias` lleva firma de desarrollo y puede convivir con la app comercial. La aplicación funciona en modo avión.
 
+## Recepción real
+
+Abre **Megafonía en vivo** desde la portada para escuchar la [sonda TrenLink](../megafonia/README.md). El guion siguiente describe el simulador de viaje.
+
 ## Guion para el pitch
 
 1. Elige **Por Sol → C-3** o **Por Recoletos → C-2**. La doble flecha intercambia Atocha y Chamartín. El mapa y las paradas muestran el tramo elegido. Consulta [DATOS.md](ANDROID_DATOS.md) para los 21 ejemplos y las particularidades de la C-1 y los enlaces C-8.
 2. Pulsa **Seguir trayecto** y permite las notificaciones. Entra otro tren antes del tuyo. Pulsa **Simular cambio de vía** y después **Detectar mi tren**. Solo se muestra la ocupación si coincide la identificación del tren.
 3. Estás frente al coche 3. El 5 tiene un 22 % de ocupación. Pulsa **Simular subida** para que el 2 pase a ser el más libre. Toca cualquier coche para cambiar tu posición. Pulsa de nuevo **Simular subida** y alterna **Solo PMR** para comparar la recomendación general y la de acceso adaptado.
-4. Abre **Megafonía**, selecciona **Wi-Fi** y pulsa **Recibir locución**. El historial conserva el origen y la hora. ES, EN y FR cambian los subtítulos. Pulsa la insignia verde **TrenLink** para simular una interrupción. Los avisos ya recibidos siguen disponibles.
+4. Abre **Megafonía**, pulsa **Recibir locución**. El historial conserva el origen y la hora. ES, EN y FR cambian los subtítulos. Pulsa la insignia verde **TrenLink** para simular una interrupción. Los avisos ya recibidos siguen disponibles.
 5. Pulsa **Ya estoy a bordo**. El viaje dura 40 o 60 segundos. Pulsa **Pausar** y **Obras** para mantener el aviso de limitación a 25 km/h mientras enseñas la pantalla de bloqueo. Toca el panel negro para ver las paradas y la fila de ocupación para abrir los servicios. **Continuar** reanuda el viaje y **Siguiente parada** permite saltar al próximo punto.
 6. **Terminar** vuelve al planificador y retira el aviso del sistema.
 

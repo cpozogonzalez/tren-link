@@ -5,21 +5,15 @@ import android.annotation.SuppressLint
 import android.app.*
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.*
-import android.content.Context
 import android.os.Build
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.*
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.zip.CRC32
 
 class Fragments {
@@ -42,41 +36,12 @@ class Fragments {
     }
 }
 
-private fun readFeed(ip:String):Pair<Long,String>? {
-    val bytes=ip.split('.').map{it.toInt()}
-    require(bytes.size==4 && bytes.all{it in 0..255})
-    require(bytes[0]==10 || bytes.take(2)==listOf(192,168) || bytes[0]==172 && bytes[1] in 16..31)
-    val address=bytes.joinToString(".")
-    val conn=URL("http://$address:8766/latest").openConnection() as HttpURLConnection
-    try {
-        conn.instanceFollowRedirects=false
-        conn.connectTimeout=1800
-        conn.readTimeout=1800
-        require(conn.responseCode==200)
-        val body=conn.inputStream.bufferedReader().use { reader ->
-            val buffer=CharArray(4096)
-            var length=0
-            while(length<buffer.size){
-                val n=reader.read(buffer,length,buffer.size-length)
-                if(n<0) break
-                length+=n
-            }
-            String(buffer,0,length)
-        }
-        val obj=JSONObject(body)
-        if (!obj.has("id")) return null
-        return obj.getLong("id") to obj.getString("text").take(448)
-    } finally {conn.disconnect()}
-}
-
 @SuppressLint("MissingPermission")
 @Composable fun LivePA(close:()->Unit){
     BackHandler(onBack=close)
     val c=LocalContext.current
-    val prefs=remember{c.getSharedPreferences("pa",0)}
-    var ip by remember{mutableStateOf(prefs.getString("ip","").orEmpty())}
     var connection by remember{mutableStateOf("")}
-    var status by remember{mutableStateOf("Elige cómo recibir los avisos")}
+    var status by remember{mutableStateOf("Preparando TrenLink")}
     val history=remember{mutableStateListOf<Pair<Long,String>>()}
     fun receive(item:Pair<Long,String>,source:String){
         if(history.firstOrNull()?.first==item.first) return
@@ -96,21 +61,14 @@ private fun readFeed(ip:String):Pair<Long,String>? {
         if(it.filterKeys{k->k!=POST_NOTIFICATIONS}.values.all{ok->ok}) connection="radio"
         else status="Autoriza los dispositivos cercanos para recibir avisos"
     }
-    val notify=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){}
-    LaunchedEffect(connection){
-        if(connection.isEmpty() || connection=="radio") return@LaunchedEffect
-        while(isActive){
-            try{
-                val item=withContext(Dispatchers.IO){readFeed(connection)}
-                status="Conectado · $connection"
-                if(item!=null) receive(item,"Wi-Fi")
-            }catch(e:Exception){
-                if(e is CancellationException) throw e
-                status="Reintentando · Comprueba la IP y la red local"
-            }
-            delay(1000)
-        }
+    fun startListening(){
+        grant.launch(when{
+                    Build.VERSION.SDK_INT>=33->arrayOf(BLUETOOTH_SCAN,BLUETOOTH_CONNECT,POST_NOTIFICATIONS)
+                    Build.VERSION.SDK_INT>=31->arrayOf(BLUETOOTH_SCAN,BLUETOOTH_CONNECT)
+                    else->arrayOf(ACCESS_FINE_LOCATION)
+                })
     }
+    LaunchedEffect(Unit){startListening()}
     DisposableEffect(connection){
         if(connection!="radio") return@DisposableEffect onDispose{}
         val decoder=Fragments()
@@ -131,23 +89,9 @@ private fun readFeed(ip:String):Pair<Long,String>? {
     }
     V(Modifier.fillMaxSize().background(White).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),16){
         Header("Megafonía en vivo",close)
-        OutlinedTextField(ip,{ip=it.trim()},label={T("IP del portátil")},singleLine=true,modifier=Modifier.fillMaxWidth())
         H{
-            Chip("Wi-Fi",connection.isNotEmpty()&&connection!="radio"){
-                if(ip.isNotEmpty() && ip.all{it.isDigit()||it=='.'}){
-                    if(Build.VERSION.SDK_INT>=33)notify.launch(POST_NOTIFICATIONS)
-                    prefs.edit().putString("ip",ip).apply()
-                    connection=ip
-                } else status="Escribe la IP local del portátil"
-            }
-            Chip("TrenLink",connection=="radio"){
-                grant.launch(when{
-                    Build.VERSION.SDK_INT>=33->arrayOf(BLUETOOTH_SCAN,BLUETOOTH_CONNECT,POST_NOTIFICATIONS)
-                    Build.VERSION.SDK_INT>=31->arrayOf(BLUETOOTH_SCAN,BLUETOOTH_CONNECT)
-                    else->arrayOf(ACCESS_FINE_LOCATION)
-                })
-            }
-            if(connection!="") Chip("Parar"){connection="";status="Desconectado"}
+            if(connection=="radio") Chip("Parar"){connection="";status="Desconectado"}
+            else Chip("Escuchar TrenLink",true){startListening()}
         }
         T(status,14,true,Gray)
         history.forEachIndexed{i,p->T(p.second,if(i==0)24 else 17,i==0,Ink,Modifier.fillMaxWidth().background(Fog,Round).padding(18.dp))}

@@ -11,8 +11,8 @@ android {
         minSdk = 26
         testInstrumentationRunner = "es.trenlink.cercanias.CheckDemo"
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.1.1"
     }
     buildFeatures { compose = true }
     compileOptions {
