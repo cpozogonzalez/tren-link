@@ -103,6 +103,8 @@ class MainActivity:ComponentActivity(){
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun App(j:Journey,permission:()->Unit)=with(j){
+    var live by rememberSaveable {mutableStateOf(false)}
+    if(live){LivePA{live=false};return@with}
     var sheet by remember{mutableStateOf("")}
     val back:()->Unit={
         playing=false
@@ -121,7 +123,7 @@ class MainActivity:ComponentActivity(){
         },label="Navegación"){page->
             Column(Modifier.fillMaxSize().background(White)){
                 when(page){
-                    Screen.Plan->Planner(j)
+                    Screen.Plan->Planner(j){live=true}
                     Screen.Detail->{
                         Header("Detalle de trayecto",back)
                         Detail(j)
@@ -178,12 +180,12 @@ class MainActivity:ComponentActivity(){
     }
 }
 
-@Composable fun ColumnScope.Planner(j:Journey)=with(j){
+@Composable fun ColumnScope.Planner(j:Journey,openPA:()->Unit)=with(j){
     var via by rememberSaveable {mutableStateOf("Todas")}
     H(Modifier.fillMaxWidth().padding(16.dp,12.dp)){
         I(R.drawable.logo_cercanias,34,Color.Unspecified)
         T("MZA Cercanías",17,true,m=Modifier.weight(1f))
-        T("Madrid · Demo",13,true,Gray)
+        Chip("Megafonía en vivo",true,openPA)
     }
     V(Modifier.fillMaxWidth().background(Fog).padding(16.dp),12){
         T("¿A dónde quieres ir?",21,true)

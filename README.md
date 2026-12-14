@@ -4,6 +4,7 @@ Prototipo de información al viajero con verificación del tren, seguimiento del
 
 | Carpeta | Contenido |
 | --- | --- |
+| [megafonía](megafonia/) | Consola de grabación, modelos locales y firmware de la sonda Pico 2 W. |
 | [android/](android/) | MZA Cercanías, demo Android con 21 recorridos Chamartín–Atocha, ocupación por coche y tarjeta de seguimiento. |
 | [ios/](ios/) | App SwiftUI, extensión de Live Activities, paquete Swift y simulador de balizas para macOS. |
 | [docs/](docs/) | Guías de compilación y demostración, fuentes de datos y protocolo BLE. |

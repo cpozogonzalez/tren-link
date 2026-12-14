@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrenLink · Megafonía</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f2f6;color:#17151a;font:17px system-ui}main{max-width:1250px;margin:auto;padding:3vw}header,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}b{font-size:23px}b span{color:#d71921}small{color:#595964}section{border-radius:26px;padding:3vw;background:white}#stage{background:#211b28;color:white;min-height:38vh;display:flex;flex-direction:column;justify-content:space-between}#stage small{color:#ded9e2}#message{font-size:clamp(28px,3.8vw,60px);font-weight:600;letter-spacing:-.03em;line-height:1.13;overflow-wrap:anywhere;margin:32px 0}article{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}button{border:none;background:#19161e;color:white;font:600 16px system-ui;padding:14px 21px;border-radius:32px;cursor:pointer}button:disabled{opacity:.45;cursor:default}#record{background:#d51923}#send{background:#007553}textarea{font:inherit;width:100%;margin:12px 0;border:1px solid #cac8ce;padding:14px;border-radius:14px;resize:vertical}#state{color:#94edcf}details{margin-top:16px}summary{cursor:pointer}#warn{color:#954515}#stage:fullscreen{overflow:auto;border-radius:0;padding:7vw}#stage:fullscreen #message{font-size:clamp(32px,5vw,85px)}@media(max-width:780px){article{grid-template-columns:1fr}}
+</style>
+<main>
+<header><b><span>◉</span> TrenLink · Megafonía</b><small id="ip"></small><button id="full">Pantalla completa</button></header>
+<section id="stage"><header><b>MZA Cercanías</b><small>Demo · En pantalla completa, pulsa espacio para grabar o parar</small></header>
+<div id="message" aria-live="polite">Próximo aviso de megafonía</div>
+<div id="state" role="status">Preparado para grabar</div></section>
+<article>
+<section><b>Interventor</b>
+<textarea id="original" rows="4" placeholder="Graba una locución o escribe un aviso de prueba" aria-label="Transcripción"></textarea>
+<nav><button id="record">● Grabar</button><button id="process">Aplicar reglas</button></nav>
+<details><summary>Reglas de redacción</summary><textarea id="rules" maxlength="400" rows="5" aria-label="Reglas"></textarea></details></section>
+<section><b>Aviso al viajero</b>
+<textarea id="result" rows="4" aria-label="Texto para publicar" placeholder="El aviso aparecerá aquí para revisarlo"></textarea>
+<nav><button id="send" disabled>Enviar al móvil</button><button id="clear">Retirar</button><small id="count"></small></nav>
+<p id="warn"></p>
+<label><input type="checkbox" id="auto"> Enviar automáticamente tras procesar</label></section>
+</article></main>
+<script>
+const el=id=>document.getElementById(id)
+const statusText=text=>el('state').textContent=text
+let recorder,timer,busy=false
+function refresh(){
+ const text=el('result').value.trim(), size=new TextEncoder().encode(text).length
+ el('count').textContent=size+' / 448 bytes'
+ el('message').textContent=text||'Próximo aviso de megafonía'
+ el('send').disabled=busy||!size||size>448
+}
+function lock(flag){
+ busy=flag
+ for(const name of ['process','record','clear','original','result','auto'])el(name).disabled=flag
+ refresh()
+}
+async function request(path,data){
+ const response=await fetch('/'+path,{method:'POST',headers:{'X-TrenLink':'1'},body:data})
+ if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'Error de procesamiento. Revisa la grabación.')
+ return response.json()
+}
+async function send(){
+ const form=new FormData()
+ form.set('text',el('result').value)
+ lock(true)
+ try{
+ const reply=await request('publish',form)
+ statusText(reply.probe?'Publicado por Wi-Fi y TrenLink':'Publicado por Wi-Fi · Sonda sin confirmar')
+ }catch(e){statusText(e.message)}finally{lock(false)}
+}
+async function processAudio(blob){
+ const form=new FormData()
+ form.set('rules',el('rules').value)
+ if(blob)form.set('audio',blob,'voz.webm')
+ else form.set('text',el('original').value)
+ el('result').value=''
+ el('warn').textContent=''
+ lock(true)
+ statusText(blob?'Transcribiendo y redactando en el portátil…':'Aplicando reglas…')
+ try{
+ const reply=await request('process',form)
+ el('original').value=reply.original
+ el('result').value=reply.result
+ if(reply.changed)el('warn').textContent='Las cifras han cambiado. Comprueba vías, horarios y números de tren.'
+ statusText('Vista previa · Pendiente de envío')
+ lock(false)
+ if(el('auto').checked&&!reply.changed&&!el('send').disabled)await send()
+ }catch(e){statusText(e.message)}finally{lock(false)}
+}
+el('record').onclick=async()=>{
+ if(recorder?.state==='recording'){clearTimeout(timer);recorder.stop();return}
+ try{
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ recorder=new MediaRecorder(stream)
+ const audio=[]
+ recorder.ondataavailable=e=>audio.push(e.data)
+ recorder.onstop=()=>{
+ stream.getTracks().forEach(t=>t.stop())
+ el('record').textContent='● Grabar'
+ processAudio(new Blob(audio,{type:recorder.mimeType}))
+ }
+ recorder.start()
+ el('original').value=''
+ el('result').value=''
+ lock(true)
+ el('record').disabled=false
+ el('record').textContent='■ Terminar'
+ statusText('Grabando · Hasta 30 segundos')
+ timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},30000)
+ }catch(e){statusText('Revisa el permiso del micrófono en localhost')}
+}
+document.addEventListener('keydown',event=>{
+ if(event.code==='Space' && !event.repeat && document.fullscreenElement){
+  event.preventDefault()
+  el('record').click()
+ }
+})
+el('send').onclick=send
+el('process').onclick=()=>processAudio()
+el('result').oninput=()=>{refresh();statusText('Vista previa · Pendiente de envío')}
+el('full').onclick=()=>el('stage').requestFullscreen()
+el('clear').onclick=async()=>{
+ await request('clear',new FormData())
+ el('original').value=el('result').value=el('warn').textContent=''
+ refresh();statusText('Aviso retirado')
+}
+fetch('/config').then(r=>r.json()).then(data=>{
+ el('ip').textContent='IP para Android · '+data.ip
+ el('rules').value=data.rules
+})
+</script></html>
