@@ -38,7 +38,7 @@ internal object JourneyLiveUpdate {
             .setSmallIcon(R.drawable.ic_train_front)
             .setContentTitle("AVE Madrid → Granada")
             .setContentText(announcement ?: description)
-            .setSubText(if (announcement == null) "Demo" else "TrenLink · Demo")
+            .setSubText("Demo")
             .setContentIntent(open)
             .setCategory(Notification.CATEGORY_NAVIGATION)
             .setVisibility(Notification.VISIBILITY_PUBLIC)

@@ -22,7 +22,7 @@ class TrenLinkService : Service() {
         }
         override fun onScanFailed(code: Int) {
             scanner = null
-            pa.status = "Reconectando TrenLink ($code)"
+            pa.status = "Reconectando ($code)"
         }
     }
     private val monitor = object : Runnable {
@@ -38,7 +38,7 @@ class TrenLinkService : Service() {
                     current.startScan(listOf(filter), ScanSettings.Builder()
                         .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
                     scanner = current
-                    pa.status = "Escuchando TrenLink"
+                    pa.status = null
                 }
             } catch (_: SecurityException) {
                 stopSelf()
@@ -55,8 +55,8 @@ class TrenLinkService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(channel, "Recepción TrenLink", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        startForeground(604, Notification.Builder(this, channel).setSmallIcon(R.drawable.ic_train_front)
-            .setContentTitle("TrenLink · Madrid → Granada").setContentText("Escucha de megafonía activa")
+        startForeground(604, Notification.Builder(this, channel).setSmallIcon(R.drawable.ic_live_broadcast).setColor(0xff08783f.toInt())
+            .setContentTitle("Madrid → Granada").setContentText("Escucha de megafonía activa")
             .setOngoing(true).setContentIntent(open).build())
         if (!pa.listening) {
             pa.listening = true

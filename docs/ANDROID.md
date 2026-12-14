@@ -41,6 +41,6 @@ El módulo `enruta` abre el billete de demostración del AVE 02076, coche 5, pla
 
 1. Abre **MZA · En ruta** y permite los dispositivos cercanos y las notificaciones. El billete inicia la escucha de TrenLink.
 2. Elige el idioma junto a Megafonía. Desde la [consola](../megafonia/README.md) envía «Próxima parada, Córdoba». El aviso aparece en el billete y como notificación ampliable.
-3. La Live Update se activa al abrir el billete con permisos. Cada aviso de TrenLink actualiza el seguimiento y genera una notificación independiente. El servicio de escucha continúa en segundo plano hasta que pulses **Pausar escucha** o fuerces el cierre. La promoción depende de Android.
+3. La Live Update se activa al abrir el billete con permisos. Cada aviso de TrenLink actualiza el seguimiento y genera una notificación independiente. El servicio de escucha continúa en segundo plano hasta que fuerces el cierre. La promoción depende de Android.
 
 Desde `android/` ejecuta `./gradlew :enruta:assembleDebug` e instala `enruta/build/outputs/apk/debug/enruta-debug.apk`.

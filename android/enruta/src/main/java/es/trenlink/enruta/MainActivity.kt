@@ -152,7 +152,11 @@ private fun RouteDemo() {
                     }
                     Text("En ruta", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    Text("TrenLink · Demo", color = Purple, style = MaterialTheme.typography.labelMedium)
+                    if (pa.listening && pa.status == null) {
+                        Icon(painterResource(R.drawable.ic_live_broadcast),
+                            contentDescription = "Megafonía en directo",
+                            modifier = Modifier.size(24.dp), tint = Color(0xff08783f))
+                    }
                 }
                 AnnouncementPanel(pa)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

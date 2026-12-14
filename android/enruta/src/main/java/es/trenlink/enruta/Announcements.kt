@@ -3,8 +3,6 @@ package es.trenlink.enruta
 import android.Manifest.permission.*
 import android.annotation.SuppressLint
 import android.app.*
-import android.bluetooth.BluetoothManager
-import android.bluetooth.le.*
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -27,20 +25,15 @@ internal class Announcements(
         private var instance: Announcements? = null
         fun get(context: Context) = instance ?: Announcements(context.applicationContext).also { instance = it }
     }
-    var requestStart: () -> Unit = {}
     var updateTrip: (String?) -> Unit = {}
-    fun listen(enabled: Boolean) {
-        prefs.edit().putBoolean("enabled", enabled).apply()
-        val intent = Intent(context, TrenLinkService::class.java)
-        if (enabled) context.startForegroundService(intent)
-        else context.stopService(intent)
+    fun startListening() {
+        context.startForegroundService(Intent(context, TrenLinkService::class.java))
     }
-    val enabled get() = prefs.getBoolean("enabled", true)
     private val prefs = context.getSharedPreferences("announcements", Context.MODE_PRIVATE)
     private val initial = prefs.getString("language", context.resources.configuration.locales[0].language)
     var language by mutableIntStateOf(languageCodes.indexOf(initial).coerceAtLeast(0))
         private set
-    var status by mutableStateOf("Preparando TrenLink")
+    var status by mutableStateOf<String?>(null)
     var listening by mutableStateOf(false)
     private val messages = mutableStateListOf<Pair<Long, Map<String,String>>>()
     val captions get() = messages.mapNotNull { it.second[languageCodes[language]] }
@@ -59,7 +52,7 @@ internal class Announcements(
         val translations = decodeNotice(item.second) ?: return
         messages.add(0,item.first to translations)
         if (messages.size > 20) messages.removeAt(messages.lastIndex)
-        status = "TrenLink conectado"
+        status = null
         prefs.edit().putLong("last", item.first).apply()
         notifyPassenger(item.first)
     }
@@ -100,16 +93,10 @@ internal class Announcements(
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (JourneyLiveUpdate.allowed(context)) currentUpdate(pa.latest)
         if (permissions.filter { it != POST_NOTIFICATIONS }.all { context.checkSelfPermission(it) == 0 }) {
-            pa.listen(true)
+            pa.startListening()
         } else pa.status = "Autoriza los dispositivos cercanos"
     }
-    DisposableEffect(request) {
-        pa.requestStart = { request.launch(permissions) }
-        onDispose { pa.requestStart = {} }
-    }
-    LaunchedEffect(Unit) {
-        if (pa.enabled) request.launch(permissions) else pa.status = "Escucha pausada"
-    }
+    LaunchedEffect(Unit) { request.launch(permissions) }
     return pa
 }
 
@@ -128,9 +115,8 @@ internal class Announcements(
                 }
             }
         }
-        Text(pa.status,color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
-        TextButton(onClick={ if (pa.listening) pa.listen(false) else pa.requestStart() }) {
-            Text(if (pa.listening) "Pausar escucha" else "Activar escucha")
+        pa.status?.let {
+            Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
         }
         pa.latest?.let { Text(it,style=MaterialTheme.typography.bodyLarge) }
         if (pa.captions.size>1) {
