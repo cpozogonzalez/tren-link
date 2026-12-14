@@ -3,7 +3,9 @@ package es.trenlink.interventor
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
+import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
+import android.bluetooth.le.AdvertiseSettings
 import android.bluetooth.le.AdvertisingSet
 import android.bluetooth.le.AdvertisingSetCallback
 import android.bluetooth.le.AdvertisingSetParameters
@@ -14,6 +16,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class LocalBleStatus(
     val active: Boolean = false,
@@ -32,21 +36,27 @@ data class LocalBleStatus(
 )
 
 /**
- * Direct phone-to-phone BLE broadcaster that emulates the Raspberry Pi Pico 2 W (`megafonia/pico/main.py`)
- * using Android's `BluetoothLeAdvertiser.startAdvertisingSet` in legacy non-connectable mode.
+ * Direct phone-to-phone BLE broadcaster that mirrors the Pico 2 W at-least-once delivery strategy
+ * (`megafonia/pico/main.py`):
  *
- * Emits byte-for-byte identical Manufacturer Specific Data (`0xFFFF`):
- * - `TL\x02\x04` + CRC32(4) + index(1) + count(1) + chunk(<=14)  (PA v2 fragments)
- * - `TL\x02\x05` + TrainStatus(11)                                (Train Status v2 single-frame)
+ * - Legacy non-connectable advertisements with Manufacturer ID `0xFFFF`:
+ *   - `TL\x02\x04` + CRC32(4) + index(1) + count(1) + chunk(<=14)  (PA v2 fragments, 120 s TTL)
+ *   - `TL\x02\x05` + TrainStatus(11)                                (Train Status v2 single-frame, 10 min TTL)
+ * - Uses `AdvertisingSet` (`INTERVAL_MIN` = 100 ms, `TX_POWER_HIGH`) with 320 ms dwell per fragment
+ *   (~3-4 radio transmissions across channels 37/38/39 per fragment per pass), alternating
+ *   forward/reverse passes + 55 ms inter-pass anti-aliasing jitter, and automatic radio recovery.
+ * - Falls back automatically to legacy `startAdvertising` if `startAdvertisingSet` is unavailable.
  */
 class LocalBleBroadcaster(private val context: Context) {
 
     companion object {
         private const val TAG = "TrenLinkLocalBLE"
         private const val MANUFACTURER_ID = 0xFFFF
-        private const val FRAME_DWELL_MS = 140L
-        private const val STATUS_DWELL_MS = 180L
-        private const val PASS_JITTER_MS = 35L
+        // Android AdvertisingSetParameters.INTERVAL_MIN is 160 * 0.625ms = 100ms,
+        // so 320ms dwell guarantees 3-4 transmissions per fragment per pass across all 3 BLE channels.
+        private const val FRAME_DWELL_MS = 320L
+        private const val STATUS_DWELL_MS = 360L
+        private const val PASS_JITTER_MS = 55L
         private const val PA_BROADCAST_MS = 120_000L
         private const val STATUS_BROADCAST_MS = 600_000L
         private const val STATUS_EVERY_N_PA_FRAMES = 4
@@ -86,6 +96,9 @@ class LocalBleBroadcaster(private val context: Context) {
     private var paDeadlineMs: Long = 0L
 
     @Volatile
+    private var paVersion: Int = 0
+
+    @Volatile
     private var statusFrame: ByteArray? = null
 
     @Volatile
@@ -96,8 +109,10 @@ class LocalBleBroadcaster(private val context: Context) {
 
     private var broadcastJob: Job? = null
     private var currentSet: AdvertisingSet? = null
-    private var currentCallback: AdvertisingSetCallback? = null
+    private var currentSetCallback: AdvertisingSetCallback? = null
+    private var currentLegacyCallback: AdvertiseCallback? = null
     private var currentAdvertiser: BluetoothLeAdvertiser? = null
+    private var useLegacyApiFallback = false
 
     fun hasAdvertisePermission(): Boolean {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
@@ -119,6 +134,7 @@ class LocalBleBroadcaster(private val context: Context) {
 
         paFrames = frames
         paDeadlineMs = SystemClock.elapsedRealtime() + PA_BROADCAST_MS
+        paVersion++
         ensureLoopRunning()
         _status.value = LocalBleStatus(
             active = true,
@@ -209,6 +225,7 @@ class LocalBleBroadcaster(private val context: Context) {
             var position = 0
             var passNum = 0
             var txCounter = 0
+            var seenPaVersion = paVersion
             var lastPayloadSent: ByteArray? = null
 
             try {
@@ -219,6 +236,15 @@ class LocalBleBroadcaster(private val context: Context) {
                     }
                     if (statusFrame != null && now >= statusDeadlineMs) {
                         statusFrame = null
+                    }
+
+                    // Reset fragment cursor cleanly whenever a new PA announcement is published
+                    if (paVersion != seenPaVersion) {
+                        seenPaVersion = paVersion
+                        position = 0
+                        passNum = 0
+                        txCounter = 0
+                        lastPayloadSent = null
                     }
 
                     val activePa = paFrames
@@ -238,7 +264,7 @@ class LocalBleBroadcaster(private val context: Context) {
                     val dwellMs: Long
                     if (sendStatusNow && activeStatus != null) {
                         frameToSend = activeStatus
-                        dwellMs = if (activePa.isEmpty()) 400L else STATUS_DWELL_MS
+                        dwellMs = if (activePa.isEmpty()) 500L else STATUS_DWELL_MS
                     } else {
                         val count = activePa.size
                         if (position >= count) position = 0
@@ -254,9 +280,16 @@ class LocalBleBroadcaster(private val context: Context) {
                         }
                     }
 
-                    if (lastPayloadSent == null || !lastPayloadSent.contentEquals(frameToSend) || currentSet == null) {
-                        updateAdvertisingFrame(frameToSend)
-                        lastPayloadSent = frameToSend
+                    val radioActive = if (useLegacyApiFallback) currentLegacyCallback != null else currentSet != null
+                    if (!radioActive || lastPayloadSent == null || !lastPayloadSent.contentEquals(frameToSend)) {
+                        val ok = pushFrameToRadio(frameToSend)
+                        if (ok) {
+                            lastPayloadSent = frameToSend
+                        } else {
+                            // Brief backoff before retrying radio initialization
+                            delay(250L)
+                            continue
+                        }
                     }
                     delay(dwellMs)
                 }
@@ -267,24 +300,37 @@ class LocalBleBroadcaster(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    private fun updateAdvertisingFrame(manufacturerPayload: ByteArray) {
+    private suspend fun pushFrameToRadio(manufacturerPayload: ByteArray): Boolean {
         val data = AdvertiseData.Builder()
             .setIncludeDeviceName(false)
             .setIncludeTxPowerLevel(false)
             .addManufacturerData(MANUFACTURER_ID, manufacturerPayload)
             .build()
 
-        val activeSet = currentSet
-        if (activeSet != null) {
-            runCatching { activeSet.setAdvertisingData(data) }
-                .onFailure { err ->
-                    Log.w(TAG, "setAdvertisingData failed, restarting set: ${err.message}")
-                    stopRadioInternal()
-                }
-            if (currentSet != null) return
+        if (!useLegacyApiFallback) {
+            val activeSet = currentSet
+            if (activeSet != null) {
+                val updated = runCatching { activeSet.setAdvertisingData(data) }
+                if (updated.isSuccess) return true
+                Log.w(TAG, "setAdvertisingData failed, restarting set: ${updated.exceptionOrNull()?.message}")
+                stopRadioInternal()
+            }
+
+            val started = startAdvertisingSetSync(data)
+            if (started) return true
+            Log.w(TAG, "startAdvertisingSet unavailable/failed; falling back to legacy startAdvertising")
+            useLegacyApiFallback = true
         }
 
-        val advertiser = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeAdvertiser ?: return
+        return startLegacyAdvertisingSync(data)
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun startAdvertisingSetSync(data: AdvertiseData): Boolean {
+        stopRadioInternal()
+        val advertiser = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeAdvertiser
+            ?: return false
+
         val params = AdvertisingSetParameters.Builder()
             .setLegacyMode(true)
             .setConnectable(false)
@@ -293,13 +339,16 @@ class LocalBleBroadcaster(private val context: Context) {
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH)
             .build()
 
+        val deferred = CompletableDeferred<Boolean>()
         val cb = object : AdvertisingSetCallback() {
             override fun onAdvertisingSetStarted(advertisingSet: AdvertisingSet?, txPower: Int, status: Int) {
                 if (status == ADVERTISE_SUCCESS && advertisingSet != null) {
                     currentSet = advertisingSet
+                    deferred.complete(true)
                 } else {
                     Log.w(TAG, "onAdvertisingSetStarted failed with status=$status")
                     currentSet = null
+                    deferred.complete(false)
                 }
             }
 
@@ -310,13 +359,55 @@ class LocalBleBroadcaster(private val context: Context) {
             }
         }
         currentAdvertiser = advertiser
-        currentCallback = cb
-        runCatching {
+        currentSetCallback = cb
+        val call = runCatching {
             advertiser.startAdvertisingSet(params, data, null, null, null, cb)
-        }.onFailure { err ->
-            Log.w(TAG, "startAdvertisingSet failed: ${err.message}")
-            currentCallback = null
         }
+        if (call.isFailure) {
+            Log.w(TAG, "startAdvertisingSet threw: ${call.exceptionOrNull()?.message}")
+            stopRadioInternal()
+            return false
+        }
+        val ok = withTimeoutOrNull(1500L) { deferred.await() } ?: false
+        if (!ok) stopRadioInternal()
+        return ok
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun startLegacyAdvertisingSync(data: AdvertiseData): Boolean {
+        stopRadioInternal()
+        delay(15L)
+        val advertiser = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeAdvertiser
+            ?: return false
+
+        val settings = AdvertiseSettings.Builder()
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
+            .setConnectable(false)
+            .setTimeout(0)
+            .build()
+
+        val deferred = CompletableDeferred<Boolean>()
+        val cb = object : AdvertiseCallback() {
+            override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
+                deferred.complete(true)
+            }
+
+            override fun onStartFailure(errorCode: Int) {
+                Log.w(TAG, "Legacy startAdvertising failed with errorCode=$errorCode")
+                deferred.complete(false)
+            }
+        }
+        currentAdvertiser = advertiser
+        currentLegacyCallback = cb
+        val call = runCatching { advertiser.startAdvertising(settings, data, cb) }
+        if (call.isFailure) {
+            stopRadioInternal()
+            return false
+        }
+        val ok = withTimeoutOrNull(1500L) { deferred.await() } ?: false
+        if (!ok) stopRadioInternal()
+        return ok
     }
 
     private fun stopRadio() {
@@ -328,12 +419,17 @@ class LocalBleBroadcaster(private val context: Context) {
     @SuppressLint("MissingPermission")
     private fun stopRadioInternal() {
         val adv = currentAdvertiser
-        val cb = currentCallback
+        val setCb = currentSetCallback
+        val legacyCb = currentLegacyCallback
         currentSet = null
-        currentCallback = null
+        currentSetCallback = null
+        currentLegacyCallback = null
         currentAdvertiser = null
-        if (adv != null && cb != null) {
-            runCatching { adv.stopAdvertisingSet(cb) }
+        if (adv != null && setCb != null) {
+            runCatching { adv.stopAdvertisingSet(setCb) }
+        }
+        if (adv != null && legacyCb != null) {
+            runCatching { adv.stopAdvertising(legacyCb) }
         }
     }
 }
