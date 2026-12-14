@@ -26,12 +26,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     testOptions {
         unitTests.isReturnDefaultValues = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
@@ -43,7 +45,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("com.google.mediapipe:tasks-genai:0.10.35")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

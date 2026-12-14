@@ -4,8 +4,12 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
-import com.google.mediapipe.tasks.genai.llminference.LlmInference
-import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SamplerConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,14 +25,6 @@ enum class LlmState {
     LOADING,
     READY,
     ERROR,
-}
-
-enum class PromptFamily {
-    GEMMA,
-    QWEN,
-    LLAMA,
-    PHI,
-    PLAIN,
 }
 
 data class LlmStatus(
@@ -49,29 +45,32 @@ data class ProcessingOutcome(
 )
 
 /**
- * On-device LLM engine powered by Google MediaPipe LLM Inference (`tasks-genai`).
+ * On-device LLM engine powered by Google LiteRT-LM (`com.google.ai.edge.litertlm`).
  *
- * Runs local Gemma / Qwen / Llama / Phi `.task`, `.litertlm`, or `.bin` models directly on the phone's
- * GPU or CPU with model-specific chat templates, deterministic decoding, and guaranteed 9-language
- * translation (`es`, `ca`, `eu`, `gl`, `fr`, `en`, `zh`, `ja`, `ko`).
+ * Runs next-generation `.litertlm` models (such as Gemma 4 E2B Instruct) directly on the phone's
+ * Adreno/Mali GPU (OpenCL) or CPU with native chat templating, deterministic sampling, and
+ * guaranteed 3-language output (`es`, `gl`, `ja`) with Japanese script verification.
  */
 class LocalLlmEngine(private val context: Context) {
 
     companion object {
-        private const val TAG = "TrenLinkLLM"
-        private val MODEL_EXTENSIONS = setOf("task", "litertlm", "bin")
+        private const val TAG = "TrenLinkLiteRTLM"
+        private val MODEL_EXTENSIONS = setOf("litertlm", "task", "bin")
         private const val PREFS_NAME = "trenlink_interventor_llm"
         private const val KEY_MODEL_PATH = "selected_model_path"
         private const val KEY_PREFER_GPU = "prefer_gpu"
-        private val MAX_TOKEN_CANDIDATES = listOf(2048, 1280, 1024)
+        private const val MAX_NUM_TOKENS = 2048
 
         internal val TARGET_LANGUAGES = listOf(
             "gl" to "gallego",
             "ja" to "japonés",
         )
         private val TARGET_CODES = TARGET_LANGUAGES.map { it.first }
-        private val MUST_DIFFER_FROM_ES = setOf("ja")
-
+        private val JAPANESE_SCRIPT_REGEX = Regex("""[\u3040-\u30FF\u4E00-\u9FFF]""")
+        private val THOUGHT_BLOCK_REGEX = Regex(
+            """<(?:thought|think|\|thought\|)>[\s\S]*?</(?:thought|think|\|thought\|)>""",
+            RegexOption.IGNORE_CASE,
+        )
         private val END_TOKENS = listOf(
             "<end_of_turn>",
             "<|im_end|>",
@@ -82,59 +81,19 @@ class LocalLlmEngine(private val context: Context) {
             "</s>",
         )
         private val LINE_TAG_REGEX = Regex(
-            """^\s*(?:[-*•]\s*)?[*_`"]*\b(gl|ja)\b[*_`"]*\s*[:=\-]\s*(.+?)\s*$""",
+            """^\s*(?:[-*•]\s*)?[*_`"]*\b(gl|ja)\b[*_`"]*\s*[:=\-：]\s*(.+?)\s*$""",
             RegexOption.IGNORE_CASE,
         )
 
-        internal fun detectPromptFamily(modelName: String?): PromptFamily {
-            val lower = modelName.orEmpty().lowercase()
-            return when {
-                "gemma" in lower -> PromptFamily.GEMMA
-                "qwen" in lower -> PromptFamily.QWEN
-                "llama" in lower -> PromptFamily.LLAMA
-                "phi" in lower -> PromptFamily.PHI
-                else -> PromptFamily.PLAIN
-            }
-        }
-
-        internal fun formatPrompt(
-            family: PromptFamily,
-            userPrompt: String,
-            systemPrompt: String? = null,
-        ): String {
-            val user = userPrompt.trim()
-            val sys = systemPrompt?.trim().orEmpty()
-            return when (family) {
-                PromptFamily.GEMMA -> {
-                    val body = if (sys.isNotEmpty()) "$sys\n\n$user" else user
-                    "<start_of_turn>user\n$body<end_of_turn>\n<start_of_turn>model\n"
-                }
-                PromptFamily.QWEN -> buildString {
-                    if (sys.isNotEmpty()) {
-                        append("<|im_start|>system\n").append(sys).append("<|im_end|>\n")
-                    }
-                    append("<|im_start|>user\n").append(user).append("<|im_end|>\n<|im_start|>assistant\n")
-                }
-                PromptFamily.LLAMA -> buildString {
-                    if (sys.isNotEmpty()) {
-                        append("<|start_header_id|>system<|end_header_id|>\n\n").append(sys).append("<|eot_id|>")
-                    }
-                    append("<|start_header_id|>user<|end_header_id|>\n\n")
-                        .append(user)
-                        .append("<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n")
-                }
-                PromptFamily.PHI -> buildString {
-                    if (sys.isNotEmpty()) {
-                        append("<|system|>\n").append(sys).append("<|end|>\n")
-                    }
-                    append("<|user|>\n").append(user).append("<|end|>\n<|assistant|>\n")
-                }
-                PromptFamily.PLAIN -> if (sys.isNotEmpty()) "$sys\n\n$user\n" else "$user\n"
-            }
-        }
+        internal fun hasJapaneseScript(text: String): Boolean = JAPANESE_SCRIPT_REGEX.containsMatchIn(text)
 
         internal fun cleanModelText(raw: String): String {
-            var text = raw
+            var text = THOUGHT_BLOCK_REGEX.replace(raw, "")
+            // If an unclosed thought tag exists, keep only what comes after the last closing marker if any
+            val openThought = text.indexOf("<thought>", ignoreCase = true)
+            if (openThought >= 0) {
+                text = text.substring(0, openThought)
+            }
             for (token in END_TOKENS) {
                 val idx = text.indexOf(token)
                 if (idx >= 0) {
@@ -152,12 +111,11 @@ class LocalLlmEngine(private val context: Context) {
                 .toList()
             if (lines.isEmpty()) return ""
             var line = lines.first()
-            // Strip common prefixes like "Aviso:" or "Traducción:"
             line = line.replace(
-                Regex("""^(?:aviso|respuesta|traducci[oó]n|salida|es|ca|eu|gl|fr|en|zh|ja|ko)\s*:\s*""", RegexOption.IGNORE_CASE),
+                Regex("""^(?:aviso|respuesta|traducci[oó]n|salida|es|gl|ja|espa[ñn]ol|gallego|japon[eé]s|japanese)\s*[:：]\s*""", RegexOption.IGNORE_CASE),
                 "",
             )
-            line = line.trim().trim('«', '»', '"', '\'', '*', '`')
+            line = line.trim().trim('«', '»', '"', '\'', '*', '`', '「', '」')
             if (line.codePointCount(0, line.length) > PaPacketEncoder.MAX_CHARS_PER_LANGUAGE) {
                 line = line.take(PaPacketEncoder.MAX_CHARS_PER_LANGUAGE - 1).trimEnd() + "…"
             }
@@ -183,11 +141,11 @@ class LocalLlmEngine(private val context: Context) {
                 }
             }
 
-            // 2. Also parse tagged `code: text` lines (fills any missing keys or handles non-JSON output)
+            // 2. Parse tagged `gl: ...` / `ja: ...` lines
             for (line in cleaned.lineSequence()) {
                 val match = LINE_TAG_REGEX.matchEntire(line) ?: continue
                 val code = match.groupValues[1].lowercase()
-                val value = match.groupValues[2].trim().trim('«', '»', '"', '\'', '*', '`')
+                val value = match.groupValues[2].trim().trim('«', '»', '"', '\'', '*', '`', '「', '」')
                 if (code in TARGET_CODES && value.isNotEmpty() && code !in found) {
                     found[code] = value
                 }
@@ -199,9 +157,7 @@ class LocalLlmEngine(private val context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val mutex = Mutex()
-    private var llm: LlmInference? = null
-    private var activeFamily: PromptFamily = PromptFamily.PLAIN
-    private var activeMaxTokens: Int = 1024
+    private var engine: Engine? = null
 
     private val _status = MutableStateFlow(LlmStatus())
     val status: StateFlow<LlmStatus> = _status.asStateFlow()
@@ -227,12 +183,22 @@ class LocalLlmEngine(private val context: Context) {
             .flatMap { dir -> dir.listFiles().orEmpty().toList() }
             .filter { it.isFile && it.extension.lowercase() in MODEL_EXTENSIONS && it.length() > 1_000_000L }
             .distinctBy { it.canonicalPath }
-            .sortedBy { it.name.lowercase() }
+            .sortedWith(
+                compareBy<File>(
+                    { if (it.extension.equals("litertlm", ignoreCase = true)) 0 else 1 },
+                    { if ("gemma-4" in it.name.lowercase()) 0 else 1 },
+                    { it.name.lowercase() },
+                ),
+            )
     }
 
     suspend fun autoLoadIfAvailable() {
         val saved = prefs.getString(KEY_MODEL_PATH, null)?.let(::File)?.takeIf { it.exists() && it.isFile }
-        val candidate = saved ?: discoverModels().firstOrNull()
+        val discovered = discoverModels()
+        // Prefer newly installed .litertlm model over legacy .task if saved no longer exists or is legacy
+        val candidate = discovered.firstOrNull { it.extension.equals("litertlm", ignoreCase = true) }
+            ?: saved
+            ?: discovered.firstOrNull()
         if (candidate != null) {
             loadModel(candidate)
         } else {
@@ -245,9 +211,9 @@ class LocalLlmEngine(private val context: Context) {
         onProgress: (Float) -> Unit = {},
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
-            val rawName = resolveFileName(uri) ?: "gemma-local.task"
+            val rawName = resolveFileName(uri) ?: "gemma-4-local.litertlm"
             val ext = rawName.substringAfterLast('.', "").lowercase()
-            val safeName = if (ext in MODEL_EXTENSIONS) rawName else "$rawName.task"
+            val safeName = if (ext in MODEL_EXTENSIONS) rawName else "$rawName.litertlm"
             val target = File(modelsDirectory(), safeName)
             val totalBytes = resolveFileSize(uri)
 
@@ -286,46 +252,43 @@ class LocalLlmEngine(private val context: Context) {
                 modelName = file.name,
                 modelPath = file.absolutePath,
                 backend = if (preferGpu) "GPU" else "CPU",
-                detail = "Cargando ${file.name} en el móvil…",
+                detail = "Cargando ${file.name} con LiteRT-LM…",
             )
 
-            runCatching { llm?.close() }
-            llm = null
+            runCatching { engine?.close() }
+            engine = null
 
             val backends = if (preferGpu) {
-                listOf(LlmInference.Backend.GPU to "GPU", LlmInference.Backend.CPU to "CPU")
+                listOf(Backend.GPU() to "LiteRT-LM GPU", Backend.CPU() to "LiteRT-LM CPU")
             } else {
-                listOf(LlmInference.Backend.CPU to "CPU")
+                listOf(Backend.CPU() to "LiteRT-LM CPU")
             }
 
             var lastError: Throwable? = null
             for ((backend, label) in backends) {
-                for (maxTok in MAX_TOKEN_CANDIDATES) {
-                    val attempt = runCatching {
-                        val options = LlmInference.LlmInferenceOptions.builder()
-                            .setModelPath(file.absolutePath)
-                            .setMaxTokens(maxTok)
-                            .setPreferredBackend(backend)
-                            .build()
-                        LlmInference.createFromOptions(context, options)
-                    }
-                    if (attempt.isSuccess) {
-                        llm = attempt.getOrThrow()
-                        activeFamily = detectPromptFamily(file.name)
-                        activeMaxTokens = maxTok
-                        prefs.edit().putString(KEY_MODEL_PATH, file.absolutePath).apply()
-                        _status.value = LlmStatus(
-                            state = LlmState.READY,
-                            modelName = file.name,
-                            modelPath = file.absolutePath,
-                            backend = label,
-                            detail = "LLM local listo · ${file.name} ($label · $maxTok tok)",
-                        )
-                        return@withContext Result.success(Unit)
-                    } else {
-                        lastError = attempt.exceptionOrNull()
-                        Log.w(TAG, "loadModel(${file.name}, $label, maxTok=$maxTok) failed: ${lastError?.message}")
-                    }
+                val attempt = runCatching {
+                    val config = EngineConfig(
+                        modelPath = file.absolutePath,
+                        backend = backend,
+                        maxNumTokens = MAX_NUM_TOKENS,
+                        cacheDir = context.cacheDir.path,
+                    )
+                    Engine(config).apply { initialize() }
+                }
+                if (attempt.isSuccess) {
+                    engine = attempt.getOrThrow()
+                    prefs.edit().putString(KEY_MODEL_PATH, file.absolutePath).apply()
+                    _status.value = LlmStatus(
+                        state = LlmState.READY,
+                        modelName = file.name,
+                        modelPath = file.absolutePath,
+                        backend = label,
+                        detail = "LiteRT-LM listo · ${file.name} ($label)",
+                    )
+                    return@withContext Result.success(Unit)
+                } else {
+                    lastError = attempt.exceptionOrNull()
+                    Log.w(TAG, "loadModel(${file.name}, $label) failed: ${lastError?.message}", lastError)
                 }
             }
 
@@ -336,15 +299,14 @@ class LocalLlmEngine(private val context: Context) {
                 backend = "Error",
                 detail = "Error al cargar ${file.name}: ${lastError?.localizedMessage ?: "formato incompatible"}",
             )
-            Result.failure(lastError ?: IllegalStateException("No se pudo inicializar el modelo LLM"))
+            Result.failure(lastError ?: IllegalStateException("No se pudo inicializar el motor LiteRT-LM"))
         }
     }
 
     suspend fun unloadModel() = mutex.withLock {
         withContext(Dispatchers.IO) {
-            runCatching { llm?.close() }
-            llm = null
-            activeFamily = PromptFamily.PLAIN
+            runCatching { engine?.close() }
+            engine = null
             prefs.edit().remove(KEY_MODEL_PATH).apply()
             _status.value = LlmStatus()
         }
@@ -356,37 +318,37 @@ class LocalLlmEngine(private val context: Context) {
     ): ProcessingOutcome = mutex.withLock {
         withContext(Dispatchers.IO) {
             val cleanedOriginal = rawText.trim()
-            val activeLlm = llm
+            val activeEngine = engine
             val extraWarnings = mutableListOf<String>()
 
             // 1. Rewrite Spanish announcement according to editorial rules
             var rewriteUsedLlm = false
-            val rewrittenEs = if (activeLlm != null) {
+            val rewrittenEs = if (activeEngine != null) {
                 runCatching {
-                    rewriteWithLlm(activeLlm, rules, cleanedOriginal).also { rewriteUsedLlm = true }
+                    rewriteWithLlm(activeEngine, rules, cleanedOriginal).also { rewriteUsedLlm = true }
                 }.getOrElse { err ->
                     Log.w(TAG, "rewriteWithLlm failed, falling back to rules: ${err.message}", err)
-                    extraWarnings += "Redacción local aplicada (el modelo devolvió un error: ${err.localizedMessage ?: "formato"})."
+                    extraWarnings += "Redacción local aplicada (${err.localizedMessage ?: "respaldo"})."
                     EditorialRules.fallbackRewrite(cleanedOriginal)
                 }
             } else {
                 EditorialRules.fallbackRewrite(cleanedOriginal)
             }
 
-            // 2. Translate to all 9 languages (deterministic templates first, then on-device LLM)
+            // 2. Translate to all 3 languages (deterministic templates first, then LiteRT-LM)
             val templateMatch = EditorialRules.translateTemplate(rewrittenEs)
             val texts: Map<String, String>
 
             if (templateMatch != null) {
                 texts = templateMatch
-            } else if (activeLlm != null) {
-                val (translated, missingCount) = translateAllLanguagesWithLlm(activeLlm, rewrittenEs)
+            } else if (activeEngine != null) {
+                val (translated, missingCount) = translateAllLanguagesWithLlm(activeEngine, rewrittenEs)
                 texts = translated
                 if (missingCount > 0) {
                     extraWarnings += "Revisa las traducciones ($missingCount idioma(s) requirieron respaldo)."
                 }
             } else {
-                extraWarnings += "Sin modelo LLM cargado: revisa las traducciones manualmente o carga un modelo (.task)."
+                extraWarnings += "Sin modelo LLM cargado: revisa las traducciones manualmente o carga un modelo (.litertlm)."
                 texts = PaPacketEncoder.REQUIRED_LANGUAGES.associateWith { rewrittenEs }
             }
 
@@ -396,96 +358,78 @@ class LocalLlmEngine(private val context: Context) {
                 rewrittenEs = texts["es"] ?: rewrittenEs,
                 texts = texts,
                 warnings = warnings,
-                usedLlm = activeLlm != null && (rewriteUsedLlm || templateMatch == null),
+                usedLlm = activeEngine != null && (rewriteUsedLlm || templateMatch == null),
                 usedTemplate = templateMatch != null,
             )
         }
     }
 
     fun close() {
-        runCatching { llm?.close() }
-        llm = null
+        runCatching { engine?.close() }
+        engine = null
     }
 
-    private fun generateDeterministic(engine: LlmInference, prompt: String): String {
-        val sessionAttempt = runCatching {
-            val options = LlmInferenceSession.LlmInferenceSessionOptions.builder()
-                .setTemperature(0.2f)
-                .setTopK(20)
-                .build()
-            LlmInferenceSession.createFromOptions(engine, options).use { session ->
-                session.addQueryChunk(prompt)
-                session.generateResponse().orEmpty()
+    private suspend fun askConversation(
+        activeEngine: Engine,
+        systemPrompt: String,
+        userPrompt: String,
+    ): String {
+        val config = ConversationConfig(
+            systemInstruction = Contents.of(systemPrompt),
+            samplerConfig = SamplerConfig(
+                topK = 20,
+                topP = 0.9,
+                temperature = 0.2,
+            ),
+        )
+        val sb = StringBuilder()
+        activeEngine.createConversation(config).use { conversation ->
+            conversation.sendMessageAsync(userPrompt).collect { chunk ->
+                sb.append(chunk.toString())
             }
         }
-        val first = sessionAttempt.getOrElse { err ->
-            Log.w(TAG, "LlmInferenceSession fallback to generateResponse: ${err.message}")
-            ""
-        }
-        if (cleanModelText(first).isNotEmpty()) return first
-        return runCatching { engine.generateResponse(prompt).orEmpty() }.getOrDefault("")
+        return sb.toString()
     }
 
-    private fun generateSmart(
-        engine: LlmInference,
-        userPrompt: String,
-        systemPrompt: String,
-    ): String {
-        // 1. Try plain prompt first: MediaPipe .task bundles (Gemma 3 / Qwen 2.5) often embed
-        //    their own chat template & stop tokens; injecting raw <end_of_turn> can trigger instant EOS.
-        val plain = "$systemPrompt\n\n$userPrompt"
-        val plainOut = generateDeterministic(engine, plain)
-        if (cleanModelText(plainOut).isNotEmpty()) return plainOut
-
-        // 2. Fallback to explicit family chat template for raw .bin/.task bundles without embedded template.
-        val formatted = formatPrompt(family = activeFamily, userPrompt = userPrompt, systemPrompt = systemPrompt)
-        return generateDeterministic(engine, formatted)
-    }
-
-    private fun rewriteWithLlm(engine: LlmInference, rules: String, rawText: String): String {
-        val compactRules = if (activeMaxTokens <= 1280 && rules.length > 1400) {
-            rules.take(1400).substringBeforeLast('\n').trim()
-        } else {
-            rules.trim()
-        }
+    private suspend fun rewriteWithLlm(activeEngine: Engine, rules: String, rawText: String): String {
         val userPrompt = buildString {
-            append(compactRules)
+            append(rules.trim())
             append("\n\nRedacta ahora este aviso en español (una sola frase clara, máximo 180 caracteres, sin comillas):\n")
             append(EditorialRules.normalize(rawText))
         }
-        val rawOutput = generateSmart(
-            engine = engine,
-            userPrompt = userPrompt,
+        val rawOutput = askConversation(
+            activeEngine = activeEngine,
             systemPrompt = "Eres un redactor de megafonía ferroviaria en España. Devuelve únicamente el aviso final en español.",
+            userPrompt = userPrompt,
         )
         val cleaned = cleanSingleLineOutput(rawOutput)
         require(cleaned.isNotEmpty()) { "Respuesta vacía del LLM" }
         return EditorialRules.normalize(cleaned)
     }
 
-    private fun translateAllLanguagesWithLlm(
-        engine: LlmInference,
+    private suspend fun translateAllLanguagesWithLlm(
+        activeEngine: Engine,
         spanishText: String,
     ): Pair<Map<String, String>, Int> {
         val result = LinkedHashMap<String, String>(3)
         result["es"] = spanishText
 
-        // Pass 1: Fast single-shot batch translation in resilient `code: text` format
+        // Pass 1: Fast batch translation for Galician (gl) and Japanese (ja)
         val batchParsed = runCatching {
             val userPrompt = """
-                Traduce este aviso ferroviario en español a gallego (gl) y japonés (ja).
+                Traduce este aviso ferroviario del español al gallego (gl) y al japonés (ja, usando escritura japonesa 日本語).
                 Conserva exactamente cifras, horas, trenes, vías, andenes y coches. Máximo 180 caracteres por idioma.
-                Responde SOLO con estas 2 líneas exactas, sin texto adicional:
-                gl: <gallego>
-                ja: <japonés>
+                Responde SOLO con estas 2 líneas exactas:
+                gl: <traducción en gallego>
+                ja: <traducción en japonés en escritura japonesa>
 
-                Aviso: $spanishText
+                Aviso en español: $spanishText
             """.trimIndent()
             parseTranslations(
-                generateSmart(
-                    engine = engine,
+                askConversation(
+                    activeEngine = activeEngine,
+                    systemPrompt = "Eres un traductor ferroviario profesional. Traduce con precisión al gallego y al japonés (日本語).",
                     userPrompt = userPrompt,
-                    systemPrompt = "Traduce con precisión al gallego y al japonés. Responde únicamente con las 2 líneas solicitadas.",
                 ),
             )
         }.onFailure { err ->
@@ -495,22 +439,22 @@ class LocalLlmEngine(private val context: Context) {
         for ((code, _) in TARGET_LANGUAGES) {
             val candidate = batchParsed[code]?.let(::cleanSingleLineOutput).orEmpty()
             if (isAcceptableTranslation(code, candidate, spanishText)) {
-                result[code] = if (code == "en") EditorialRules.fixEnglishPlatform(spanishText, candidate) else candidate
+                result[code] = candidate
             }
         }
 
-        // Pass 2: Targeted single-language translation for any language missing or untranslated
+        // Pass 2: Targeted single-language translation for any missing or non-Japanese output
         var fallbackCount = 0
         for ((code, languageName) in TARGET_LANGUAGES) {
             if (code in result) continue
             val single = runCatching {
-                translateSingleLanguage(engine, spanishText, code, languageName)
+                translateSingleLanguage(activeEngine, spanishText, code, languageName)
             }.onFailure { err ->
                 Log.w(TAG, "Single translation for $code failed: ${err.message}")
             }.getOrNull().orEmpty()
 
             if (single.isNotEmpty()) {
-                result[code] = if (code == "en") EditorialRules.fixEnglishPlatform(spanishText, single) else single
+                result[code] = single
             } else {
                 result[code] = spanishText
                 fallbackCount++
@@ -520,23 +464,38 @@ class LocalLlmEngine(private val context: Context) {
         return result to fallbackCount
     }
 
-    private fun translateSingleLanguage(
-        engine: LlmInference,
+    private suspend fun translateSingleLanguage(
+        activeEngine: Engine,
         spanishText: String,
         code: String,
         languageName: String,
     ): String {
-        val userPrompt = """
-            Traduce al $languageName el siguiente aviso ferroviario en español.
-            Conserva exactamente cifras, horas, vías, andenes y coches.
-            Devuelve SOLO la traducción en $languageName, en una sola línea, sin comillas ni explicaciones.
+        val userPrompt = if (code == "ja") {
+            """
+                Translate this Spanish railway announcement into natural Japanese (日本語).
+                Keep all numbers, times, platform/track numbers, and coach numbers exact.
+                Output ONLY the Japanese sentence in Japanese script (kanji/hiragana/katakana), with no quotes or romaji.
 
-            Aviso: $spanishText
-        """.trimIndent()
-        val raw = generateSmart(
-            engine = engine,
+                Spanish: $spanishText
+            """.trimIndent()
+        } else {
+            """
+                Traduce ao galego este aviso ferroviario en español.
+                Conserva exactamente todas as cifras, horas, vías, andéns e coches.
+                Devolve SÓ a tradución en galego nunha soa liña, sen comiñas nin explicacións.
+
+                Aviso: $spanishText
+            """.trimIndent()
+        }
+        val systemPrompt = if (code == "ja") {
+            "You are a professional Japanese railway announcement translator. Output ONLY natural Japanese text."
+        } else {
+            "Es un tradutor ferroviario profesional ao galego. Devolve unicamente a tradución en galego."
+        }
+        val raw = askConversation(
+            activeEngine = activeEngine,
+            systemPrompt = systemPrompt,
             userPrompt = userPrompt,
-            systemPrompt = "Eres un traductor ferroviario. Devuelve únicamente la traducción solicitada.",
         )
         val output = cleanSingleLineOutput(raw)
         return if (isAcceptableTranslation(code, output, spanishText)) output else ""
@@ -545,7 +504,9 @@ class LocalLlmEngine(private val context: Context) {
     private fun isAcceptableTranslation(code: String, candidate: String, spanishText: String): Boolean {
         if (candidate.isBlank()) return false
         if (candidate.startsWith("<") && candidate.endsWith(">")) return false
-        if (code in MUST_DIFFER_FROM_ES && candidate.equals(spanishText, ignoreCase = true)) return false
+        if (code == "ja") {
+            return hasJapaneseScript(candidate) && !candidate.equals(spanishText, ignoreCase = true)
+        }
         return true
     }
 

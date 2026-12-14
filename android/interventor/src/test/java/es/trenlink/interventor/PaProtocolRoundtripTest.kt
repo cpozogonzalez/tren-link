@@ -86,19 +86,9 @@ class PaProtocolRoundtripTest {
     }
 
     @Test
-    fun llmPromptTemplatesAndTranslationParserHandleGemmaAndQwen() {
-        assertEquals(PromptFamily.GEMMA, LocalLlmEngine.detectPromptFamily("gemma3-1b-it-int4.task"))
-        assertEquals(PromptFamily.QWEN, LocalLlmEngine.detectPromptFamily("Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.task"))
-
-        val gemmaPrompt = LocalLlmEngine.formatPrompt(PromptFamily.GEMMA, "Hola", "Sistema")
-        assertTrue(gemmaPrompt.startsWith("<start_of_turn>user\n"))
-        assertTrue(gemmaPrompt.endsWith("<end_of_turn>\n<start_of_turn>model\n"))
-
-        val qwenPrompt = LocalLlmEngine.formatPrompt(PromptFamily.QWEN, "Hola", "Sistema")
-        assertTrue(qwenPrompt.contains("<|im_start|>system\nSistema<|im_end|>"))
-        assertTrue(qwenPrompt.endsWith("<|im_end|>\n<|im_start|>assistant\n"))
-
+    fun llmTranslationParserAndJapaneseScriptVerification() {
         val tagged = """
+            <thought>Thinking about translation...</thought>
             gl: Atraso de 15 minutos en Granada.
             - **ja**: グラナダ行きは15分遅れています。<end_of_turn>
         """.trimIndent()
@@ -106,6 +96,8 @@ class PaProtocolRoundtripTest {
         assertEquals(2, parsed.size)
         assertEquals("Atraso de 15 minutos en Granada.", parsed["gl"])
         assertEquals("グラナダ行きは15分遅れています。", parsed["ja"])
+        assertTrue(LocalLlmEngine.hasJapaneseScript(parsed["ja"]!!))
+        assertTrue(!LocalLlmEngine.hasJapaneseScript("Retraso de 15 minutos en Granada."))
 
         assertEquals(
             "Por obras en la vía, llegaremos a Granada con 15 minutos de retraso.",
