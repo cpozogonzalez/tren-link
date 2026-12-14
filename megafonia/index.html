@@ -95,7 +95,7 @@ small{font-size:14px;color:var(--gray)}
 <section><div class="row"><h2><svg class="glyph" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>Interventor</h2></div>
 <textarea id="original" rows="4" placeholder="Graba una locución o escribe el aviso aquí." aria-label="Transcripción"></textarea>
 <nav><button class="primary" id="record">Grabar</button><button id="process">Aplicar reglas</button></nav>
-<details><summary>Reglas de redacción</summary><textarea id="rules" maxlength="400" rows="5" aria-label="Reglas"></textarea></details></section>
+<details><summary>Reglas de redacción</summary><textarea id="rules" rows="14" aria-label="Reglas"></textarea><small id="budget"></small></details></section>
 <section><div class="row"><h2><svg class="glyph" viewBox="0 0 24 24"><path d="M3 6h18v13H3zM6 11h4m4 0h4M6 15h12"/></svg>Aviso al viajero</h2>
 <select id="language" aria-label="Idioma del aviso" style="margin-left:10px;font:inherit;padding:5px;border-radius:8px"><option value="es">Español</option><option value="ca">Català</option><option value="eu">Euskara</option><option value="gl">Galego</option><option value="fr">Français</option><option value="en">English</option></select></div>
 <textarea id="result" rows="4" aria-label="Texto para publicar" placeholder="El aviso aparecerá aquí para revisarlo"></textarea>
@@ -118,11 +118,11 @@ el('language').onchange=()=>{
  refresh()
 }
 function refresh(){
- const text=el('result').value.trim(), size=new TextEncoder().encode(text).length
- el('count').textContent=size+' bytes · '+Object.keys(texts).length+' idiomas'
+ const text=el('result').value.trim(), size=Array.from(text).length
+ el('count').textContent=size+' / 180 · '+Object.keys(texts).length+' idiomas'
  el('stage').classList.toggle('filled',Boolean(text))
  el('message').textContent=text||'Próximo aviso de megafonía'
- el('send').disabled=busy||!size||Object.keys(texts).length!==6||Object.values(texts).some(t=>!t.trim())
+ el('send').disabled=busy||!size||Object.keys(texts).length!==6||Object.values(texts).some(t=>!t.trim()||Array.from(t).length>180)
 }
 function lock(flag){
  busy=flag
@@ -158,7 +158,8 @@ async function processAudio(blob){
  el('original').value=reply.original
  texts=reply.texts
  el('result').value=reply.result
- if(reply.changed)el('warn').textContent='Las cifras han cambiado. Comprueba vías, horarios y números de tren.'
+ el('budget').textContent=reply.tokens+' tokens de entrada · '+reply.reserved+' de reserva · '+reply.context+' de contexto'
+ el('warn').textContent=reply.warnings.join(' ')
  statusText('Vista previa · Pendiente de envío')
  lock(false)
  if(el('auto').checked&&!reply.changed&&!el('send').disabled)await send()
@@ -198,7 +199,7 @@ document.addEventListener('keydown',event=>{
 })
 el('send').onclick=send
 el('process').onclick=()=>processAudio()
-el('result').oninput=()=>{texts[language()]=el('result').value.trim();el('warn').textContent='Edición individual. Comprueba los demás idiomas antes de enviar.';refresh();statusText('Vista previa · Pendiente de envío')}
+el('result').oninput=()=>{texts[language()]=el('result').value.trim();el('warn').textContent='Edición individual. Comprueba los demás idiomas antes de enviar. '+Object.keys(texts).filter(k=>Array.from(texts[k]).length>180).join(', ');refresh();statusText('Vista previa · Pendiente de envío')}
 el('full').onclick=()=>el('stage').requestFullscreen()
 el('clear').onclick=async()=>{
  const reply=await request('clear',new FormData())
@@ -208,5 +209,6 @@ el('clear').onclick=async()=>{
 }
 fetch('/config').then(r=>r.json()).then(data=>{
  el('rules').value=data.rules
+ el('budget').textContent='Gemma 3 · '+data.context+' tokens de contexto · '+data.reserved+' reservados para responder'
 })
 </script></html>

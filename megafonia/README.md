@@ -1,10 +1,10 @@
 # Megafonía en vivo
 
-El portátil ejecuta [Whisper base](https://huggingface.co/Systran/faster-whisper-base) en CPU int8 y [Qwen 2.5 1.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) en Q4_K_M. Para traducir usa [NLLB 600M INT8](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) y plantillas para salidas con vía asignada. La Pico 2 W recibe el texto publicado por USB y lo repite por radio.
+El portátil ejecuta [Whisper large-v3](https://huggingface.co/Systran/faster-whisper-large-v3) en CPU int8 y [Gemma 3 4B Instruct](https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF) en Q4_K_M. Para traducir usa [NLLB 600M INT8](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) y plantillas para salidas con vía asignada. La Pico 2 W recibe el texto publicado por USB y lo repite por radio.
 
 ## Consola
 
-Desde esta carpeta, con uv, curl, CMake y compilador C++ instalados, ejecuta una vez `./install.sh`. Descarga aproximadamente 2 GB de modelos y comprueba su integridad. Para arrancar ejecuta `.venv/bin/python server.py`. En Fedora también puedes usar este servicio temporal de usuario.
+Desde esta carpeta, con uv, curl, CMake y compilador C++ instalados, ejecuta una vez `./install.sh`. Descarga aproximadamente 6,2 GB de modelos y comprueba su integridad. Para arrancar ejecuta `.venv/bin/python server.py`. En Fedora también puedes usar este servicio temporal de usuario.
 
 ```sh
 systemd-run --user --unit=trenlink-pa --collect --working-directory="$PWD" "$PWD/.venv/bin/python" server.py
@@ -14,9 +14,13 @@ Abre [la consola del interventor](http://127.0.0.1:8765) en el portátil y permi
 
 La consola escucha en el portátil, en 127.0.0.1:8765. El audio se procesa en memoria. La Pico difunde el último texto durante 90 segundos mediante TrenLink. La difusión es pública. **Retirar** detiene nuevas entregas. Los avisos ya recibidos continúan en el historial del móvil. Para parar el servicio temporal usa `systemctl --user stop trenlink-pa`.
 
+Las [reglas de redacción](reglas.txt) se aplican al español antes de traducir. La consola cuenta los tokens del prompt completo con Gemma y reserva 224 de 4096 para responder. Si se supera el límite, pide abreviar. Se admiten 180 caracteres por idioma. Revisa las seis versiones antes de emitir, especialmente las negaciones, causas y estaciones. Los controles automáticos solo detectan algunas discrepancias.
+
 ## Android
 
-En MZA Cercanías abre **Megafonía en vivo** y concede los permisos. La escucha de TrenLink comienza al entrar en la pantalla. Pulsa el nombre del idioma para cambiar los subtítulos, el historial y la notificación. La selección se guarda en el móvil. El primer inicio usa el idioma del sistema si está disponible y español en los demás casos. Conecta la Pico al portátil por USB y mantén abierta la vista de recepción durante el pitch. La aplicación agrupa los avisos consecutivos idénticos. Pulsa **Parar** para terminar la escucha y **Escuchar TrenLink** para reanudarla.
+En MZA En ruta, abre el billete Madrid–Granada y concede permisos de dispositivos cercanos y notificaciones. El servicio de escucha permanece en primer plano con un indicador silencioso, incluso al bloquear el móvil. Usa **Pausar escucha** para detenerlo. La Live Update y las alertas de alta importancia tienen canales independientes. El sonido, la vibración y la ventana emergente dependen de los ajustes del dispositivo. Si fuerzas el cierre, vuelve a abrir la app. Cada emisión lleva un campo adicional `_id` para distinguir dos envíos del mismo texto. Los fragmentos repetidos de una misma emisión se agrupan.
+
+En MZA Cercanías abre **Megafonía en vivo** y concede los permisos. La escucha de TrenLink comienza al entrar en la pantalla. Pulsa el nombre del idioma para cambiar los subtítulos, el historial y la notificación. La selección se guarda en el móvil. El primer inicio usa el idioma del sistema si está disponible y español en los demás casos. Conecta la Pico al portátil por USB y mantén abierta la vista de recepción durante el pitch. La aplicación agrupa las repeticiones de un mismo paquete. Pulsa **Parar** para terminar la escucha y **Escuchar TrenLink** para reanudarla.
 
 ## Sonda Pico 2 W
 

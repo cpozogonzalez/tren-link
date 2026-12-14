@@ -20,7 +20,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.trenlink.pa.*
 
-internal class Announcements(private val context: Context) {
+internal class Announcements(
+    private val context: Context,
+) {
+    companion object {
+        private var instance: Announcements? = null
+        fun get(context: Context) = instance ?: Announcements(context.applicationContext).also { instance = it }
+    }
+    var requestStart: () -> Unit = {}
+    var updateTrip: (String?) -> Unit = {}
+    fun listen(enabled: Boolean) {
+        prefs.edit().putBoolean("enabled", enabled).apply()
+        val intent = Intent(context, TrenLinkService::class.java)
+        if (enabled) context.startForegroundService(intent)
+        else context.stopService(intent)
+    }
+    val enabled get() = prefs.getBoolean("enabled", true)
     private val prefs = context.getSharedPreferences("announcements", Context.MODE_PRIVATE)
     private val initial = prefs.getString("language", context.resources.configuration.locales[0].language)
     var language by mutableIntStateOf(languageCodes.indexOf(initial).coerceAtLeast(0))
@@ -34,27 +49,31 @@ internal class Announcements(private val context: Context) {
     fun select(index: Int) {
         language = index
         prefs.edit().putString("language",languageCodes[index]).apply()
-        notifyPassenger()
+        updateTrip(latest)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.filter { it.id == 603 }.forEach { manager.cancel(it.tag, it.id) }
     }
 
     fun receive(item: Pair<Long,String>) {
-        if (messages.firstOrNull()?.first == item.first) return
+        if (messages.firstOrNull()?.first == item.first || prefs.getLong("last", -1) == item.first) return
         val translations = decodeNotice(item.second) ?: return
         messages.add(0,item.first to translations)
         if (messages.size > 20) messages.removeAt(messages.lastIndex)
         status = "TrenLink conectado"
-        notifyPassenger()
+        prefs.edit().putLong("last", item.first).apply()
+        notifyPassenger(item.first)
     }
 
     @SuppressLint("MissingPermission")
-    private fun notifyPassenger() {
+    private fun notifyPassenger(id: Long) {
+        updateTrip(latest)
         val manager = context.getSystemService(NotificationManager::class.java)
         val text = latest ?: return manager.cancel(603)
         if (!JourneyLiveUpdate.allowed(context)) return
-        manager.createNotificationChannel(NotificationChannel("ave_pa","Megafonía del AVE",NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel("ave_pa_alerts","Megafonía del AVE",NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
         val open = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        manager.notify(603,Notification.Builder(context,"ave_pa")
+        manager.notify(id.toString(),603,Notification.Builder(context,"ave_pa_alerts")
             .setSmallIcon(R.drawable.ic_train_front).setColor(0xff5b064b.toInt())
             .setContentTitle("AVE 02076 · ${titles[language]}")
             .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)
@@ -65,37 +84,31 @@ internal class Announcements(private val context: Context) {
 }
 
 @SuppressLint("MissingPermission")
-@Composable internal fun rememberAnnouncements(): Announcements {
+@Composable internal fun rememberAnnouncements(updateTrip: (String?) -> Unit): Announcements {
     val context = LocalContext.current
-    val pa = remember { Announcements(context.applicationContext) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        pa.listening = result.filterKeys { it != POST_NOTIFICATIONS }.values.all { it }
-        if (!pa.listening) pa.status = "Autoriza los dispositivos cercanos"
+    val currentUpdate by rememberUpdatedState(updateTrip)
+    val pa = Announcements.get(context)
+    DisposableEffect(pa) {
+        pa.updateTrip = { currentUpdate(it) }
+        onDispose { pa.updateTrip = {} }
+    }
+    val permissions = when {
+        Build.VERSION.SDK_INT >= 33 -> arrayOf(BLUETOOTH_SCAN,BLUETOOTH_CONNECT,POST_NOTIFICATIONS)
+        Build.VERSION.SDK_INT >= 31 -> arrayOf(BLUETOOTH_SCAN,BLUETOOTH_CONNECT)
+        else -> arrayOf(ACCESS_FINE_LOCATION)
+    }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (JourneyLiveUpdate.allowed(context)) currentUpdate(pa.latest)
+        if (permissions.filter { it != POST_NOTIFICATIONS }.all { context.checkSelfPermission(it) == 0 }) {
+            pa.listen(true)
+        } else pa.status = "Autoriza los dispositivos cercanos"
+    }
+    DisposableEffect(request) {
+        pa.requestStart = { request.launch(permissions) }
+        onDispose { pa.requestStart = {} }
     }
     LaunchedEffect(Unit) {
-        request.launch(when {
-            Build.VERSION.SDK_INT >= 33 -> arrayOf(BLUETOOTH_SCAN,BLUETOOTH_CONNECT,POST_NOTIFICATIONS)
-            Build.VERSION.SDK_INT >= 31 -> arrayOf(BLUETOOTH_SCAN,BLUETOOTH_CONNECT)
-            else -> arrayOf(ACCESS_FINE_LOCATION)
-        })
-    }
-    DisposableEffect(pa.listening) {
-        if (!pa.listening) return@DisposableEffect onDispose {}
-        val scanner = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner
-        val decoder = Fragments()
-        val callback = object:ScanCallback() {
-            override fun onScanResult(type:Int,result:ScanResult) {
-                val packet = result.scanRecord?.getManufacturerSpecificData(65535) ?: return
-                decoder.accept(packet)?.let(pa::receive)
-            }
-            override fun onScanFailed(code:Int) { pa.status = "Error de recepción ($code)" }
-        }
-        val filter = ScanFilter.Builder().setManufacturerData(65535,byteArrayOf(84,76,2,4)).build()
-        pa.status = if (scanner == null) "Activa los dispositivos cercanos" else "Escuchando TrenLink"
-        runCatching { scanner?.startScan(listOf(filter),ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback) }
-            .onFailure { pa.status = "Revisa los permisos de TrenLink" }
-        onDispose { runCatching { scanner?.stopScan(callback) } }
+        if (pa.enabled) request.launch(permissions) else pa.status = "Escucha pausada"
     }
     return pa
 }
@@ -116,6 +129,9 @@ internal class Announcements(private val context: Context) {
             }
         }
         Text(pa.status,color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
+        TextButton(onClick={ if (pa.listening) pa.listen(false) else pa.requestStart() }) {
+            Text(if (pa.listening) "Pausar escucha" else "Activar escucha")
+        }
         pa.latest?.let { Text(it,style=MaterialTheme.typography.bodyLarge) }
         if (pa.captions.size>1) {
             TextButton(onClick={expanded=!expanded}) { Text(if(expanded)"Ocultar anteriores" else "Avisos anteriores") }

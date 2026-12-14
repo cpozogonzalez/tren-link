@@ -88,7 +88,7 @@ private fun RouteDemo() {
     var page by rememberSaveable { mutableStateOf("ticket") }
     var showTrainSection by rememberSaveable { mutableStateOf(false) }
     val trainSection = remember { BringIntoViewRequester() }
-    var liveEnabled by rememberSaveable { mutableStateOf(false) }
+    var liveEnabled by rememberSaveable { mutableStateOf(true) }
     var notificationDenied by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -97,7 +97,12 @@ private fun RouteDemo() {
     }
     val reading = JourneyReading.Progress(minute, delay)
     val progress = reading
-    val pa = rememberAnnouncements()
+    val pa = rememberAnnouncements { announcement ->
+        // BLE callbacks also run when the lock screen pauses composition.
+        if (liveEnabled && progress.nextStop != null) {
+            JourneyLiveUpdate.publish(context, progress, announcement)
+        }
+    }
     LaunchedEffect(accelerated, minute, delay) {
         if (accelerated && progress.nextStop != null) {
             kotlinx.coroutines.delay(750L)
@@ -109,7 +114,7 @@ private fun RouteDemo() {
             }
         }
     }
-    LaunchedEffect(liveEnabled, progress, pa.latest) {
+    LaunchedEffect(liveEnabled, progress) {
         if (liveEnabled && progress.nextStop != null) JourneyLiveUpdate.publish(context, progress, pa.latest)
         else JourneyLiveUpdate.cancel(context)
     }

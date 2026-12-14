@@ -2,7 +2,7 @@ from pathlib import Path
 import io
 import json
 from translate import translate, languages
-import re
+from redaccion import CONTEXT, OUTPUT, RULES, checks, rewrite
 import threading
 import time
 import zlib
@@ -19,17 +19,8 @@ console = Flask("operador", static_folder=None)
 console.config["MAX_CONTENT_LENGTH"] = 4_000_000
 inference = threading.Lock()
 publish_lock = threading.Lock()
-language_rule = "Escribe un aviso breve en español, catalán, euskera, gallego, francés e inglés."
-rules = "Elimina muletillas y repeticiones. Corrige puntuación. Mantén estaciones, horas, vías y motivos. " + language_rule
-asr = WhisperModel(str(ROOT/"models/whisper"), device="cpu", compute_type="int8", cpu_threads=4)
-editor = Llama(model_path=str(ROOT/"models/qwen.gguf"), n_ctx=1536, n_threads=4, verbose=False, chat_format="chatml")
-
-def rewrite(text, instructions):
-    response = editor.create_chat_completion(messages=[
-        {"role":"system","content":"Editas megafonía ferroviaria. Devuelve solo el aviso. Nunca inventes información. Escribe un aviso breve solo en español. "+instructions.replace(language_rule,"")},
-        {"role":"user","content":text}
-    ], temperature=0, max_tokens=170)
-    return response["choices"][0]["message"]["content"].strip()
+asr = WhisperModel(str(ROOT/"models/large-v3"), device="cpu", compute_type="int8", cpu_threads=4)
+editor = Llama(model_path=str(ROOT/"models/gemma.gguf"), n_ctx=CONTEXT, n_threads=4, verbose=False)
 
 def send_probe(payload):
     for port in list_ports.comports():
@@ -72,7 +63,7 @@ def font(weight):
 
 @console.get("/config")
 def config():
-    return dict(rules=rules)
+    return dict(rules=RULES, context=editor.n_ctx(), reserved=OUTPUT)
 
 @console.post("/process")
 def process():
@@ -80,15 +71,20 @@ def process():
         text=request.form.get("text","").strip()
         if "audio" in request.files:
             segments,_=asr.transcribe(io.BytesIO(request.files["audio"].read()), language="es",
-                                      initial_prompt="Atención, viajeros. Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada, Madrid Chamartín, Nuevos Ministerios, Sol, Recoletos, Parla, Aranjuez, Guadalajara. Cambio de vía. El tren saldrá por la vía tres.", beam_size=4, vad_filter=True, condition_on_previous_text=False)
+                                      initial_prompt="AVE Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada. Transbordo, coche, vía y andén.",
+                                      beam_size=4, vad_filter=True, condition_on_previous_text=False)
             text=" ".join(segment.text.strip() for segment in segments)
         if not text or len(text)>750:
             return {"error":"Graba una frase clara de hasta 30 segundos."},400
-        result=rewrite(text,request.form.get("rules",rules)[:400])
-        numbers=lambda s:re.findall(r'\d+',s)
-        texts=translate(result)
-        changed=any(numbers(text)!=numbers(value) for value in texts.values())
-        return dict(original=text, result=result, texts=texts, changed=changed)
+        instructions = request.form.get("rules", "").strip() or RULES
+        try:
+            result, used = rewrite(editor, instructions, text)
+        except ValueError as exc:
+            return {"error":str(exc)}, 400
+        texts = translate(result)
+        warnings = checks(text, texts)
+        return dict(original=text, result=result, texts=texts, changed=bool(warnings),
+                    warnings=warnings, tokens=used, context=editor.n_ctx(), reserved=OUTPUT)
 
 @console.post("/publish")
 def publish():
@@ -107,7 +103,9 @@ def publish():
             texts=translate(text)
     if any(not isinstance(v,str) or not v.strip() or len(v.encode())>900 for v in texts.values()):
         return {"error":"Comprueba que todos los idiomas tengan un aviso breve."},400
-    raw=b"TL6"+zlib.compress(json.dumps(texts,ensure_ascii=False,separators=(",",":")).encode(),9)
+    if any(len(value)>180 for value in texts.values()):
+        return {"error":"Ajusta cada idioma a 180 caracteres antes de emitir."},400
+    raw=b"TL6"+zlib.compress(json.dumps({**texts, "_id":time.time_ns()},ensure_ascii=False,separators=(",",":")).encode(),9)
     if len(raw)>1750:
         return {"error":"Acorta el aviso para que quepa en la sonda."},400
     with publish_lock:

@@ -6,7 +6,11 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application android:label="MZA · En ruta" android:icon="@drawable/ic_renfe_logo" android:theme="@style/AppTheme" android:allowBackup="false">
+        <service android:name=".TrenLinkService" android:foregroundServiceType="connectedDevice" android:exported="false"/>
         <activity android:launchMode="singleTop" android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

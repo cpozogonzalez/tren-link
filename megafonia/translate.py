@@ -14,6 +14,17 @@ def translate(text):
         labels = {"es":"Próxima parada", "ca":"Pròxima parada", "eu":"Hurrengo geltokia",
                   "gl":"Próxima parada", "fr":"Prochain arrêt", "en":"Next stop"}
         return {code: f"{label}, {stop.group(1)}." for code,label in labels.items()}
+    transfer = re.fullmatch(r"Transbordo en ([\w -]+)[.,] (?:en el )?coche (\d+),? a las (\d{1,2}:\d{2})\.?", text, re.I)
+    if transfer:
+        station, coach, hour = transfer.groups()
+        return {
+            "es": text,
+            "ca": f"Transbordament a {station}, cotxe {coach}, a les {hour}.",
+            "eu": f"Tren-aldaketa ({station}), {coach}. bagoia, {hour}.",
+            "gl": f"Transbordo en {station}, coche {coach}, ás {hour}.",
+            "fr": f"Correspondance à {station}, voiture {coach}, à {hour}.",
+            "en": f"Change trains at {station}, coach {coach}, at {hour}.",
+        }
     standard = departure(text)
     if standard:
         return standard
