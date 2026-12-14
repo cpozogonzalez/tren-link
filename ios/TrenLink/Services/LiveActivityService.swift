@@ -63,6 +63,7 @@ public final class LiveActivityService {
     public func publishAVE(
         progress: AVEProgress,
         announcement: String?,
+        liveStatusText: String? = nil,
         language: PALanguage,
         alertTitle: String? = nil,
         alertBody: String? = nil
@@ -74,6 +75,14 @@ public final class LiveActivityService {
         }
         let s = language.strings
         let minutesToNext = progress.minutesToNext ?? 0
+        let displayAnnouncement: String
+        if let announcement, !announcement.isEmpty {
+            displayAnnouncement = announcement
+        } else if let liveStatusText, !liveStatusText.isEmpty {
+            displayAnnouncement = liveStatusText
+        } else {
+            displayAnnouncement = ""
+        }
         let contentState = TrenLinkActivityAttributes.ContentState(
             title: next.name,
             summary: s.liveActivitySummary(
@@ -81,7 +90,7 @@ public final class LiveActivityService {
                 stopName: next.name,
                 arrivalTime: progress.timeAt(last)
             ),
-            announcement: announcement ?? "",
+            announcement: displayAnnouncement,
             compactText: s.compactMinutes(minutesToNext),
             headerSubtitle: s.liveActivityHeaderSubtitle,
             delayLabel: s.delayBadge(minutes: progress.delay),

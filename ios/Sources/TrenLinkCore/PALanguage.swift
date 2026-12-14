@@ -1,25 +1,19 @@
 import Foundation
 
-/// Exact 6-language enumeration matching `android/shared/es/trenlink/pa/Protocol.kt`
-/// (`es`, `en`, `fr`, `ca`, `eu`, `gl`).
+/// Exact 3-language enumeration matching `android/shared/es/trenlink/pa/Protocol.kt`
+/// (`es`, `gl`, `ja`).
 public enum PALanguage: String, Codable, Sendable, CaseIterable, Identifiable {
     case es
-    case en
-    case fr
-    case ca
-    case eu
     case gl
+    case ja
 
     public var id: String { rawValue }
 
     public var displayName: String {
         switch self {
         case .es: return "Español"
-        case .en: return "English"
-        case .fr: return "Français"
-        case .ca: return "Català"
-        case .eu: return "Euskara"
         case .gl: return "Galego"
+        case .ja: return "日本語"
         }
     }
 
@@ -27,11 +21,8 @@ public enum PALanguage: String, Codable, Sendable, CaseIterable, Identifiable {
     public var enRutaAlertTitle: String {
         switch self {
         case .es: return "Avisos"
-        case .en: return "Alerts"
-        case .fr: return "Avis"
-        case .ca: return "Avisos"
-        case .eu: return "Abisuak"
         case .gl: return "Avisos"
+        case .ja: return "お知らせ"
         }
     }
 

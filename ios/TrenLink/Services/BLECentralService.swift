@@ -8,8 +8,10 @@ public enum BLECentralStatus: Equatable, Sendable {
     case enableNearby
 }
 
-/// CoreBluetooth receiver strictly aligned with Pablo's Pico 2 W BLE v2 broadcast
-/// (`0xFFFF` Manufacturer Data + `TL\x02\x04` + CRC32 + `TL6` zlib / UTF-8).
+/// CoreBluetooth receiver aligned with Pablo's Pico 2 W BLE v2 broadcasts:
+/// - Fragmented PA notices (`0xFFFF` + `TL\x02\x04` + CRC32 + `TL6` zlib / UTF-8)
+/// - Live Train Status frames (`0xFFFF` + `TL\x02\x05` + CRC16-CCITT, 15 bytes)
+/// Includes periodic 20-minute scan refresh for long-running resilience matching `TrenLinkService.kt`.
 @Observable
 @MainActor
 public final class BLECentralService {
@@ -19,11 +21,12 @@ public final class BLECentralService {
     public var status: BLECentralStatus? = nil
 
     public var onPicoPAReceived: ((PicoDecodedNotice) -> Void)?
+    public var onTrainStatusReceived: ((TrainStatus) -> Void)?
 
     private var centralManager: CBCentralManager!
     private var delegateProxy: CentralDelegateProxy!
     private var picoAssembler = PicoV2FragmentsAssembler()
-    private var lastPicoMessageId: UInt32?
+    private var refreshTask: Task<Void, Never>?
 
     public init() {
         let proxy = CentralDelegateProxy()
@@ -43,23 +46,54 @@ public final class BLECentralService {
         }
     }
 
+    public func ensureScanning() {
+        if !isScanning && adapterState == .poweredOn {
+            startScanning()
+        }
+    }
+
     public func startScanning() {
         switch adapterState {
         case .poweredOn:
-            isScanning = true
-            status = nil
-            centralManager.scanForPeripherals(
-                withServices: nil,
-                options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
-            )
+            beginLowLatencyScan()
+            schedulePeriodicRefresh()
         case .unauthorized:
-            isScanning = false
+            stopScanAndRefresh()
             status = .authorizeNearby
         case .poweredOff, .unsupported:
-            isScanning = false
+            stopScanAndRefresh()
             status = .enableNearby
         default:
             isScanning = false
+        }
+    }
+
+    private func beginLowLatencyScan() {
+        isScanning = true
+        status = nil
+        centralManager.scanForPeripherals(
+            withServices: nil,
+            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
+        )
+    }
+
+    private func stopScanAndRefresh() {
+        refreshTask?.cancel()
+        refreshTask = nil
+        isScanning = false
+    }
+
+    private func schedulePeriodicRefresh() {
+        refreshTask?.cancel()
+        refreshTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(20 * 60))
+                guard let self, !Task.isCancelled, self.isScanning, self.adapterState == .poweredOn else {
+                    break
+                }
+                self.centralManager.stopScan()
+                self.beginLowLatencyScan()
+            }
         }
     }
 
@@ -73,10 +107,10 @@ public final class BLECentralService {
                 status = nil
             }
         case .unauthorized:
-            isScanning = false
+            stopScanAndRefresh()
             status = .authorizeNearby
         case .poweredOff, .unsupported:
-            isScanning = false
+            stopScanAndRefresh()
             status = .enableNearby
         default:
             break
@@ -85,15 +119,21 @@ public final class BLECentralService {
 
     fileprivate func handleDiscovery(advertisementData: [String: Any]) {
         guard isScanning,
-              let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data,
-              picoAssembler.isPicoV2Frame(manufacturerData: mfgData),
-              let notice = picoAssembler.accept(manufacturerData: mfgData),
-              notice.id != lastPicoMessageId else {
+              let mfgData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data else {
             return
         }
-        lastPicoMessageId = notice.id
-        status = nil
-        onPicoPAReceived?(notice)
+
+        if let trainStatus = PicoV2TrainStatusCodec.decode(manufacturerData: mfgData) {
+            status = nil
+            onTrainStatusReceived?(trainStatus)
+            return
+        }
+
+        if picoAssembler.isPicoV2Frame(manufacturerData: mfgData),
+           let notice = picoAssembler.accept(manufacturerData: mfgData) {
+            status = nil
+            onPicoPAReceived?(notice)
+        }
     }
 }
 

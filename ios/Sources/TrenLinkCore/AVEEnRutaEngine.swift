@@ -12,13 +12,21 @@ public struct AVEStop: Identifiable, Equatable, Hashable, Sendable {
     }
 }
 
+public enum AVELiveStatusBanner: Equatable, Sendable {
+    case trainState(TrainState)
+    case stoppedByConductor
+    case running
+}
+
 public struct AVEProgress: Equatable, Sendable {
     public let minute: Int
     public let delay: Int
+    public let liveSpeedOverrideKmh: Int?
 
-    public init(minute: Int = 0, delay: Int = 0) {
+    public init(minute: Int = 0, delay: Int = 0, liveSpeedOverrideKmh: Int? = nil) {
         self.minute = minute
         self.delay = delay
+        self.liveSpeedOverrideKmh = liveSpeedOverrideKmh
     }
 
     public func effectiveMinute(for stop: AVEStop) -> Int {
@@ -55,7 +63,8 @@ public struct AVEProgress: Equatable, Sendable {
         let newDelay = delay == 0 ? 8 : 0
         return AVEProgress(
             minute: minute == 0 ? 0 : minute + newDelay - delay,
-            delay: newDelay
+            delay: newDelay,
+            liveSpeedOverrideKmh: liveSpeedOverrideKmh
         )
     }
 
@@ -72,6 +81,9 @@ public struct AVEProgress: Equatable, Sendable {
     }
 
     public var speedKmh: Int {
+        if let liveSpeedOverrideKmh {
+            return liveSpeedOverrideKmh
+        }
         guard nextStop != nil else { return 0 }
         let speedFactor = min(1.0, max(0.0, min(legFraction / 0.20, (1.0 - legFraction) / 0.16)))
         let cruiseSegments = [294, 254, 221, 110, 233]
@@ -81,12 +93,81 @@ public struct AVEProgress: Equatable, Sendable {
 
     public func tick() -> AVEProgress {
         guard let next = nextStop else { return self }
-        return AVEProgress(minute: min(minute + 2, effectiveMinute(for: next)), delay: delay)
+        return AVEProgress(
+            minute: min(minute + 2, effectiveMinute(for: next)),
+            delay: delay,
+            liveSpeedOverrideKmh: liveSpeedOverrideKmh
+        )
     }
 
     public func advance() -> AVEProgress {
         guard let next = nextStop else { return self }
-        return AVEProgress(minute: effectiveMinute(for: next), delay: delay)
+        return AVEProgress(
+            minute: effectiveMinute(for: next),
+            delay: delay,
+            liveSpeedOverrideKmh: liveSpeedOverrideKmh
+        )
+    }
+}
+
+/// Parses Spanish PA announcements to synchronize live simulation speed, delays, and state
+/// identically to `android/enruta/MainActivity.kt`.
+public enum PAAnnouncementSyncParser {
+    public struct Effect: Equatable, Sendable {
+        public let delayOverride: Int?
+        public let stoppedByConductor: Bool
+        public let resumed: Bool
+        public let clearDelay: Bool
+
+        public init(
+            delayOverride: Int? = nil,
+            stoppedByConductor: Bool = false,
+            resumed: Bool = false,
+            clearDelay: Bool = false
+        ) {
+            self.delayOverride = delayOverride
+            self.stoppedByConductor = stoppedByConductor
+            self.resumed = resumed
+            self.clearDelay = clearDelay
+        }
+    }
+
+    private static let delayRegex = try? NSRegularExpression(pattern: #"(\d{1,3})\s*(?:min|minutos?)"#)
+    private static let stoppedRegex = try? NSRegularExpression(pattern: #"\b(parado|detenido|aver[ií]a|transbordo|interrumpid[oa])\b"#)
+    private static let resumedRegex = try? NSRegularExpression(pattern: #"\b(reanuda|reanudamos|en marcha|contin[uú]a|sin retraso)\b"#)
+
+    public static func parseSpanishNotice(_ text: String) -> Effect {
+        let lower = text.lowercased()
+        let range = NSRange(lower.startIndex..<lower.endIndex, in: lower)
+
+        var delayOverride: Int? = nil
+        if (lower.contains("retraso") || lower.contains("demora")),
+           let match = delayRegex?.firstMatch(in: lower, range: range),
+           match.numberOfRanges > 1,
+           let captureRange = Range(match.range(at: 1), in: lower),
+           let parsed = Int(lower[captureRange]) {
+            delayOverride = min(max(0, parsed), 999)
+        }
+
+        if stoppedRegex?.firstMatch(in: lower, range: range) != nil {
+            return Effect(
+                delayOverride: delayOverride,
+                stoppedByConductor: true,
+                resumed: false,
+                clearDelay: false
+            )
+        }
+
+        if resumedRegex?.firstMatch(in: lower, range: range) != nil {
+            return Effect(
+                delayOverride: delayOverride,
+                stoppedByConductor: false,
+                resumed: true,
+                clearDelay: lower.contains("sin retraso")
+            )
+        }
+
+        return Effect(delayOverride: delayOverride)
     }
 }
 

@@ -4,6 +4,7 @@ import TrenLinkCore
 
 struct EnRutaRootView: View {
     @Environment(TrenLinkStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var bindableStore = store
@@ -21,8 +22,11 @@ struct EnRutaRootView: View {
             AVESimulationsSheet()
         }
         .onAppear {
-            if !store.bleCentral.isScanning && store.bleCentral.adapterState == .poweredOn {
-                store.bleCentral.startScanning()
+            store.bleCentral.ensureScanning()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                store.bleCentral.ensureScanning()
             }
         }
     }
@@ -88,6 +92,20 @@ struct AVEAnnouncementPanel: View {
                         .font(EnRutaStyle.font(14, medium: true))
                         .foregroundStyle(EnRutaStyle.purple)
                 }
+            }
+
+            if let ts = store.trainStatus {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(s.liveStatusHeader(state: ts.state))
+                        .font(EnRutaStyle.font(14, bold: true))
+                        .foregroundStyle(EnRutaStyle.purple)
+                    Text(s.trainStatusTags(ts))
+                        .font(EnRutaStyle.font(14))
+                        .foregroundStyle(EnRutaStyle.purple)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(EnRutaStyle.lilac, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
             if let status = store.bleCentral.statusText(for: store.selectedLanguage) {
@@ -340,13 +358,23 @@ struct AVERouteView: View {
         let buttonTitle: String = {
             if enRuta.accelerated { return s.pauseSimulation }
             if reading.nextStop == nil { return s.repeatSimulation }
-            if reading.minute == 0 { return s.startSimulation }
-            return s.continueSimulation
+            return s.startSimulation
         }()
 
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
+                    Button {
+                        enRuta.page = .ticket
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(EnRutaStyle.ink)
+                            .frame(width: 36, height: 36)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(s.backToTicketAccessibility)
+
                     Text("MZA")
                         .font(EnRutaStyle.font(11, bold: true))
                         .foregroundStyle(.white)
@@ -369,33 +397,24 @@ struct AVERouteView: View {
 
                 AVEAnnouncementPanel()
 
-                Button {
-                    enRuta.page = .ticket
-                } label: {
-                    Text(s.viewTicket)
-                        .font(EnRutaStyle.font(14, medium: true))
-                        .foregroundStyle(EnRutaStyle.purple)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .overlay(Capsule().strokeBorder(EnRutaStyle.stopGrey, lineWidth: 1))
+                if enRuta.accelerated || reading.minute == 0 || reading.nextStop == nil {
+                    Button {
+                        enRuta.toggleAcceleratedSimulation()
+                    } label: {
+                        Text(buttonTitle)
+                            .font(EnRutaStyle.font(15, bold: true))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(EnRutaStyle.purple, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-
-                Button {
-                    enRuta.toggleAcceleratedSimulation()
-                } label: {
-                    Text(buttonTitle)
-                        .font(EnRutaStyle.font(15, bold: true))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(EnRutaStyle.purple, in: Capsule())
-                }
-                .buttonStyle(.plain)
 
                 AVETrackingMapCard(
                     progress: reading,
                     strings: s,
+                    liveStatusText: store.liveStatusBannerText,
                     showStops: enRuta.showStops,
                     onToggleStops: { enRuta.showStops.toggle() }
                 )
@@ -428,7 +447,7 @@ struct AVERouteView: View {
                     Spacer()
 
                     Button(s.reset) {
-                        enRuta.resetSimulation()
+                        store.clearLiveTelemetryAndResetJourney()
                     }
                     .font(EnRutaStyle.font(14, medium: true))
                     .foregroundStyle(EnRutaStyle.purple)
@@ -479,6 +498,7 @@ struct AVERouteView: View {
 private struct AVETrackingMapCard: View {
     let progress: AVEProgress
     let strings: AppStrings
+    let liveStatusText: String?
     let showStops: Bool
     let onToggleStops: () -> Void
 
@@ -531,7 +551,7 @@ private struct AVETrackingMapCard: View {
                 .font(EnRutaStyle.font(14))
                 .foregroundStyle(EnRutaStyle.muted)
 
-                Text(strings.speedLabel(kmh: progress.speedKmh))
+                Text(strings.speedLabel(kmh: progress.speedKmh, liveStatus: liveStatusText))
                     .font(EnRutaStyle.font(14))
                     .foregroundStyle(EnRutaStyle.muted)
 

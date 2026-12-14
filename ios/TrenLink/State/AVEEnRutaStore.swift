@@ -12,6 +12,8 @@ public enum AVEPage: String, Sendable {
 public final class AVEEnRutaStore {
     public var minute: Int = 0
     public var delay: Int = 0
+    public var liveSpeedOverrideKmh: Int? = nil
+    public var liveStatusBanner: AVELiveStatusBanner? = nil
     public var accelerated: Bool = false
     public var showStops: Bool = false
     public var page: AVEPage = .ticket
@@ -23,7 +25,11 @@ public final class AVEEnRutaStore {
     public init() {}
 
     public var progress: AVEProgress {
-        AVEProgress(minute: minute, delay: delay)
+        AVEProgress(
+            minute: minute,
+            delay: delay,
+            liveSpeedOverrideKmh: liveSpeedOverrideKmh
+        )
     }
 
     public func followFromTicket() {
@@ -74,6 +80,8 @@ public final class AVEEnRutaStore {
     public func resetSimulation() {
         minute = 0
         delay = 0
+        liveSpeedOverrideKmh = nil
+        liveStatusBanner = nil
         liveEnabled = false
         pauseSimulation()
         onSyncLiveActivity?()
@@ -85,7 +93,7 @@ public final class AVEEnRutaStore {
         onSyncLiveActivity?()
     }
 
-    private func startAcceleratedSimulation() {
+    public func startAcceleratedSimulation() {
         guard progress.nextStop != nil else { return }
         accelerated = true
         simulationTask?.cancel()

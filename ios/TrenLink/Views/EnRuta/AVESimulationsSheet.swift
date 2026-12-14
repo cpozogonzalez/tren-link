@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 import TrenLinkCore
 
-/// Dedicated Simulation Center designed for Live Activity, Dynamic Island, and Lock Screen notification demos
-/// (allows testing and App Store review without physical Raspberry Pi Pico 2 W hardware).
+/// Dedicated Simulation Center designed for Live Activity, Dynamic Island, live Train Status (`TL0205`),
+/// and Lock Screen notification demos (allows testing and App Store review without physical Pico 2 W hardware).
 struct AVESimulationsSheet: View {
     @Environment(TrenLinkStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -17,6 +17,7 @@ struct AVESimulationsSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SimulationStatusPanel()
                     SimulationLockScreenPanel()
+                    SimulationTrainStatusPanel()
                     SimulationAutoDemoPanel()
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -205,8 +206,8 @@ private struct SimulationLockScreenPanel: View {
                         Text(s.sendingCountdownBanner(seconds: store.pendingCountdownSeconds))
                             .font(EnRutaStyle.font(13, bold: true))
                             .foregroundStyle(EnRutaStyle.purple)
-                        if let scenario = store.pendingScenario {
-                            Text(scenario.title(for: store.selectedLanguage))
+                        if let title = store.pendingCountdownTitle {
+                            Text(title)
                                 .font(EnRutaStyle.font(12))
                                 .foregroundStyle(EnRutaStyle.ink)
                         }
@@ -220,6 +221,60 @@ private struct SimulationLockScreenPanel: View {
                 }
                 .padding(10)
                 .background(EnRutaStyle.lilac, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        }
+    }
+}
+
+private struct SimulationTrainStatusPanel: View {
+    @Environment(TrenLinkStore.self) private var store
+
+    var body: some View {
+        let s = store.strings
+        let lang = store.selectedLanguage
+
+        AVEPanel {
+            Text(s.liveTelemetrySectionTitle)
+                .font(EnRutaStyle.font(16, bold: true))
+                .foregroundStyle(EnRutaStyle.ink)
+
+            Text(s.liveTelemetrySectionHelp)
+                .font(EnRutaStyle.font(13))
+                .foregroundStyle(EnRutaStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(AVESimulationCatalog.trainStatusPresets) { preset in
+                    Button {
+                        store.runTrainStatusSimulation(preset)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 5) {
+                                Image(systemName: preset.symbolName)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(preset.isAlert ? EnRutaStyle.delayText : EnRutaStyle.purple)
+                                Spacer()
+                            }
+                            Text(preset.title(for: lang))
+                                .font(EnRutaStyle.font(13, bold: true))
+                                .foregroundStyle(EnRutaStyle.ink)
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(2)
+                            Text(preset.subtitle(for: lang))
+                                .font(EnRutaStyle.font(11))
+                                .foregroundStyle(EnRutaStyle.muted)
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(1)
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            preset.isAlert ? EnRutaStyle.delayBg.opacity(0.65) : EnRutaStyle.lilac.opacity(0.65),
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }

@@ -1,12 +1,13 @@
 import Foundation
 
-/// Centralized 6-language UI, Live Activity, and Notification strings driven by `PALanguage`
-/// (`es`, `en`, `fr`, `ca`, `eu`, `gl`) so switching language updates the entire app cohesively.
+/// Centralized 3-language UI, Live Activity, Train Status, and Notification strings
+/// aligned 1:1 with `android/enruta/EnRutaStrings.kt` (`es`, `gl`, `ja`).
 public struct AppStrings: Sendable {
     public let language: PALanguage
 
     // MARK: - Ticket Screen
     public let backAccessibility: String
+    public let backToTicketAccessibility: String
     public let ticketTitle: String
     public let simulationsButton: String
     public let demoTicketTag: String
@@ -18,13 +19,21 @@ public struct AppStrings: Sendable {
     public let bookingRefLabel: String
     public let enRutaButton: String
 
-    // MARK: - Announcements & BLE
+    // MARK: - Announcements, Train Status & BLE
     public let showHistory: String
     public let hideHistory: String
     public let noAnnouncementsYet: String
     public let liveAlertsAccessibility: String
     public let bleAuthorizeNearby: String
     public let bleEnableNearby: String
+    public let liveStatusPrefix: String
+    public let stoppedByNoticeLabel: String
+    public let flagTunnel: String
+    public let flagInTunnel: String
+    public let flagTsrShort: String
+    public let flagTsrLong: String
+    public let flagDoorsOpen: String
+    public let trainStatusAlertTitle: String
 
     // MARK: - Route Screen & Map
     public let routeTitle: String
@@ -38,7 +47,11 @@ public struct AppStrings: Sendable {
     public let onTimeBadge: String
     public let arrivedAtDestination: String
     public let nextStopLabel: String
+    public let arrivalAtLabel: String
+    public let minToNextLabel: String
+    public let minToDestLabel: String
     public let simulatedTripFinished: String
+    public let speedPrefix: String
     public let showRouteStops: String
     public let hideRouteStops: String
     public let routeStopsTitle: String
@@ -80,6 +93,8 @@ public struct AppStrings: Sendable {
     public let guidedStoryDescription: String
     public let startGuidedStory: String
     public let stopGuidedStory: String
+    public let liveTelemetrySectionTitle: String
+    public let liveTelemetrySectionHelp: String
     public let scenariosSectionTitle: String
     public let simulateButton: String
     public let simulateIn5sButton: String
@@ -97,85 +112,137 @@ public struct AppStrings: Sendable {
     public static func forLanguage(_ language: PALanguage) -> AppStrings {
         switch language {
         case .es: return es
-        case .en: return en
-        case .fr: return fr
-        case .ca: return ca
-        case .eu: return eu
         case .gl: return gl
+        case .ja: return ja
         }
     }
 
-    // MARK: - Formatted Helpers
+    // MARK: - Localized Domain Formatters
+
+    public func trainStateLabel(_ state: TrainState) -> String {
+        switch (language, state) {
+        case (.es, .enMarcha): return "En marcha"
+        case (.es, .parado): return "Parado"
+        case (.es, .detenidoIncidencia): return "Detenido por incidencia"
+        case (.es, .llegando): return "Llegando a estación"
+        case (.es, .enEstacion): return "En estación"
+        case (.es, .retrasado): return "Circulando con retraso"
+
+        case (.gl, .enMarcha): return "En marcha"
+        case (.gl, .parado): return "Parado"
+        case (.gl, .detenidoIncidencia): return "Detido por incidencia"
+        case (.gl, .llegando): return "Chegando á estación"
+        case (.gl, .enEstacion): return "Na estación"
+        case (.gl, .retrasado): return "Circulando con atraso"
+
+        case (.ja, .enMarcha): return "走行中"
+        case (.ja, .parado): return "停車中"
+        case (.ja, .detenidoIncidencia): return "トラブルにより停車中"
+        case (.ja, .llegando): return "まもなく停車"
+        case (.ja, .enEstacion): return "駅に停車中"
+        case (.ja, .retrasado): return "遅延して走行中"
+        }
+    }
+
+    public func liveStatusBannerLabel(_ banner: AVELiveStatusBanner) -> String {
+        switch banner {
+        case .trainState(let state):
+            return trainStateLabel(state)
+        case .stoppedByConductor:
+            return stoppedByNoticeLabel
+        case .running:
+            return trainStateLabel(.enMarcha)
+        }
+    }
+
+    public func liveStatusHeader(state: TrainState) -> String {
+        "\(liveStatusPrefix) · \(trainStateLabel(state))"
+    }
+
+    public func trainStatusTags(_ status: TrainStatus) -> String {
+        var tags: [String] = ["\(status.speedKmh) km/h"]
+        if status.delayMinutes > 0 {
+            tags.append(delayBadge(minutes: status.delayMinutes))
+        }
+        if status.inTunnel {
+            tags.append(flagTunnel)
+        }
+        if status.hasSpeedRestriction {
+            tags.append(flagTsrShort)
+        }
+        if status.doorsOpen {
+            tags.append(flagDoorsOpen)
+        }
+        return tags.joined(separator: " · ")
+    }
+
+    public func trainStatusNotificationDetail(_ status: TrainStatus) -> String {
+        var parts: [String] = ["\(trainStateLabel(status.state)) · \(status.speedKmh) km/h"]
+        if status.delayMinutes > 0 {
+            parts.append(delayBadge(minutes: status.delayMinutes))
+        }
+        if status.inTunnel {
+            parts.append(flagInTunnel)
+        }
+        if status.hasSpeedRestriction {
+            parts.append(flagTsrLong)
+        }
+        return parts.joined(separator: " · ")
+    }
 
     public func simulationsCountdownShort(seconds: Int) -> String {
         switch language {
-        case .es, .ca, .gl: return "En \(seconds) s"
-        case .en: return "In \(seconds)s"
-        case .fr: return "Dans \(seconds) s"
-        case .eu: return "\(seconds) s barru"
+        case .es, .gl: return "En \(seconds) s"
+        case .ja: return "\(seconds)秒後"
         }
     }
 
     public func openSimulationsCountdown(seconds: Int) -> String {
         switch language {
         case .es: return "Simulación en \(seconds) s · Abrir panel"
-        case .en: return "Simulating in \(seconds)s · Open center"
-        case .fr: return "Simulation dans \(seconds) s · Ouvrir"
-        case .ca: return "Simulació en \(seconds) s · Obrir"
-        case .eu: return "Simulazioa \(seconds) s barru · Ireki"
         case .gl: return "Simulación en \(seconds) s · Abrir"
+        case .ja: return "\(seconds)秒後に送信 · パネルを開く"
         }
     }
 
     public func delayBadge(minutes: Int) -> String {
-        "+\(minutes) min"
+        switch language {
+        case .es, .gl: return "+\(minutes) min"
+        case .ja: return "+\(minutes)分"
+        }
     }
 
     public func compactMinutes(_ minutes: Int) -> String {
-        "\(minutes) min"
+        switch language {
+        case .es, .gl: return "\(minutes) min"
+        case .ja: return "\(minutes)分"
+        }
     }
 
     public func arrivalAt(time: String) -> String {
-        switch language {
-        case .es: return "Llegada a las \(time)"
-        case .en: return "Arrives at \(time)"
-        case .fr: return "Arrivée à \(time)"
-        case .ca: return "Arribada a les \(time)"
-        case .eu: return "Iritsiera \(time)(e)tan"
-        case .gl: return "Chegada ás \(time)"
-        }
+        "\(arrivalAtLabel) \(time)"
     }
 
     public func etaSummary(toNext: Int, toDestination: Int) -> String {
-        switch language {
-        case .es: return "\(toNext) min a próxima parada · \(toDestination) min a destino"
-        case .en: return "\(toNext) min to next stop · \(toDestination) min to destination"
-        case .fr: return "\(toNext) min jusqu'au prochain arrêt · \(toDestination) min jusqu'au terminus"
-        case .ca: return "\(toNext) min a la pròxima parada · \(toDestination) min a destinació"
-        case .eu: return "\(toNext) min hurrengo geltokira · \(toDestination) min helmugara"
-        case .gl: return "\(toNext) min á próxima parada · \(toDestination) min a destino"
-        }
+        "\(toNext) \(minToNextLabel) · \(toDestination) \(minToDestLabel)"
     }
 
-    public func speedLabel(kmh: Int) -> String {
-        switch language {
-        case .es: return "Velocidad · \(kmh) km/h"
-        case .en: return "Speed · \(kmh) km/h"
-        case .fr: return "Vitesse · \(kmh) km/h"
-        case .ca: return "Velocitat · \(kmh) km/h"
-        case .eu: return "Abiadura · \(kmh) km/h"
-        case .gl: return "Velocidade · \(kmh) km/h"
+    public func speedLabel(kmh: Int, liveStatus: String? = nil) -> String {
+        let base = "\(speedPrefix) · \(kmh) km/h"
+        if let liveStatus, !liveStatus.isEmpty {
+            return "\(base) · \(liveStatus)"
         }
+        return base
     }
 
     public func liveActivitySummary(minutesToNext: Int, stopName: String, arrivalTime: String) -> String {
         switch language {
-        case .es: return "\(minutesToNext) min a \(stopName) · Llegada \(arrivalTime)"
-        case .en: return "\(minutesToNext) min to \(stopName) · Arrives \(arrivalTime)"
-        case .fr: return "\(minutesToNext) min jusqu'à \(stopName) · Arrivée \(arrivalTime)"
-        case .ca: return "\(minutesToNext) min a \(stopName) · Arribada \(arrivalTime)"
-        case .eu: return "\(minutesToNext) min \(stopName) · Iritsiera \(arrivalTime)"
-        case .gl: return "\(minutesToNext) min a \(stopName) · Chegada \(arrivalTime)"
+        case .es:
+            return "\(minutesToNext) min a \(stopName) · Llegada \(arrivalTime)"
+        case .gl:
+            return "\(minutesToNext) min a \(stopName) · Chegada \(arrivalTime)"
+        case .ja:
+            return "\(stopName)まで\(minutesToNext)分 · 到着 \(arrivalTime)"
         }
     }
 
@@ -186,76 +253,64 @@ public struct AppStrings: Sendable {
     public func sendingCountdownBanner(seconds: Int) -> String {
         switch language {
         case .es: return "Enviando en \(seconds) s · Bloquea el iPhone"
-        case .en: return "Sending in \(seconds)s · Lock your iPhone"
-        case .fr: return "Envoi dans \(seconds) s · Verrouillez l'iPhone"
-        case .ca: return "Enviant en \(seconds) s · Bloqueja l'iPhone"
-        case .eu: return "\(seconds) s barru bidaltzen · Blokeatu iPhonea"
         case .gl: return "Enviando en \(seconds) s · Bloquea o iPhone"
+        case .ja: return "\(seconds)秒後に送信 · iPhoneをロックしてください"
         }
     }
 
     public func guidedStoryBadge(count: Int) -> String {
         switch language {
         case .es, .gl: return "\(count) hitos"
-        case .en: return "\(count) steps"
-        case .fr: return "\(count) étapes"
-        case .ca: return "\(count) fites"
-        case .eu: return "\(count) mugarri"
+        case .ja: return "\(count)件"
         }
     }
 
     public func guidedStoryStep(current: Int, total: Int, title: String) -> String {
         switch language {
         case .es: return "Hito \(current)/\(total) · \(title)"
-        case .en: return "Step \(current)/\(total) · \(title)"
-        case .fr: return "Étape \(current)/\(total) · \(title)"
-        case .ca: return "Fita \(current)/\(total) · \(title)"
-        case .eu: return "Mugarria \(current)/\(total) · \(title)"
         case .gl: return "Fito \(current)/\(total) · \(title)"
+        case .ja: return "ステップ \(current)/\(total) · \(title)"
         }
     }
 
     public func feedbackDeliveredLockScreen(title: String) -> String {
         switch language {
         case .es: return "Entregado en pantalla bloqueada: \(title)"
-        case .en: return "Delivered on Lock Screen: \(title)"
-        case .fr: return "Affiché sur l'écran verrouillé : \(title)"
-        case .ca: return "Lliurat a la pantalla bloquejada: \(title)"
-        case .eu: return "Blokeatutako pantailan emana: \(title)"
         case .gl: return "Entregado na pantalla bloqueada: \(title)"
+        case .ja: return "ロック画面に配信しました: \(title)"
         }
     }
 
     public func feedbackSent(title: String, frames: Int) -> String {
         switch language {
         case .es: return "Enviado: \(title) (\(frames) tramas BLE v2)"
-        case .en: return "Sent: \(title) (\(frames) BLE v2 frames)"
-        case .fr: return "Envoyé : \(title) (\(frames) trames BLE v2)"
-        case .ca: return "Enviat: \(title) (\(frames) trames BLE v2)"
-        case .eu: return "Bidalita: \(title) (\(frames) BLE v2 trama)"
         case .gl: return "Enviado: \(title) (\(frames) tramas BLE v2)"
+        case .ja: return "送信完了: \(title) (BLE v2・\(frames)フレーム)"
+        }
+    }
+
+    public func feedbackTrainStatusSent(status: TrainStatus) -> String {
+        let label = trainStateLabel(status.state)
+        switch language {
+        case .es: return "Estado emitido: \(label) (\(status.speedKmh) km/h · BLE TL0205)"
+        case .gl: return "Estado emitido: \(label) (\(status.speedKmh) km/h · BLE TL0205)"
+        case .ja: return "列車状態を発信: \(label) (\(status.speedKmh) km/h · BLE TL0205)"
         }
     }
 
     public func feedbackStoryStep(current: Int, total: Int, title: String) -> String {
         switch language {
         case .es: return "Hito \(current)/\(total): \(title)"
-        case .en: return "Step \(current)/\(total): \(title)"
-        case .fr: return "Étape \(current)/\(total) : \(title)"
-        case .ca: return "Fita \(current)/\(total): \(title)"
-        case .eu: return "Mugarria \(current)/\(total): \(title)"
         case .gl: return "Fito \(current)/\(total): \(title)"
+        case .ja: return "ステップ \(current)/\(total): \(title)"
         }
     }
 
     public func feedbackStoryFinished(count: Int) -> String {
         switch language {
         case .es: return "Secuencia completa finalizada (\(count) avisos)"
-        case .en: return "Full sequence finished (\(count) alerts)"
-        case .fr: return "Séquence complète terminée (\(count) avis)"
-        case .ca: return "Seqüència completa finalitzada (\(count) avisos)"
-        case .eu: return "Sekuentzia osoa amaitu da (\(count) abisu)"
         case .gl: return "Secuencia completa rematada (\(count) avisos)"
+        case .ja: return "ガイドシーケンス完了（\(count)件）"
         }
     }
 
@@ -264,6 +319,7 @@ public struct AppStrings: Sendable {
     private static let es = AppStrings(
         language: .es,
         backAccessibility: "Volver",
+        backToTicketAccessibility: "Volver al billete",
         ticketTitle: "Tu billete",
         simulationsButton: "Simulaciones",
         demoTicketTag: "Billete de demostración",
@@ -280,6 +336,14 @@ public struct AppStrings: Sendable {
         liveAlertsAccessibility: "Avisos en directo",
         bleAuthorizeNearby: "Autoriza los dispositivos cercanos",
         bleEnableNearby: "Activa los dispositivos cercanos",
+        liveStatusPrefix: "Estado en directo",
+        stoppedByNoticeLabel: "Detenido · Aviso del interventor",
+        flagTunnel: "Túnel",
+        flagInTunnel: "En túnel",
+        flagTsrShort: "Limitación",
+        flagTsrLong: "Limitación de velocidad",
+        flagDoorsOpen: "Puertas abiertas",
+        trainStatusAlertTitle: "AVE 02076 · Estado del tren",
         routeTitle: "En ruta",
         viewTicket: "Ver billete",
         pauseSimulation: "Pausar simulación",
@@ -291,7 +355,11 @@ public struct AppStrings: Sendable {
         onTimeBadge: "En hora",
         arrivedAtDestination: "Llegada a destino",
         nextStopLabel: "Próxima parada",
+        arrivalAtLabel: "Llegada a las",
+        minToNextLabel: "min a próxima parada",
+        minToDestLabel: "min a destino",
         simulatedTripFinished: "Viaje simulado finalizado",
+        speedPrefix: "Velocidad",
         showRouteStops: "Ver ruta",
         hideRouteStops: "Ocultar ruta",
         routeStopsTitle: "Paradas del trayecto",
@@ -303,7 +371,7 @@ public struct AppStrings: Sendable {
         stopLiveUpdate: "Detener Live Update",
         openSimulationsFull: "Centro de simulaciones (Live Update y avisos)",
         liveActivityHeaderSubtitle: "AVE Madrid → Granada · Demo",
-        notificationDefaultSubtitle: "AVE 02076 · Madrid → Granada",
+        notificationDefaultSubtitle: "Madrid → Granada · Demo",
         liveActivityActive: "Live Update activa",
         liveActivityInactive: "Inactiva",
         liveActivityStopped: "Detenida",
@@ -317,19 +385,21 @@ public struct AppStrings: Sendable {
         statusPanelTitle: "Estado de Live Update y notificaciones",
         liveActivityRowTitle: "Live Activity · Dynamic Island",
         notificationsRowTitle: "Notificaciones del sistema",
-        languageRowTitle: "Idioma de avisos",
+        languageRowTitle: "Idioma",
         actionStart: "Activar",
         actionStop: "Detener",
         actionAllow: "Permitir",
         actionSettings: "Ajustes",
         actionCancel: "Cancelar",
         lockScreenDelayTitle: "Entrega en 5 s (pantalla bloqueada)",
-        lockScreenDelayHelp: "Actívalo, pulsa un escenario y bloquea el iPhone para ver el aviso y la Live Activity en la pantalla bloqueada.",
+        lockScreenDelayHelp: "Actívalo, pulsa un escenario o estado y bloquea el iPhone para verlo en la pantalla bloqueada.",
         guidedStoryTitle: "Secuencia guiada completa",
         guidedStoryDescription: "Encadena automáticamente parada en Córdoba, retraso +8 min por obras, cambio de vía en Antequera AV y llegada a Granada (cada 4,5 s).",
         startGuidedStory: "Iniciar secuencia automática",
         stopGuidedStory: "Detener secuencia automática",
-        scenariosSectionTitle: "Escenarios de Live Update y avisos",
+        liveTelemetrySectionTitle: "Estado del tren en directo (BLE TL0205)",
+        liveTelemetrySectionHelp: "Emite una trama binaria TL0205 (CRC16-CCITT) para actualizar velocidad, túnel, limitación y alertas de parada en vivo.",
+        scenariosSectionTitle: "Escenarios de Live Update y megafonía",
         simulateButton: "Simular",
         simulateIn5sButton: "En 5 s",
         quickControlsTitle: "Controles rápidos del trayecto",
@@ -342,333 +412,10 @@ public struct AppStrings: Sendable {
         feedbackHistoryReset: "Historial y simulación reiniciados"
     )
 
-    private static let en = AppStrings(
-        language: .en,
-        backAccessibility: "Back",
-        ticketTitle: "Your ticket",
-        simulationsButton: "Simulations",
-        demoTicketTag: "Demo ticket",
-        demoBadge: "DEMO",
-        notValidForTravel: "Not valid for travel",
-        fieldTrain: "Train",
-        fieldCoach: "Coach",
-        fieldSeat: "Seat",
-        bookingRefLabel: "Booking ref.",
-        enRutaButton: "On route",
-        showHistory: "View alert history",
-        hideHistory: "Hide history",
-        noAnnouncementsYet: "No alerts yet.",
-        liveAlertsAccessibility: "Live alerts",
-        bleAuthorizeNearby: "Allow nearby Bluetooth access",
-        bleEnableNearby: "Turn on Bluetooth to scan",
-        routeTitle: "On route",
-        viewTicket: "View ticket",
-        pauseSimulation: "Pause simulation",
-        repeatSimulation: "Replay fast simulation",
-        startSimulation: "Start fast simulation",
-        continueSimulation: "Resume fast simulation",
-        zoomToTrain: "Zoom to train",
-        viewFullRoute: "Full route",
-        onTimeBadge: "On time",
-        arrivedAtDestination: "Arrived at destination",
-        nextStopLabel: "Next stop",
-        simulatedTripFinished: "Simulated trip finished",
-        showRouteStops: "Show stops",
-        hideRouteStops: "Hide stops",
-        routeStopsTitle: "Route stops",
-        advanceNextStop: "Advance to next stop",
-        simulateDelay: "Simulate +8 min",
-        clearDelay: "Clear delay",
-        reset: "Reset",
-        startLiveUpdate: "Start Live Update",
-        stopLiveUpdate: "Stop Live Update",
-        openSimulationsFull: "Simulation center (Live Update & alerts)",
-        liveActivityHeaderSubtitle: "AVE Madrid → Granada · Demo",
-        notificationDefaultSubtitle: "AVE 02076 · Madrid → Granada",
-        liveActivityActive: "Live Update active",
-        liveActivityInactive: "Inactive",
-        liveActivityStopped: "Stopped",
-        liveActivityDisabledInSettings: "Enable Live Activities in Settings > TrenLink",
-        liveActivityErrorPrefix: "Live Activity error",
-        notificationsAuthorized: "Authorized",
-        notificationsPending: "Pending",
-        notificationsDisabledInSettings: "Disabled in Settings",
-        simulationsNavTitle: "Simulations · Demo",
-        closeButton: "Close",
-        statusPanelTitle: "Live Update & notification status",
-        liveActivityRowTitle: "Live Activity · Dynamic Island",
-        notificationsRowTitle: "System notifications",
-        languageRowTitle: "App & alert language",
-        actionStart: "Enable",
-        actionStop: "Stop",
-        actionAllow: "Allow",
-        actionSettings: "Settings",
-        actionCancel: "Cancel",
-        lockScreenDelayTitle: "5s delay (Lock Screen test)",
-        lockScreenDelayHelp: "Turn this on, tap any scenario, and lock your iPhone to see both the notification and Live Activity arrive on the Lock Screen.",
-        guidedStoryTitle: "Full guided sequence",
-        guidedStoryDescription: "Automatically chains Córdoba stop, +8 min track works delay, Antequera AV platform change, and Granada arrival (every 4.5s).",
-        startGuidedStory: "Start guided sequence",
-        stopGuidedStory: "Stop guided sequence",
-        scenariosSectionTitle: "Live Update & alert scenarios",
-        simulateButton: "Simulate",
-        simulateIn5sButton: "In 5s",
-        quickControlsTitle: "Quick journey controls",
-        quickNextStop: "Next stop",
-        quickAddDelay: "Delay +8 min",
-        quickRemoveDelay: "Clear delay",
-        clearAndResetButton: "Clear alerts & reset",
-        feedbackLockPhoneNow: "Lock your iPhone now: arriving in 5s",
-        feedbackStoryRunning: "Guided sequence running…",
-        feedbackHistoryReset: "History and simulation reset"
-    )
-
-    private static let fr = AppStrings(
-        language: .fr,
-        backAccessibility: "Retour",
-        ticketTitle: "Votre billet",
-        simulationsButton: "Simulations",
-        demoTicketTag: "Billet de démonstration",
-        demoBadge: "DÉMO",
-        notValidForTravel: "Non valable pour voyager",
-        fieldTrain: "Train",
-        fieldCoach: "Voiture",
-        fieldSeat: "Place",
-        bookingRefLabel: "Référence",
-        enRutaButton: "En route",
-        showHistory: "Voir l'historique",
-        hideHistory: "Masquer l'historique",
-        noAnnouncementsYet: "Aucun avis pour le moment.",
-        liveAlertsAccessibility: "Avis en direct",
-        bleAuthorizeNearby: "Autorisez les appareils à proximité",
-        bleEnableNearby: "Activez le Bluetooth",
-        routeTitle: "En route",
-        viewTicket: "Voir le billet",
-        pauseSimulation: "Mettre en pause",
-        repeatSimulation: "Relancer la simulation",
-        startSimulation: "Démarrer la simulation accélérée",
-        continueSimulation: "Reprendre la simulation",
-        zoomToTrain: "Centrer sur le train",
-        viewFullRoute: "Voir le trajet",
-        onTimeBadge: "À l'heure",
-        arrivedAtDestination: "Arrivé à destination",
-        nextStopLabel: "Prochain arrêt",
-        simulatedTripFinished: "Trajet simulé terminé",
-        showRouteStops: "Voir les arrêts",
-        hideRouteStops: "Masquer les arrêts",
-        routeStopsTitle: "Gares du trajet",
-        advanceNextStop: "Avancer au prochain arrêt",
-        simulateDelay: "Simuler +8 min",
-        clearDelay: "Supprimer le retard",
-        reset: "Réinitialiser",
-        startLiveUpdate: "Activer Live Update",
-        stopLiveUpdate: "Arrêter Live Update",
-        openSimulationsFull: "Centre de simulations (Live Update et avis)",
-        liveActivityHeaderSubtitle: "AVE Madrid → Granada · Démo",
-        notificationDefaultSubtitle: "AVE 02076 · Madrid → Grenade",
-        liveActivityActive: "Live Update active",
-        liveActivityInactive: "Inactive",
-        liveActivityStopped: "Arrêtée",
-        liveActivityDisabledInSettings: "Activez Live Activities dans Réglages > TrenLink",
-        liveActivityErrorPrefix: "Erreur Live Activity",
-        notificationsAuthorized: "Autorisées",
-        notificationsPending: "En attente",
-        notificationsDisabledInSettings: "Désactivées dans Réglages",
-        simulationsNavTitle: "Simulations · Démo",
-        closeButton: "Fermer",
-        statusPanelTitle: "État Live Update et notifications",
-        liveActivityRowTitle: "Live Activity · Dynamic Island",
-        notificationsRowTitle: "Notifications système",
-        languageRowTitle: "Langue de l'app et des avis",
-        actionStart: "Activer",
-        actionStop: "Arrêter",
-        actionAllow: "Autoriser",
-        actionSettings: "Réglages",
-        actionCancel: "Annuler",
-        lockScreenDelayTitle: "Envoi dans 5 s (écran verrouillé)",
-        lockScreenDelayHelp: "Activez-le, touchez un scénario et verrouillez l'iPhone pour voir la notification et la Live Activity sur l'écran verrouillé.",
-        guidedStoryTitle: "Séquence guidée complète",
-        guidedStoryDescription: "Enchaîne automatiquement arrêt à Cordoue, retard +8 min, changement de voie à Antequera AV et arrivée à Grenade (toutes les 4,5 s).",
-        startGuidedStory: "Démarrer la séquence",
-        stopGuidedStory: "Arrêter la séquence",
-        scenariosSectionTitle: "Scénarios Live Update et avis",
-        simulateButton: "Simuler",
-        simulateIn5sButton: "Dans 5 s",
-        quickControlsTitle: "Contrôles rapides du trajet",
-        quickNextStop: "Prochain arrêt",
-        quickAddDelay: "Retard +8 min",
-        quickRemoveDelay: "Retirer le retard",
-        clearAndResetButton: "Effacer et réinitialiser",
-        feedbackLockPhoneNow: "Verrouillez l'iPhone maintenant : envoi dans 5 s",
-        feedbackStoryRunning: "Séquence automatique en cours…",
-        feedbackHistoryReset: "Historique et simulation réinitialisés"
-    )
-
-    private static let ca = AppStrings(
-        language: .ca,
-        backAccessibility: "Enrere",
-        ticketTitle: "El teu bitllet",
-        simulationsButton: "Simulacions",
-        demoTicketTag: "Bitllet de demostració",
-        demoBadge: "DEMO",
-        notValidForTravel: "Sense validesa per viatjar",
-        fieldTrain: "Tren",
-        fieldCoach: "Cotxe",
-        fieldSeat: "Plaça",
-        bookingRefLabel: "Localitzador",
-        enRutaButton: "En ruta",
-        showHistory: "Veure historial d'avisos",
-        hideHistory: "Ocultar historial",
-        noAnnouncementsYet: "Encara no hi ha avisos.",
-        liveAlertsAccessibility: "Avisos en directe",
-        bleAuthorizeNearby: "Autoritza els dispositius propers",
-        bleEnableNearby: "Activa els dispositius propers",
-        routeTitle: "En ruta",
-        viewTicket: "Veure bitllet",
-        pauseSimulation: "Pausar simulació",
-        repeatSimulation: "Repetir simulació accelerada",
-        startSimulation: "Iniciar simulació accelerada",
-        continueSimulation: "Continuar simulació accelerada",
-        zoomToTrain: "Apropar al tren",
-        viewFullRoute: "Veure trajecte",
-        onTimeBadge: "Puntual",
-        arrivedAtDestination: "Arribada a destinació",
-        nextStopLabel: "Pròxima parada",
-        simulatedTripFinished: "Viatge simulat finalitzat",
-        showRouteStops: "Veure ruta",
-        hideRouteStops: "Ocultar ruta",
-        routeStopsTitle: "Parades del trajecte",
-        advanceNextStop: "Avançar a la pròxima parada",
-        simulateDelay: "Simular +8 min",
-        clearDelay: "Treure retard",
-        reset: "Reiniciar",
-        startLiveUpdate: "Activar Live Update",
-        stopLiveUpdate: "Aturar Live Update",
-        openSimulationsFull: "Centre de simulacions (Live Update i avisos)",
-        liveActivityHeaderSubtitle: "AVE Madrid → Granada · Demostració",
-        notificationDefaultSubtitle: "AVE 02076 · Madrid → Granada",
-        liveActivityActive: "Live Update activa",
-        liveActivityInactive: "Inactiva",
-        liveActivityStopped: "Aturada",
-        liveActivityDisabledInSettings: "Activa Live Activities a Configuració > TrenLink",
-        liveActivityErrorPrefix: "Error Live Activity",
-        notificationsAuthorized: "Autoritzades",
-        notificationsPending: "Pendent",
-        notificationsDisabledInSettings: "Desactivades a Configuració",
-        simulationsNavTitle: "Simulacions · Demo",
-        closeButton: "Tancar",
-        statusPanelTitle: "Estat de Live Update i notificacions",
-        liveActivityRowTitle: "Live Activity · Dynamic Island",
-        notificationsRowTitle: "Notificacions del sistema",
-        languageRowTitle: "Idioma d'avisos",
-        actionStart: "Activar",
-        actionStop: "Aturar",
-        actionAllow: "Permetre",
-        actionSettings: "Configuració",
-        actionCancel: "Cancel·lar",
-        lockScreenDelayTitle: "Lliurament en 5 s (pantalla bloquejada)",
-        lockScreenDelayHelp: "Activa-ho, prem qualsevol escenari i bloqueja l'iPhone per veure l'avís i la Live Activity a la pantalla bloquejada.",
-        guidedStoryTitle: "Seqüència guiada completa",
-        guidedStoryDescription: "Encadena automàticament parada a Còrdova, retard +8 min per obres, canvi de via a Antequera AV i arribada a Granada (cada 4,5 s).",
-        startGuidedStory: "Iniciar seqüència automàtica",
-        stopGuidedStory: "Aturar seqüència automàtica",
-        scenariosSectionTitle: "Escenaris de Live Update i avisos",
-        simulateButton: "Simular",
-        simulateIn5sButton: "En 5 s",
-        quickControlsTitle: "Controls ràpids del trajecte",
-        quickNextStop: "Pròxima parada",
-        quickAddDelay: "Retard +8 min",
-        quickRemoveDelay: "Treure retard",
-        clearAndResetButton: "Netejar avisos i reiniciar",
-        feedbackLockPhoneNow: "Bloqueja l'iPhone ara: arribarà en 5 s",
-        feedbackStoryRunning: "Seqüència automàtica en curs…",
-        feedbackHistoryReset: "Historial i simulació reiniciats"
-    )
-
-    private static let eu = AppStrings(
-        language: .eu,
-        backAccessibility: "Itzuli",
-        ticketTitle: "Zure txartela",
-        simulationsButton: "Simulazioak",
-        demoTicketTag: "Demo txartela",
-        demoBadge: "DEMO",
-        notValidForTravel: "Ez du bidaiatzeko balio",
-        fieldTrain: "Trena",
-        fieldCoach: "Bagoia",
-        fieldSeat: "Eserlekua",
-        bookingRefLabel: "Erreferentzia",
-        enRutaButton: "Bidean",
-        showHistory: "Ikusi abisuen historia",
-        hideHistory: "Ezkutatu historia",
-        noAnnouncementsYet: "Oraindik ez dago abisurik.",
-        liveAlertsAccessibility: "Zuzeneko abisuak",
-        bleAuthorizeNearby: "Baimendu inguruko gailuak",
-        bleEnableNearby: "Aktibatu Bluetootha",
-        routeTitle: "Bidean",
-        viewTicket: "Ikusi txartela",
-        pauseSimulation: "Pausatu simulazioa",
-        repeatSimulation: "Errepikatu simulazio azkarra",
-        startSimulation: "Hasi simulazio azkarra",
-        continueSimulation: "Jarraitu simulazio azkarra",
-        zoomToTrain: "Gerturatu trenera",
-        viewFullRoute: "Ikusi ibilbide osoa",
-        onTimeBadge: "Garaiz",
-        arrivedAtDestination: "Helmugara iritsita",
-        nextStopLabel: "Hurrengo geltokia",
-        simulatedTripFinished: "Simulatutako bidaia amaitu da",
-        showRouteStops: "Ikusi geltokiak",
-        hideRouteStops: "Ezkutatu geltokiak",
-        routeStopsTitle: "Ibilbideko geltokiak",
-        advanceNextStop: "Joan hurrengo geltokira",
-        simulateDelay: "Simulatu +8 min",
-        clearDelay: "Kendu atzerapena",
-        reset: "Berrabiarazi",
-        startLiveUpdate: "Aktibatu Live Update",
-        stopLiveUpdate: "Gelditu Live Update",
-        openSimulationsFull: "Simulazio zentroa (Live Update eta abisuak)",
-        liveActivityHeaderSubtitle: "AVE Madrid → Granada · Demoa",
-        notificationDefaultSubtitle: "AVE 02076 · Madril → Granada",
-        liveActivityActive: "Live Update aktibo",
-        liveActivityInactive: "Inaktibo",
-        liveActivityStopped: "Geldituta",
-        liveActivityDisabledInSettings: "Aktibatu Live Activities Ezarpenak > TrenLink atalean",
-        liveActivityErrorPrefix: "Live Activity errorea",
-        notificationsAuthorized: "Baimenduta",
-        notificationsPending: "Zain",
-        notificationsDisabledInSettings: "Desaktibatuta Ezarpenetan",
-        simulationsNavTitle: "Simulazioak · Demo",
-        closeButton: "Itxi",
-        statusPanelTitle: "Live Update eta jakinarazpenen egoera",
-        liveActivityRowTitle: "Live Activity · Dynamic Island",
-        notificationsRowTitle: "Sistemako jakinarazpenak",
-        languageRowTitle: "Abisuen hizkuntza",
-        actionStart: "Aktibatu",
-        actionStop: "Gelditu",
-        actionAllow: "Baimendu",
-        actionSettings: "Ezarpenak",
-        actionCancel: "Utzi",
-        lockScreenDelayTitle: "5 s-ko entrega (pantaila blokeatuta)",
-        lockScreenDelayHelp: "Aktibatu, sakatu eszenatoki bat eta blokeatu iPhonea pantaila blokeatuan abisua eta Live Activity ikusteko.",
-        guidedStoryTitle: "Sekuentzia gidatu osoa",
-        guidedStoryDescription: "Automatikoki kateatzen ditu Kordobako geltokia, +8 min-ko atzerapena, Antequera AV trenbide-aldaketa eta Granadara iristea (4,5 s-ro).",
-        startGuidedStory: "Hasi sekuentzia automatikoa",
-        stopGuidedStory: "Gelditu sekuentzia automatikoa",
-        scenariosSectionTitle: "Live Update eta abisu eszenatokiak",
-        simulateButton: "Simulatu",
-        simulateIn5sButton: "5 s barru",
-        quickControlsTitle: "Ibilbideko kontrol azkarrak",
-        quickNextStop: "Hurrengo geltokia",
-        quickAddDelay: "+8 min atzerapena",
-        quickRemoveDelay: "Kendu atzerapena",
-        clearAndResetButton: "Garbitu abisuak eta berrabiarazi",
-        feedbackLockPhoneNow: "Blokeatu iPhonea orain: 5 s barru iritsiko da",
-        feedbackStoryRunning: "Sekuentzia automatikoa martxan…",
-        feedbackHistoryReset: "Historia eta simulazioa berrabiarazi dira"
-    )
-
     private static let gl = AppStrings(
         language: .gl,
         backAccessibility: "Volver",
+        backToTicketAccessibility: "Volver ao billete",
         ticketTitle: "O teu billete",
         simulationsButton: "Simulacións",
         demoTicketTag: "Billete de demostración",
@@ -685,6 +432,14 @@ public struct AppStrings: Sendable {
         liveAlertsAccessibility: "Avisos en directo",
         bleAuthorizeNearby: "Autoriza os dispositivos próximos",
         bleEnableNearby: "Activa os dispositivos próximos",
+        liveStatusPrefix: "Estado en directo",
+        stoppedByNoticeLabel: "Detido · Aviso do interventor",
+        flagTunnel: "Túnel",
+        flagInTunnel: "En túnel",
+        flagTsrShort: "Limitación",
+        flagTsrLong: "Limitación de velocidade",
+        flagDoorsOpen: "Portas abertas",
+        trainStatusAlertTitle: "AVE 02076 · Estado do tren",
         routeTitle: "En ruta",
         viewTicket: "Ver billete",
         pauseSimulation: "Pausar simulación",
@@ -696,7 +451,11 @@ public struct AppStrings: Sendable {
         onTimeBadge: "En hora",
         arrivedAtDestination: "Chegada a destino",
         nextStopLabel: "Próxima parada",
-        simulatedTripFinished: "Viaxe simulada rematada",
+        arrivalAtLabel: "Chegada ás",
+        minToNextLabel: "min á próxima parada",
+        minToDestLabel: "min ao destino",
+        simulatedTripFinished: "Viaxe simulada finalizada",
+        speedPrefix: "Velocidade",
         showRouteStops: "Ver ruta",
         hideRouteStops: "Ocultar ruta",
         routeStopsTitle: "Paradas do traxecto",
@@ -708,7 +467,7 @@ public struct AppStrings: Sendable {
         stopLiveUpdate: "Deter Live Update",
         openSimulationsFull: "Centro de simulacións (Live Update e avisos)",
         liveActivityHeaderSubtitle: "AVE Madrid → Granada · Demo",
-        notificationDefaultSubtitle: "AVE 02076 · Madrid → Granada",
+        notificationDefaultSubtitle: "Madrid → Granada · Demo",
         liveActivityActive: "Live Update activa",
         liveActivityInactive: "Inactiva",
         liveActivityStopped: "Detida",
@@ -722,19 +481,21 @@ public struct AppStrings: Sendable {
         statusPanelTitle: "Estado de Live Update e notificacións",
         liveActivityRowTitle: "Live Activity · Dynamic Island",
         notificationsRowTitle: "Notificacións do sistema",
-        languageRowTitle: "Idioma de avisos",
+        languageRowTitle: "Idioma",
         actionStart: "Activar",
         actionStop: "Deter",
         actionAllow: "Permitir",
         actionSettings: "Axustes",
         actionCancel: "Cancelar",
         lockScreenDelayTitle: "Entrega en 5 s (pantalla bloqueada)",
-        lockScreenDelayHelp: "Actívao, preme un escenario e bloquea o iPhone para ver o aviso e a Live Activity na pantalla bloqueada.",
+        lockScreenDelayHelp: "Actívao, preme un escenario ou estado e bloquea o iPhone para velo na pantalla bloqueada.",
         guidedStoryTitle: "Secuencia guiada completa",
         guidedStoryDescription: "Encadea automaticamente parada en Córdoba, atraso +8 min por obras, cambio de vía en Antequera AV e chegada a Granada (cada 4,5 s).",
         startGuidedStory: "Iniciar secuencia automática",
         stopGuidedStory: "Deter secuencia automática",
-        scenariosSectionTitle: "Escenarios de Live Update e avisos",
+        liveTelemetrySectionTitle: "Estado do tren en directo (BLE TL0205)",
+        liveTelemetrySectionHelp: "Emite unha trama binaria TL0205 (CRC16-CCITT) para actualizar velocidade, túnel, limitación e alertas de parada en vivo.",
+        scenariosSectionTitle: "Escenarios de Live Update e megafonía",
         simulateButton: "Simular",
         simulateIn5sButton: "En 5 s",
         quickControlsTitle: "Controis rápidos do traxecto",
@@ -745,6 +506,102 @@ public struct AppStrings: Sendable {
         feedbackLockPhoneNow: "Bloquea o iPhone agora: chegará en 5 s",
         feedbackStoryRunning: "Secuencia automática en curso…",
         feedbackHistoryReset: "Historial e simulación reiniciados"
+    )
+
+    private static let ja = AppStrings(
+        language: .ja,
+        backAccessibility: "戻る",
+        backToTicketAccessibility: "乗車券に戻る",
+        ticketTitle: "乗車券",
+        simulationsButton: "シミュレーション",
+        demoTicketTag: "デモ乗車券",
+        demoBadge: "DEMO",
+        notValidForTravel: "実際の乗車には使用できません",
+        fieldTrain: "列車",
+        fieldCoach: "号車",
+        fieldSeat: "座席",
+        bookingRefLabel: "予約番号",
+        enRutaButton: "運行状況",
+        showHistory: "お知らせ履歴を見る",
+        hideHistory: "履歴を隠す",
+        noAnnouncementsYet: "お知らせはまだありません。",
+        liveAlertsAccessibility: "ライブお知らせ",
+        bleAuthorizeNearby: "Bluetoothアクセスを許可してください",
+        bleEnableNearby: "Bluetoothをオンにしてください",
+        liveStatusPrefix: "リアルタイム状況",
+        stoppedByNoticeLabel: "停車中 · 車掌からのお知らせ",
+        flagTunnel: "トンネル",
+        flagInTunnel: "トンネル内",
+        flagTsrShort: "速度制限",
+        flagTsrLong: "速度制限区間",
+        flagDoorsOpen: "ドア開放中",
+        trainStatusAlertTitle: "AVE 02076 · 列車状況",
+        routeTitle: "運行状況",
+        viewTicket: "乗車券を見る",
+        pauseSimulation: "シミュレーション一時停止",
+        repeatSimulation: "シミュレーションを再開",
+        startSimulation: "高速シミュレーション開始",
+        continueSimulation: "シミュレーションを続行",
+        zoomToTrain: "列車にズーム",
+        viewFullRoute: "全区間を見る",
+        onTimeBadge: "定刻",
+        arrivedAtDestination: "終点到着",
+        nextStopLabel: "次の停車駅",
+        arrivalAtLabel: "到着予定",
+        minToNextLabel: "分（次の駅）",
+        minToDestLabel: "分（終点）",
+        simulatedTripFinished: "シミュレーション終了",
+        speedPrefix: "速度",
+        showRouteStops: "停車駅を見る",
+        hideRouteStops: "停車駅を隠す",
+        routeStopsTitle: "停車駅一覧",
+        advanceNextStop: "次の停車駅へ進む",
+        simulateDelay: "+8分遅延をシミュレート",
+        clearDelay: "遅延を解除",
+        reset: "リセット",
+        startLiveUpdate: "ライブ通知をオン",
+        stopLiveUpdate: "ライブ通知をオフ",
+        openSimulationsFull: "シミュレーションセンター（ライブ通知・お知らせ）",
+        liveActivityHeaderSubtitle: "AVE マドリード → グラナダ · デモ",
+        notificationDefaultSubtitle: "マドリード → グラナダ · デモ",
+        liveActivityActive: "ライブ通知 有効",
+        liveActivityInactive: "待機中",
+        liveActivityStopped: "停止中",
+        liveActivityDisabledInSettings: "設定 > TrenLink でライブアクティビティを有効にしてください",
+        liveActivityErrorPrefix: "ライブアクティビティ エラー",
+        notificationsAuthorized: "許可済み",
+        notificationsPending: "未設定",
+        notificationsDisabledInSettings: "設定で無効になっています",
+        simulationsNavTitle: "シミュレーション · デモ",
+        closeButton: "閉じる",
+        statusPanelTitle: "ライブ通知とシステム通知の状態",
+        liveActivityRowTitle: "Live Activity · Dynamic Island",
+        notificationsRowTitle: "システム通知",
+        languageRowTitle: "言語",
+        actionStart: "有効化",
+        actionStop: "停止",
+        actionAllow: "許可する",
+        actionSettings: "設定を開く",
+        actionCancel: "キャンセル",
+        lockScreenDelayTitle: "5秒後に送信（ロック画面テスト）",
+        lockScreenDelayHelp: "オンにしてシナリオや列車状態を選び、すぐにiPhoneをロックするとロック画面で通知とライブ通知を確認できます。",
+        guidedStoryTitle: "自動ガイドデモ",
+        guidedStoryDescription: "コルドバ到着前、工事による+8分遅延、アンテケーラAV番線変更、グラナダ到着を4.5秒ごとに自動再生します。",
+        startGuidedStory: "自動シーケンスを開始",
+        stopGuidedStory: "自動シーケンスを停止",
+        liveTelemetrySectionTitle: "リアルタイム列車テレメトリ (BLE TL0205)",
+        liveTelemetrySectionHelp: "TL0205バイナリフレーム（CRC16-CCITT検証）を送信し、速度・トンネル・速度制限・停車通知を即時反映します。",
+        scenariosSectionTitle: "ライブ通知・車内放送シナリオ",
+        simulateButton: "実行",
+        simulateIn5sButton: "5秒後",
+        quickControlsTitle: "クイック運行コントロール",
+        quickNextStop: "次の停車駅へ",
+        quickAddDelay: "+8分遅延",
+        quickRemoveDelay: "遅延解除",
+        clearAndResetButton: "履歴を消去してリセット",
+        feedbackLockPhoneNow: "今すぐiPhoneをロックしてください：5秒後に届きます",
+        feedbackStoryRunning: "自動シーケンス実行中…",
+        feedbackHistoryReset: "履歴とシミュレーションをリセットしました"
     )
 }
 

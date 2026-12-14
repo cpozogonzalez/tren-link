@@ -12,51 +12,33 @@ public enum AVESimulationCategory: String, Sendable, CaseIterable {
     public func title(for language: PALanguage) -> String {
         switch (self, language) {
         case (.boarding, .es): return "Salida"
-        case (.boarding, .en): return "Departure"
-        case (.boarding, .fr): return "Départ"
-        case (.boarding, .ca): return "Sortida"
-        case (.boarding, .eu): return "Irteera"
         case (.boarding, .gl): return "Saída"
+        case (.boarding, .ja): return "発車"
 
         case (.stop, .es): return "Próxima parada"
-        case (.stop, .en): return "Next stop"
-        case (.stop, .fr): return "Prochain arrêt"
-        case (.stop, .ca): return "Pròxima parada"
-        case (.stop, .eu): return "Hurrengo geltokia"
         case (.stop, .gl): return "Próxima parada"
+        case (.stop, .ja): return "次の停車駅"
 
         case (.delay, .es): return "Incidencia · Retraso"
-        case (.delay, .en): return "Incident · Delay"
-        case (.delay, .fr): return "Incident · Retard"
-        case (.delay, .ca): return "Incidència · Retard"
-        case (.delay, .eu): return "Gorabehera · Atzerapena"
         case (.delay, .gl): return "Incidencia · Atraso"
+        case (.delay, .ja): return "運行支障 · 遅延"
 
         case (.service, .es): return "Servicio a bordo"
-        case (.service, .en): return "Onboard service"
-        case (.service, .fr): return "Service à bord"
-        case (.service, .ca): return "Servei a bord"
-        case (.service, .eu): return "Treneko zerbitzua"
         case (.service, .gl): return "Servizo a bordo"
+        case (.service, .ja): return "車内サービス"
 
         case (.transfer, .es): return "Cambio de vía"
-        case (.transfer, .en): return "Platform change"
-        case (.transfer, .fr): return "Changement de voie"
-        case (.transfer, .ca): return "Canvi de via"
-        case (.transfer, .eu): return "Trenbide-aldaketa"
         case (.transfer, .gl): return "Cambio de vía"
+        case (.transfer, .ja): return "番線変更"
 
         case (.arrival, .es): return "Llegada"
-        case (.arrival, .en): return "Arrival"
-        case (.arrival, .fr): return "Arrivée"
-        case (.arrival, .ca): return "Arribada"
-        case (.arrival, .eu): return "Iritsiera"
         case (.arrival, .gl): return "Chegada"
+        case (.arrival, .ja): return "到着"
         }
     }
 }
 
-/// Self-contained AVE 02076 scenario used for offline demos and App Store review without physical hardware.
+/// Self-contained AVE 02076 PA scenario used for offline demos and App Store review without physical hardware.
 public struct AVESimulationScenario: Identifiable, Equatable, Sendable {
     public let id: String
     public let titles: [String: String]
@@ -111,26 +93,67 @@ public struct AVESimulationScenario: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Curated AVE 02076 Madrid–Granada scenarios routed through the real Pico 2 W BLE v2 encoder/decoder.
+/// Preset for simulating live BLE v2 Train Status telemetry frames (`TL\x02\x05`).
+public struct AVESimulatedTrainStatusPreset: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let state: TrainState
+    public let speedKmh: Int
+    public let delayMinutes: Int
+    public let flags: UInt8
+    public let nextStopIndex: UInt8
+    public let symbolName: String
+    public let titles: [String: String]
+    public let subtitles: [String: String]
+
+    public init(
+        id: String,
+        state: TrainState,
+        speedKmh: Int,
+        delayMinutes: Int,
+        flags: UInt8,
+        nextStopIndex: UInt8,
+        symbolName: String,
+        titles: [String: String],
+        subtitles: [String: String]
+    ) {
+        self.id = id
+        self.state = state
+        self.speedKmh = speedKmh
+        self.delayMinutes = delayMinutes
+        self.flags = flags
+        self.nextStopIndex = nextStopIndex
+        self.symbolName = symbolName
+        self.titles = titles
+        self.subtitles = subtitles
+    }
+
+    public func title(for language: PALanguage) -> String {
+        titles[language.rawValue] ?? titles["es"] ?? ""
+    }
+
+    public func subtitle(for language: PALanguage) -> String {
+        subtitles[language.rawValue] ?? subtitles["es"] ?? ""
+    }
+
+    public var isAlert: Bool {
+        state == .parado || state == .detenidoIncidencia || delayMinutes > 0
+    }
+}
+
+/// Curated AVE 02076 Madrid–Granada scenarios routed through real Pico 2 W BLE v2 encoders/decoders.
 public enum AVESimulationCatalog {
     public static let scenarios: [AVESimulationScenario] = [
         AVESimulationScenario(
             id: "boardingAtocha",
             titles: [
                 "es": "Salida · Madrid-Puerta de Atocha",
-                "en": "Departure · Madrid-Puerta de Atocha",
-                "fr": "Départ · Madrid-Puerta de Atocha",
-                "ca": "Sortida · Madrid-Puerta de Atocha",
-                "eu": "Irteera · Madrid-Puerta de Atocha",
-                "gl": "Saída · Madrid-Puerta de Atocha"
+                "gl": "Saída · Madrid-Puerta de Atocha",
+                "ja": "発車 · マドリード＝アトーチャ駅"
             ],
             subtitles: [
                 "es": "Min 2 · En hora · Confirmación de tren y coche",
-                "en": "Min 2 · On time · Train and coach confirmation",
-                "fr": "Min 2 · À l'heure · Confirmation train et voiture",
-                "ca": "Min 2 · Puntual · Confirmació de tren i cotxe",
-                "eu": "2. min · Garaiz · Trenaren eta bagoiaren baieztapena",
-                "gl": "Min 2 · En hora · Confirmación de tren e coche"
+                "gl": "Min 2 · En hora · Confirmación de tren e coche",
+                "ja": "2分経過 · 定刻 · 列車・号車の案内"
             ],
             category: .boarding,
             symbolName: "tram.fill",
@@ -139,30 +162,21 @@ public enum AVESimulationCatalog {
             isUrgent: false,
             translations: [
                 "es": "Bienvenidos a bordo del AVE 02076 con destino Granada. Próxima parada: Córdoba.",
-                "en": "Welcome aboard AVE 02076 bound for Granada. Next stop: Córdoba.",
-                "fr": "Bienvenue à bord de l'AVE 02076 à destination de Grenade. Prochain arrêt : Cordoue.",
-                "ca": "Benvinguts a bord de l'AVE 02076 amb destinació Granada. Pròxima parada: Còrdova.",
-                "eu": "Ongi etorri Granada helmuga duen AVE 02076 trenera. Hurrengo geltokia: Kordoba.",
-                "gl": "Benvidos a bordo do AVE 02076 con destino Granada. Próxima parada: Córdoba."
+                "gl": "Benvidos a bordo do AVE 02076 con destino Granada. Próxima parada: Córdoba.",
+                "ja": "グラナダ行きAVE 02076へご乗車ありがとうございます。次の停車駅はコルドバです。"
             ]
         ),
         AVESimulationScenario(
             id: "approachingCordoba",
             titles: [
                 "es": "Próxima parada · Córdoba",
-                "en": "Next stop · Córdoba",
-                "fr": "Prochain arrêt · Cordoue",
-                "ca": "Pròxima parada · Còrdova",
-                "eu": "Hurrengo geltokia · Kordoba",
-                "gl": "Próxima parada · Córdoba"
+                "gl": "Próxima parada · Córdoba",
+                "ja": "次の停車駅 · コルドバ"
             ],
             subtitles: [
                 "es": "Min 96 · 9 min a Córdoba · Apertura de puertas",
-                "en": "Min 96 · 9 min to Córdoba · Door opening side",
-                "fr": "Min 96 · 9 min jusqu'à Cordoue · Ouverture des portes",
-                "ca": "Min 96 · 9 min a Còrdova · Obertura de portes",
-                "eu": "96. min · 9 min Kordobara · Ateak irekitzea",
-                "gl": "Min 96 · 9 min a Córdoba · Apertura de portas"
+                "gl": "Min 96 · 9 min a Córdoba · Apertura de portas",
+                "ja": "96分経過 · 到着まで9分 · ドア開扉案内"
             ],
             category: .stop,
             symbolName: "mappin.and.ellipse",
@@ -171,30 +185,21 @@ public enum AVESimulationCatalog {
             isUrgent: false,
             translations: [
                 "es": "Próxima parada, Córdoba, en 9 minutos. Salida por el andén de la derecha.",
-                "en": "Next stop, Córdoba, in 9 minutes. Please exit on the right-hand platform.",
-                "fr": "Prochain arrêt, Cordoue, dans 9 minutes. Descente par le quai de droite.",
-                "ca": "Pròxima parada, Còrdova, en 9 minuts. Sortida per l'andana de la dreta.",
-                "eu": "Hurrengo geltokia, Kordoba, 9 minutu barru. Irteera eskuineko nasatik.",
-                "gl": "Próxima parada, Córdoba, en 9 minutos. Saída pola plataforma da dereita."
+                "gl": "Próxima parada, Córdoba, en 9 minutos. Saída pola plataforma da dereita.",
+                "ja": "まもなくコルドバ、あと9分で到着します。出口は右側です。"
             ]
         ),
         AVESimulationScenario(
             id: "trackWorksDelay",
             titles: [
                 "es": "Obras · Retraso +8 min (LTV)",
-                "en": "Track works · +8 min delay (LTV)",
-                "fr": "Travaux · Retard +8 min (LTV)",
-                "ca": "Obres · Retard +8 min (LTV)",
-                "eu": "Lanak · +8 min atzerapena (LTV)",
-                "gl": "Obras · Atraso +8 min (LTV)"
+                "gl": "Obras · Atraso +8 min (LTV)",
+                "ja": "工事 · +8分遅延 (速度制限)"
             ],
             subtitles: [
                 "es": "Min 118 · +8 min · Aviso urgente y badge naranja",
-                "en": "Min 118 · +8 min · Urgent alert & amber badge",
-                "fr": "Min 118 · +8 min · Alerte urgente et badge orange",
-                "ca": "Min 118 · +8 min · Avís urgent i etiqueta taronja",
-                "eu": "118. min · +8 min · Premiazko abisua eta ikur laranja",
-                "gl": "Min 118 · +8 min · Aviso urxente e distintivo laranxa"
+                "gl": "Min 118 · +8 min · Aviso urxente e distintivo laranxa",
+                "ja": "118分経過 · +8分遅延 · 緊急お知らせ"
             ],
             category: .delay,
             symbolName: "exclamationmark.triangle.fill",
@@ -203,30 +208,21 @@ public enum AVESimulationCatalog {
             isUrgent: true,
             translations: [
                 "es": "Aviso: retraso estimado de 8 minutos por limitación temporal de velocidad entre Córdoba y Puente Genil.",
-                "en": "Notice: estimated 8-minute delay due to a temporary speed restriction between Córdoba and Puente Genil.",
-                "fr": "Information : retard estimé de 8 minutes en raison d'une limitation temporaire de vitesse vers Puente Genil.",
-                "ca": "Avís: retard estimat de 8 minuts per limitació temporal de velocitat entre Còrdova i Puente Genil.",
-                "eu": "Oharra: 8 minutuko atzerapena aurreikusten da Kordoba eta Puente Genil arteko abiadura-mugagatik.",
-                "gl": "Aviso: atraso estimado de 8 minutos por limitación temporal de velocidade entre Córdoba e Puente Genil."
+                "gl": "Aviso: atraso estimado de 8 minutos por limitación temporal de velocidade entre Córdoba e Puente Genil.",
+                "ja": "お知らせ：コルドバ〜プエンテ・ヘニル間の一時的な速度制限により、約8分の遅れが見込まれます。"
             ]
         ),
         AVESimulationScenario(
             id: "cafeService",
             titles: [
                 "es": "Servicio a bordo · Coche 4",
-                "en": "Onboard service · Coach 4",
-                "fr": "Service à bord · Voiture 4",
-                "ca": "Servei a bord · Cotxe 4",
-                "eu": "Treneko zerbitzua · 4. bagoia",
-                "gl": "Servizo a bordo · Coche 4"
+                "gl": "Servizo a bordo · Coche 4",
+                "ja": "車内サービス · 4号車カフェ"
             ],
             subtitles: [
                 "es": "Min 136 · En hora · Cafetería y aseos",
-                "en": "Min 136 · On time · Café-bar & restrooms",
-                "fr": "Min 136 · À l'heure · Voiture-bar et toilettes",
-                "ca": "Min 136 · Puntual · Cafeteria i lavabos",
-                "eu": "136. min · Garaiz · Kafetegia eta komunak",
-                "gl": "Min 136 · En hora · Cafetería e aseos"
+                "gl": "Min 136 · En hora · Cafetería e aseos",
+                "ja": "136分経過 · 定刻 · カフェ・トイレ案内"
             ],
             category: .service,
             symbolName: "cup.and.saucer.fill",
@@ -235,30 +231,21 @@ public enum AVESimulationCatalog {
             isUrgent: false,
             translations: [
                 "es": "La cafetería situada en el coche 4 permanece abierta. Aseos accesibles disponibles en los coches 3 y 5.",
-                "en": "The café-bar in coach 4 is open. Accessible restrooms are available in coaches 3 and 5.",
-                "fr": "La voiture-bar située en voiture 4 est ouverte. Toilettes accessibles en voitures 3 et 5.",
-                "ca": "La cafeteria situada al cotxe 4 resta oberta. Lavabos accessibles disponibles als cotxes 3 i 5.",
-                "eu": "4. bagoiko kafetegia irekita dago. Komun egokituak 3. eta 5. bagoietan daude erabilgarri.",
-                "gl": "A cafetería situada no coche 4 permanece aberta. Aseos accesibles dispoñibles nos coches 3 e 5."
+                "gl": "A cafetería situada no coche 4 permanece aberta. Aseos accesibles dispoñibles nos coches 3 e 5.",
+                "ja": "4号車のカフェテリアが営業中です。バリアフリートイレは3号車と5号車にございます。"
             ]
         ),
         AVESimulationScenario(
             id: "antequeraTransfer",
             titles: [
                 "es": "Cambio de vía · Antequera AV",
-                "en": "Platform change · Antequera AV",
-                "fr": "Changement de voie · Antequera AV",
-                "ca": "Canvi de via · Antequera AV",
-                "eu": "Trenbide-aldaketa · Antequera AV",
-                "gl": "Cambio de vía · Antequera AV"
+                "gl": "Cambio de vía · Antequera AV",
+                "ja": "番線変更 · アンテケーラAV"
             ],
             subtitles: [
                 "es": "Min 158 · +8 min · Aviso de enlace en vía 2",
-                "en": "Min 158 · +8 min · Connecting train on track 2",
-                "fr": "Min 158 · +8 min · Correspondance sur la voie 2",
-                "ca": "Min 158 · +8 min · Avís d'enllaç a la via 2",
-                "eu": "158. min · +8 min · Lotura-abisua 2. trenbidean",
-                "gl": "Min 158 · +8 min · Aviso de enlace na vía 2"
+                "gl": "Min 158 · +8 min · Aviso de enlace na vía 2",
+                "ja": "158分経過 · +8分遅延 · 2番線乗り換え案内"
             ],
             category: .transfer,
             symbolName: "arrow.triangle.branch",
@@ -267,30 +254,21 @@ public enum AVESimulationCatalog {
             isUrgent: true,
             translations: [
                 "es": "Cambio de última hora en Antequera AV: los viajeros con enlace deben dirigirse a la vía 2 desde el coche 5.",
-                "en": "Last-minute platform change at Antequera AV: connecting passengers should proceed to track 2 from coach 5.",
-                "fr": "Changement de voie à Antequera AV : les voyageurs en correspondance sont priés de rejoindre la voie 2.",
-                "ca": "Canvi de darrera hora a Antequera AV: els viatgers amb enllaç s'han de dirigir a la via 2 des del cotxe 5.",
-                "eu": "Azken orduko trenbide-aldaketa Antequera AV-n: lotura duten bidaiariek 2. trenbidera joan behar dute.",
-                "gl": "Cambio de última hora en Antequera AV: os viaxeiros con enlace deben dirixirse á vía 2 dende o coche 5."
+                "gl": "Cambio de última hora en Antequera AV: os viaxeiros con enlace deben dirixirse á vía 2 dende o coche 5.",
+                "ja": "アンテケーラAVでの直前番線変更：お乗り換えのお客様は5号車から2番線へお進みください。"
             ]
         ),
         AVESimulationScenario(
             id: "arrivingGranada",
             titles: [
                 "es": "Llegada · Granada",
-                "en": "Arrival · Granada",
-                "fr": "Arrivée · Grenade",
-                "ca": "Arribada · Granada",
-                "eu": "Iritsiera · Granada",
-                "gl": "Chegada · Granada"
+                "gl": "Chegada · Granada",
+                "ja": "終点到着 · グラナダ"
             ],
             subtitles: [
                 "es": "Min 208 · En hora · Últimos 6 minutos",
-                "en": "Min 208 · On time · Final 6 minutes",
-                "fr": "Min 208 · À l'heure · 6 dernières minutes",
-                "ca": "Min 208 · Puntual · Últims 6 minuts",
-                "eu": "208. min · Garaiz · Azken 6 minutuak",
-                "gl": "Min 208 · En hora · Últimos 6 minutos"
+                "gl": "Min 208 · En hora · Últimos 6 minutos",
+                "ja": "208分経過 · 定刻 · 到着まで6分"
             ],
             category: .arrival,
             symbolName: "flag.checkered",
@@ -299,11 +277,8 @@ public enum AVESimulationCatalog {
             isUrgent: false,
             translations: [
                 "es": "Llegada a Granada en 6 minutos, final de trayecto. Comprueben que no olvidan sus pertenencias.",
-                "en": "Arriving in Granada in 6 minutes, final destination. Please check you have all your belongings.",
-                "fr": "Arrivée à Grenade dans 6 minutes, terminus du train. Veuillez vérifier vos effets personnels.",
-                "ca": "Arribada a Granada en 6 minuts, final de trajecte. Comproveu que no oblideu les vostres pertinences.",
-                "eu": "Granadara iritsiko gara 6 minutu barru, ibilbidearen amaiera. Egiaztatu zure gauza guztiak hartzen dituzula.",
-                "gl": "Chegada a Granada en 6 minutos, final do traxecto. Comproben que non esquecen as súas pertenzas."
+                "gl": "Chegada a Granada en 6 minutos, final do traxecto. Comproben que non esquecen as súas pertenzas.",
+                "ja": "あと6分で終点のグラナダに到着します。お忘れ物のないようお確かめください。"
             ]
         )
     ]
@@ -320,6 +295,85 @@ public enum AVESimulationCatalog {
             scenarios.first { $0.id == id }
         }
     }
+
+    public static let trainStatusPresets: [AVESimulatedTrainStatusPreset] = [
+        AVESimulatedTrainStatusPreset(
+            id: "runningNormal",
+            state: .enMarcha,
+            speedKmh: 250,
+            delayMinutes: 0,
+            flags: 0,
+            nextStopIndex: 1,
+            symbolName: "gauge.with.dots.needle.67percent",
+            titles: [
+                "es": "En marcha · 250 km/h",
+                "gl": "En marcha · 250 km/h",
+                "ja": "走行中 · 250 km/h"
+            ],
+            subtitles: [
+                "es": "En hora · Vía libre",
+                "gl": "En hora · Vía libre",
+                "ja": "定刻運転 · 通常走行"
+            ]
+        ),
+        AVESimulatedTrainStatusPreset(
+            id: "tunnelSpeedLimit",
+            state: .retrasado,
+            speedKmh: 160,
+            delayMinutes: 8,
+            flags: TrainStatus.flagTunnel | TrainStatus.flagTSR,
+            nextStopIndex: 2,
+            symbolName: "exclamationmark.triangle",
+            titles: [
+                "es": "Túnel + Limitación · +8 min",
+                "gl": "Túnel + Limitación · +8 min",
+                "ja": "トンネル・速度制限 · +8分"
+            ],
+            subtitles: [
+                "es": "160 km/h · Retraso +8 min",
+                "gl": "160 km/h · Atraso +8 min",
+                "ja": "160 km/h · +8分遅延"
+            ]
+        ),
+        AVESimulatedTrainStatusPreset(
+            id: "stoppedIncident",
+            state: .detenidoIncidencia,
+            speedKmh: 0,
+            delayMinutes: 12,
+            flags: TrainStatus.flagTunnel | TrainStatus.flagTSR,
+            nextStopIndex: 2,
+            symbolName: "octagon.fill",
+            titles: [
+                "es": "Detenido por incidencia",
+                "gl": "Detido por incidencia",
+                "ja": "トラブルにより停車中"
+            ],
+            subtitles: [
+                "es": "0 km/h · Lanza alerta automática",
+                "gl": "0 km/h · Lanza alerta automática",
+                "ja": "0 km/h · 自動通知を発信"
+            ]
+        ),
+        AVESimulatedTrainStatusPreset(
+            id: "atStationDoorsOpen",
+            state: .enEstacion,
+            speedKmh: 0,
+            delayMinutes: 0,
+            flags: TrainStatus.flagDoorsOpen,
+            nextStopIndex: 1,
+            symbolName: "door.left.hand.open",
+            titles: [
+                "es": "En estación · Puertas abiertas",
+                "gl": "Na estación · Portas abertas",
+                "ja": "駅停車中 · ドア開放中"
+            ],
+            subtitles: [
+                "es": "0 km/h · Pausa marcha",
+                "gl": "0 km/h · Pausa marcha",
+                "ja": "0 km/h · 停車"
+            ]
+        )
+    ]
 
     /// Encodes the scenario using the exact Pico 2 W wire format (`0xFFFF` + `TL\x02\x04` + CRC32 + `TL6` zlib)
     /// and embeds a `"_id"` nonce matching `megafonia/server.py` so repeated simulations produce distinct CRC32 IDs.

@@ -7,6 +7,7 @@ public enum SimulationFeedback: Equatable, Sendable {
     case lockPhoneNow
     case deliveredLockScreen(AVESimulationScenario)
     case sent(AVESimulationScenario, Int)
+    case trainStatusSent(TrainStatus)
     case storyRunning
     case storyStep(Int, Int, AVESimulationScenario)
     case storyFinished(Int)
@@ -23,6 +24,9 @@ public final class TrenLinkStore {
         didSet {
             UserDefaults.standard.set(selectedLanguage.rawValue, forKey: languageKey)
             notifications.clearAVEAlerts()
+            if case .trainState(let state) = enRuta.liveStatusBanner {
+                enRuta.liveStatusBanner = .trainState(state)
+            }
             publishCurrentLiveActivity()
         }
     }
@@ -34,14 +38,28 @@ public final class TrenLinkStore {
     /// Received or simulated Pico 2 W announcements for MZA · En ruta (max 20, matching `Announcements.kt`).
     public var enRutaMessages: [PicoDecodedNotice] = []
 
+    /// Latest live Train Status telemetry received via BLE `TL\x02\x05` or Simulation Center.
+    public var trainStatus: TrainStatus? = nil
+
     /// Simulation Center & App Store review demo controls.
     public var showSimulationsSheet: Bool = false
     public var lockScreenDelayEnabled: Bool = false
     public var pendingCountdownSeconds: Int = 0
     public var pendingScenario: AVESimulationScenario? = nil
+    public var pendingStatusPreset: AVESimulatedTrainStatusPreset? = nil
     public var isAutoDemoRunning: Bool = false
     public var autoDemoProgress: (current: Int, total: Int, scenario: AVESimulationScenario)? = nil
     public var lastSimulationFeedback: SimulationFeedback? = nil
+
+    public var pendingCountdownTitle: String? {
+        if let pendingScenario {
+            return pendingScenario.title(for: selectedLanguage)
+        }
+        if let pendingStatusPreset {
+            return pendingStatusPreset.title(for: selectedLanguage)
+        }
+        return nil
+    }
 
     public var autoDemoStepText: String? {
         guard let progress = autoDemoProgress else { return nil }
@@ -61,6 +79,8 @@ public final class TrenLinkStore {
             return strings.feedbackDeliveredLockScreen(title: scenario.title(for: selectedLanguage))
         case .sent(let scenario, let frames):
             return strings.feedbackSent(title: scenario.title(for: selectedLanguage), frames: frames)
+        case .trainStatusSent(let status):
+            return strings.feedbackTrainStatusSent(status: status)
         case .storyRunning:
             return strings.feedbackStoryRunning
         case .storyStep(let current, let total, let scenario):
@@ -81,6 +101,8 @@ public final class TrenLinkStore {
     private var pendingScheduledNoticeID: UInt32?
     private var autoDemoTask: Task<Void, Never>?
     private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
+    private var lastStatusSeq: Int = -1
+    private var simulatedStatusSeq: Int = 1
 
     public var enRutaCaptions: [String] {
         enRutaMessages.compactMap { $0.text(for: selectedLanguage) }
@@ -88,6 +110,10 @@ public final class TrenLinkStore {
 
     public var latestEnRutaCaption: String? {
         enRutaCaptions.first
+    }
+
+    public var liveStatusBannerText: String? {
+        enRuta.liveStatusBanner.map { strings.liveStatusBannerLabel($0) }
     }
 
     public init() {
@@ -105,14 +131,59 @@ public final class TrenLinkStore {
         bleCentral.onPicoPAReceived = { [weak self] notice in
             self?.handlePicoNotice(notice)
         }
+
+        bleCentral.onTrainStatusReceived = { [weak self] status in
+            self?.handleTrainStatus(status)
+        }
+    }
+
+    /// Applies a `TL\x02\x05` Train Status telemetry frame from BLE or simulated telemetry,
+    /// mirroring `Announcements.receiveStatus` and `MainActivity.kt` in `android/enruta/`.
+    public func handleTrainStatus(_ next: TrainStatus, forceNotify: Bool = false) {
+        if next.seq == lastStatusSeq && trainStatus == next { return }
+        let prevState = trainStatus?.state
+        lastStatusSeq = next.seq
+        trainStatus = next
+
+        enRuta.liveSpeedOverrideKmh = next.speedKmh
+        enRuta.liveStatusBanner = .trainState(next.state)
+        enRuta.delay = next.delayMinutes
+
+        let stopped = next.state == .parado
+            || next.state == .detenidoIncidencia
+            || next.state == .enEstacion
+            || next.speedKmh == 0
+        if stopped {
+            enRuta.pauseSimulation()
+        } else if enRuta.progress.nextStop != nil {
+            enRuta.startAcceleratedSimulation()
+        }
+
+        let shouldNotifyStop = (prevState != next.state)
+            && (next.state == .parado || next.state == .detenidoIncidencia)
+        if shouldNotifyStop || forceNotify {
+            let title = strings.trainStatusAlertTitle
+            let detail = strings.trainStatusNotificationDetail(next)
+            publishCurrentLiveActivity(alertTitle: title, alertBody: detail)
+            notifications.postAVEAlert(
+                id: statusNotificationID(for: next),
+                title: title,
+                subtitle: strings.notificationDefaultSubtitle,
+                text: detail
+            )
+        } else {
+            publishCurrentLiveActivity()
+        }
     }
 
     public func handlePicoNotice(_ notice: PicoDecodedNotice) {
         let lastPersisted = UserDefaults.standard.object(forKey: lastPicoIdKey) as? NSNumber
-        let isRepeat = enRutaMessages.first?.id == notice.id || lastPersisted?.uint32Value == notice.id
+        let isRepeat = enRutaMessages.contains(where: { $0.id == notice.id })
+            || lastPersisted?.uint32Value == notice.id
         guard !isRepeat else { return }
 
         recordNotice(notice)
+        applyPAEffect(from: notice)
 
         if let text = notice.text(for: selectedLanguage) {
             let title = strings.notificationTitle(language: selectedLanguage)
@@ -134,14 +205,10 @@ public final class TrenLinkStore {
         cancelPendingSimulation()
         enRuta.pauseSimulation()
         enRuta.liveEnabled = true
+        enRuta.liveSpeedOverrideKmh = nil
+        enRuta.liveStatusBanner = nil
 
-        Task {
-            if notifications.authorizationStatus == .notDetermined {
-                _ = await notifications.requestPermission()
-            } else {
-                await notifications.refreshStatus()
-            }
-        }
+        requestNotificationPermissionIfNeeded()
 
         let nonce = UInt64(Date().timeIntervalSince1970 * 1_000_000_000)
         let frames = AVESimulationCatalog.encodeSimulatedPicoFrames(for: scenario, nonce: nonce)
@@ -161,6 +228,7 @@ public final class TrenLinkStore {
             )
             pendingScheduledNoticeID = notice.id
             pendingScenario = scenario
+            pendingStatusPreset = nil
             pendingCountdownSeconds = 5
             lastSimulationFeedback = .lockPhoneNow
             beginShortBackgroundWindow()
@@ -190,12 +258,73 @@ public final class TrenLinkStore {
         }
     }
 
+    /// Encodes and decodes a `TL\x02\x05` telemetry frame through `PicoV2TrainStatusCodec`
+    /// so reviewers can test live speed, delay, tunnel/TSR tags, and stop notifications without hardware.
+    public func runTrainStatusSimulation(_ preset: AVESimulatedTrainStatusPreset) {
+        stopAutoDemoStory()
+        cancelPendingSimulation()
+        enRuta.liveEnabled = true
+
+        requestNotificationPermissionIfNeeded()
+
+        simulatedStatusSeq = (simulatedStatusSeq + 1) & 0xFFFF
+        let status = TrainStatus(
+            seq: simulatedStatusSeq,
+            state: preset.state,
+            speedKmh: preset.speedKmh,
+            delayMinutes: preset.delayMinutes,
+            flags: preset.flags,
+            nextStopIndex: preset.nextStopIndex
+        )
+        let encoded = PicoV2TrainStatusCodec.encode(status, includeCompanyID: true)
+        guard let decoded = PicoV2TrainStatusCodec.decode(manufacturerData: encoded) else { return }
+
+        if lockScreenDelayEnabled {
+            publishCurrentLiveActivity()
+            let notifID = statusNotificationID(for: decoded)
+            notifications.postAVEAlert(
+                id: notifID,
+                title: strings.trainStatusAlertTitle,
+                subtitle: strings.notificationDefaultSubtitle,
+                text: strings.trainStatusNotificationDetail(decoded),
+                delaySeconds: 5
+            )
+            pendingScheduledNoticeID = notifID
+            pendingScenario = nil
+            pendingStatusPreset = preset
+            pendingCountdownSeconds = 5
+            lastSimulationFeedback = .lockPhoneNow
+            beginShortBackgroundWindow()
+
+            countdownTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                for remaining in stride(from: 5, through: 1, by: -1) {
+                    self.pendingCountdownSeconds = remaining
+                    try? await Task.sleep(for: .seconds(1))
+                    if Task.isCancelled { return }
+                }
+                self.pendingCountdownSeconds = 0
+                self.pendingScheduledNoticeID = nil
+                self.pendingStatusPreset = nil
+                self.countdownTask = nil
+                self.handleTrainStatus(decoded, forceNotify: false)
+                self.lastSimulationFeedback = .trainStatusSent(decoded)
+                self.endShortBackgroundWindow()
+            }
+        } else {
+            handleTrainStatus(decoded, forceNotify: preset.isAlert)
+            lastSimulationFeedback = .trainStatusSent(decoded)
+        }
+    }
+
     /// Runs a guided 4-step story automatically (ideal for App Store Review & live demos).
     public func startAutoDemoStory() {
         stopAutoDemoStory()
         cancelPendingSimulation()
         enRuta.pauseSimulation()
         enRuta.liveEnabled = true
+        enRuta.liveSpeedOverrideKmh = nil
+        enRuta.liveStatusBanner = nil
 
         let steps = AVESimulationCatalog.guidedStory
         guard !steps.isEmpty else { return }
@@ -262,13 +391,22 @@ public final class TrenLinkStore {
         }
         pendingCountdownSeconds = 0
         pendingScenario = nil
+        pendingStatusPreset = nil
         endShortBackgroundWindow()
+    }
+
+    public func clearLiveTelemetryAndResetJourney() {
+        trainStatus = nil
+        lastStatusSeq = -1
+        enRuta.resetSimulation()
     }
 
     public func clearSimulatedHistoryAndReset() {
         stopAutoDemoStory()
         cancelPendingSimulation()
         enRutaMessages.removeAll()
+        trainStatus = nil
+        lastStatusSeq = -1
         UserDefaults.standard.removeObject(forKey: lastPicoIdKey)
         notifications.clearAVEAlerts()
         enRuta.resetSimulation()
@@ -280,6 +418,16 @@ public final class TrenLinkStore {
         liveActivity.refreshAuthorizationStatus()
     }
 
+    private func requestNotificationPermissionIfNeeded() {
+        Task {
+            if notifications.authorizationStatus == .notDetermined {
+                _ = await notifications.requestPermission()
+            } else {
+                await notifications.refreshStatus()
+            }
+        }
+    }
+
     private func applySimulatedNotice(
         _ notice: PicoDecodedNotice,
         scenario: AVESimulationScenario,
@@ -289,6 +437,7 @@ public final class TrenLinkStore {
         enRuta.delay = scenario.delay
         enRuta.liveEnabled = true
         recordNotice(notice)
+        applyPAEffect(from: notice, preserveSimulationPause: true)
 
         let text = notice.text(for: selectedLanguage) ?? scenario.text(for: selectedLanguage)
         let title = strings.notificationTitle(language: selectedLanguage)
@@ -305,6 +454,28 @@ public final class TrenLinkStore {
         }
     }
 
+    private func applyPAEffect(from notice: PicoDecodedNotice, preserveSimulationPause: Bool = false) {
+        guard let esText = notice.translations["es"] else { return }
+        let effect = PAAnnouncementSyncParser.parseSpanishNotice(esText)
+        if let delayOverride = effect.delayOverride {
+            enRuta.delay = delayOverride
+        }
+        if effect.stoppedByConductor {
+            enRuta.pauseSimulation()
+            enRuta.liveSpeedOverrideKmh = 0
+            enRuta.liveStatusBanner = .stoppedByConductor
+        } else if effect.resumed {
+            enRuta.liveSpeedOverrideKmh = nil
+            enRuta.liveStatusBanner = .running
+            if effect.clearDelay {
+                enRuta.delay = 0
+            }
+            if !preserveSimulationPause && enRuta.progress.nextStop != nil {
+                enRuta.startAcceleratedSimulation()
+            }
+        }
+    }
+
     private func recordNotice(_ notice: PicoDecodedNotice) {
         enRutaMessages.insert(notice, at: 0)
         if enRutaMessages.count > 20 {
@@ -313,14 +484,22 @@ public final class TrenLinkStore {
         UserDefaults.standard.set(NSNumber(value: notice.id), forKey: lastPicoIdKey)
     }
 
+    private func statusNotificationID(for status: TrainStatus) -> UInt32 {
+        UInt32(0x5400_0000 | (status.seq & 0xFFFF))
+    }
+
     private func publishCurrentLiveActivity(alertTitle: String? = nil, alertBody: String? = nil) {
         guard enRuta.liveEnabled, enRuta.progress.nextStop != nil else {
             liveActivity.stop()
             return
         }
+        let statusLine: String? = trainStatus.map { ts in
+            strings.trainStatusNotificationDetail(ts)
+        }
         liveActivity.publishAVE(
             progress: enRuta.progress,
             announcement: latestEnRutaCaption,
+            liveStatusText: statusLine,
             language: selectedLanguage,
             alertTitle: alertTitle,
             alertBody: alertBody

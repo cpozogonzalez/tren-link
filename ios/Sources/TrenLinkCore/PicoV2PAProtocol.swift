@@ -1,15 +1,18 @@
 import Foundation
 import zlib
 
-/// Binary framing, CRC32 validation, RFC-1950 zlib inflation/deflation,
-/// and 6-language notice decoding compatible bit-for-bit with
+/// Binary framing, CRC32/CRC16 validation, RFC-1950 zlib inflation/deflation,
+/// and 3-language (`es`, `gl`, `ja`) notice & Train Status decoding compatible bit-for-bit with
 /// `megafonia/pico/main.py`, `megafonia/server.py`, and `android/shared/es/trenlink/pa/Protocol.kt`.
 public enum PicoV2Constants {
     public static let companyID: UInt16 = 0xFFFF
     public static let companyIDBytes: [UInt8] = [0xFF, 0xFF]
-    /// "TL\x02\x04"
+    /// "TL\x02\x04" — fragmented PA notice frame
     public static let headerBytes: [UInt8] = [0x54, 0x4C, 0x02, 0x04]
-    /// "TL6" prefix for RFC-1950 zlib-compressed 6-language JSON payloads
+    /// "TL\x02\x05" — 15-byte Train Status telemetry frame
+    public static let trainStatusHeaderBytes: [UInt8] = [0x54, 0x4C, 0x02, 0x05]
+    public static let trainStatusFrameLength = 15
+    /// "TL6" prefix for RFC-1950 zlib-compressed multilingual JSON payloads
     public static let compressedPrefix: [UInt8] = [0x54, 0x4C, 0x36]
     public static let maxPayloadPerFrame = 14
     public static let maxFragments = 125
@@ -39,7 +42,160 @@ public struct PicoDecodedNotice: Identifiable, Codable, Sendable, Equatable {
         if let value = translations[language.rawValue], !value.isEmpty {
             return value
         }
+        if let fallback = translations["es"], !fallback.isEmpty {
+            return fallback
+        }
         return nil
+    }
+}
+
+public enum TrainState: UInt8, CaseIterable, Codable, Sendable, Equatable {
+    case enMarcha = 0
+    case parado = 1
+    case detenidoIncidencia = 2
+    case llegando = 3
+    case enEstacion = 4
+    case retrasado = 5
+
+    public var defaultSpeedKmh: Int {
+        switch self {
+        case .enMarcha: return 250
+        case .parado: return 0
+        case .detenidoIncidencia: return 0
+        case .llegando: return 60
+        case .enEstacion: return 0
+        case .retrasado: return 180
+        }
+    }
+
+    public static func fromCode(_ code: UInt8) -> TrainState {
+        TrainState(rawValue: code) ?? .enMarcha
+    }
+}
+
+public struct TrainStatus: Codable, Sendable, Equatable {
+    public let seq: Int
+    public let state: TrainState
+    public let speedKmh: Int
+    public let delayMinutes: Int
+    public let flags: UInt8
+    public let nextStopIndex: UInt8
+
+    public static let flagTSR: UInt8 = 1 << 0
+    public static let flagTunnel: UInt8 = 1 << 1
+    public static let flagDoorsOpen: UInt8 = 1 << 2
+
+    public init(
+        seq: Int,
+        state: TrainState,
+        speedKmh: Int,
+        delayMinutes: Int = 0,
+        flags: UInt8 = 0,
+        nextStopIndex: UInt8 = 255
+    ) {
+        self.seq = seq & 0xFFFF
+        self.state = state
+        self.speedKmh = min(max(0, speedKmh), 500)
+        self.delayMinutes = min(max(0, delayMinutes), 999)
+        self.flags = flags
+        self.nextStopIndex = nextStopIndex
+    }
+
+    public var hasSpeedRestriction: Bool {
+        (flags & Self.flagTSR) != 0
+    }
+
+    public var inTunnel: Bool {
+        (flags & Self.flagTunnel) != 0
+    }
+
+    public var doorsOpen: Bool {
+        (flags & Self.flagDoorsOpen) != 0
+    }
+}
+
+public enum PicoV2TrainStatusCodec {
+    public static func crc16CCITT(_ bytes: [UInt8], length: Int) -> UInt16 {
+        var crc: UInt16 = 0xFFFF
+        let bound = min(length, bytes.count)
+        for i in 0..<bound {
+            crc ^= UInt16(bytes[i]) << 8
+            for _ in 0..<8 {
+                if (crc & 0x8000) != 0 {
+                    crc = (crc << 1) ^ 0x1021
+                } else {
+                    crc = crc << 1
+                }
+            }
+        }
+        return crc
+    }
+
+    public static func encode(_ status: TrainStatus, includeCompanyID: Bool = true) -> Data {
+        var frame = [UInt8](repeating: 0, count: PicoV2Constants.trainStatusFrameLength)
+        frame[0] = PicoV2Constants.trainStatusHeaderBytes[0]
+        frame[1] = PicoV2Constants.trainStatusHeaderBytes[1]
+        frame[2] = PicoV2Constants.trainStatusHeaderBytes[2]
+        frame[3] = PicoV2Constants.trainStatusHeaderBytes[3]
+        let seq = status.seq & 0xFFFF
+        frame[4] = UInt8((seq >> 8) & 0xFF)
+        frame[5] = UInt8(seq & 0xFF)
+        frame[6] = status.state.rawValue
+        let speed = min(max(0, status.speedKmh), 500)
+        frame[7] = UInt8((speed >> 8) & 0xFF)
+        frame[8] = UInt8(speed & 0xFF)
+        let delay = min(max(0, status.delayMinutes), 999)
+        frame[9] = UInt8((delay >> 8) & 0xFF)
+        frame[10] = UInt8(delay & 0xFF)
+        frame[11] = status.flags
+        frame[12] = status.nextStopIndex
+        let crc = crc16CCITT(frame, length: 13)
+        frame[13] = UInt8((crc >> 8) & 0xFF)
+        frame[14] = UInt8(crc & 0xFF)
+
+        guard includeCompanyID else {
+            return Data(frame)
+        }
+        var out = Data(PicoV2Constants.companyIDBytes)
+        out.append(contentsOf: frame)
+        return out
+    }
+
+    public static func decode(manufacturerData: Data) -> TrainStatus? {
+        let bytes = [UInt8](manufacturerData)
+        let frame: [UInt8]
+        if bytes.count == PicoV2Constants.trainStatusFrameLength + 2,
+           bytes[0] == 0xFF, bytes[1] == 0xFF {
+            frame = Array(bytes.dropFirst(2))
+        } else if bytes.count == PicoV2Constants.trainStatusFrameLength {
+            frame = bytes
+        } else {
+            return nil
+        }
+
+        guard Array(frame[0..<4]) == PicoV2Constants.trainStatusHeaderBytes else {
+            return nil
+        }
+        let expectedCrc = (UInt16(frame[13]) << 8) | UInt16(frame[14])
+        guard crc16CCITT(frame, length: 13) == expectedCrc else {
+            return nil
+        }
+
+        let seq = (Int(frame[4]) << 8) | Int(frame[5])
+        let state = TrainState.fromCode(frame[6])
+        let speed = (Int(frame[7]) << 8) | Int(frame[8])
+        let delay = (Int(frame[9]) << 8) | Int(frame[10])
+        let flags = frame[11]
+        let nextStopIndex = frame[12]
+
+        return TrainStatus(
+            seq: seq,
+            state: state,
+            speedKmh: speed,
+            delayMinutes: delay,
+            flags: flags,
+            nextStopIndex: nextStopIndex
+        )
     }
 }
 
@@ -115,23 +271,25 @@ public enum PicoZlib {
 }
 
 public enum PicoV2PADecoder {
-    /// Decodes either a plain text string (`["es": payload]`) or a 6-language JSON object.
-    /// Exact parity with `Protocol.kt`'s `decodeNotice`.
+    /// Decodes either a plain text string (`["es": payload]`) or a JSON object with required `"es"`
+    /// and resilient `"es"` fallback for omitted `gl` / `ja` keys. Exact parity with `Protocol.kt`.
     public static func decodeNotice(payload: String) -> [String: String]? {
         if !payload.hasPrefix("{") {
             return ["es": payload]
         }
         guard let jsonData = payload.data(using: .utf8),
-              let raw = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any] else {
+              let raw = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+              let esRaw = raw["es"] as? String else {
             return nil
         }
+        let es = esRaw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !es.isEmpty else { return nil }
+
         var result: [String: String] = [:]
         for lang in PALanguage.allCases {
-            guard let text = raw[lang.rawValue] as? String,
-                  !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                return nil
-            }
-            result[lang.rawValue] = text
+            let candidate = (raw[lang.rawValue] as? String)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            result[lang.rawValue] = candidate.isEmpty ? esRaw : candidate
         }
         return result
     }
