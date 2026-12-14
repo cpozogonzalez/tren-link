@@ -8,6 +8,8 @@
 
 > **Mensaje central:** TrenLink añade a la Nueva App de Renfe un canal local de avisos por Bluetooth BLE para mantener informados a los viajeros cuando falla o se satura la conexión.
 
+**Tiempo total: 5 minutos.** Portada y reto, 30 s. Problema y viajeros, 50 s. Propuesta y recorrido del aviso, 55 s. Demo grabada, 75 s. Valor, 45 s. Piloto y cierre, 45 s.
+
 ## Índice de las ocho diapositivas de contenido
 
 1. [Reto y oportunidad](#1-reto-y-oportunidad)
@@ -29,7 +31,9 @@
 - Título sugerido: **«TrenLink: confianza en cada kilómetro, incluso sin cobertura».**
 - Subtítulo: canal local de avisos por BLE para la Nueva App de Renfe.
 
-**Visual sugerido:** un AVE S-103 y un móvil con un aviso recibido a bordo.
+**Apertura oral:** «El tren se detiene entre dos estaciones. Llevas auriculares y, cuando te los quitas, el aviso ya ha terminado. ¿Cómo te enteras de qué ha pasado si tampoco tienes cobertura?»
+
+Como apoyo opcional, incrustar el clip de la parada en plena vía del chat «Animación de tren» (unos 5 s).
 
 ## 1. Reto y oportunidad
 
@@ -37,6 +41,7 @@
 
 - Equipo 1 · Reto 01: informar mejor; Reto 03: incluir a más personas.
 - Foco inicial: larga distancia.
+- ¿Por qué ahora? El viajero ya consulta su billete en el móvil. Ese mismo gesto puede darle acceso al último aviso incluso cuando falla la red.
 - Oportunidad: añadir un canal local que mantenga los avisos disponibles cuando falla la conexión.
 
 **Visual sugerido:** canales de información actuales y una nueva vía BLE a bordo.
@@ -59,7 +64,7 @@
 - Personas con auriculares, personas con dificultades auditivas y visitantes que necesitan recibir el aviso en su idioma.
 - Mención breve al cierre: el mismo canal podría aplicarse en Cercanías y estaciones.
 
-**Visual sugerido:** tres situaciones de viaje: auriculares, barrera auditiva y barrera de idioma.
+**Visual opcional:** ilustrar quién oye la megafonía y a quién ayuda leer el mismo aviso. Quien se quedó dormido puede consultarlo al despertar. Quien viaja sin móvil sigue contando con la megafonía, las pantallas y el personal. Usar cifras de larga distancia solo con una fuente que mida el fenómeno descrito. Los perfiles se solapan y el porcentaje que pierde un aviso sigue por validar.
 
 ## 4. La propuesta: avisos locales por BLE
 
@@ -94,9 +99,9 @@
 - El portátil prepara y revisa la transcripción del aviso y genera versiones en seis idiomas.
 - Una Raspberry Pi Pico 2 W emite el mensaje por BLE.
 - La app demo Android lo recibe y muestra una notificación, incluso con los datos móviles y el Wi-Fi desactivados.
-- El Wi-Fi local queda como vía alternativa de demostración.
 
-**Visual sugerido:** desactivar los datos móviles y el Wi-Fi, mantener Bluetooth activo y emitir un aviso. Medir desde que el interventor pulsa enviar hasta que aparece la notificación.
+
+**Vídeo incrustado, unos 75 s.** Retomar la parada de la apertura. Mostrar el panel del interventor mientras revisa y envía el aviso. En el móvil del viajero, mostrar datos y Wi-Fi desactivados y Bluetooth activo. Mantener el plano hasta que aparezca la notificación y abrirla para leer qué ocurre. Si la grabación lo permite, enseñar el mismo mensaje en otro idioma en un segundo móvil. Medir el tiempo entre envío y recepción en una toma continua.
 
 ## 7. Valor para viajeros y Renfe
 
@@ -107,7 +112,7 @@
 - Apoyo a interventores y otros canales; no sustituye al personal ni a la megafonía.
 - Posibilidad de unificar y registrar avisos para análisis, si se integra con las fuentes operativas.
 
-La confianza del viajero y el incentivo para usar la app son beneficios esperados alineados con los objetivos de Renfe. El tiempo de recepción sí se puede observar en la demo.
+La experiencia del viajero es la prioridad. Para operaciones y eficiencia, la oportunidad es que el interventor publique una sola vez y los canales compartan el mismo texto. La integración con su herramienta habitual está por validar. La confianza del viajero y el incentivo para usar la app son beneficios esperados alineados con los objetivos de Renfe. El tiempo de recepción sí se puede observar en la demo.
 
 ## 8. Datos, validación y piloto
 
@@ -116,7 +121,8 @@ La confianza del viajero y el incentivo para usar la app son beneficios esperado
 - **Fuentes para estudiar:** Renfe Open Data (GTFS/GTFS-RT), datos de Adif sobre limitaciones de velocidad y listados de intervención/Sertren.
 - **Pendiente:** validar acceso, formato y actualización de las fuentes e integración con En Ruta y PlayRenfe.
 - Probar alcance BLE por coche, recepción en segundo plano, permisos y fiabilidad de los mensajes y traducciones.
-- Empezar con un piloto en un trayecto de larga distancia.
+- Empezar con un piloto en un trayecto de larga distancia. Medir recepción y alcance por coche y comprobar con viajeros si entienden qué ha ocurrido.
+- Después del piloto, valorar la integración con el sistema de incidencias y el acceso web por Wi-Fi a bordo para quien viaje sin la app. Mencionar estaciones como posible extensión al cerrar.
 
 **Ayuda que pedir a mentores:** contactos y validación de fuentes operativas, condiciones técnicas a bordo y diseño de un piloto medible.
 
