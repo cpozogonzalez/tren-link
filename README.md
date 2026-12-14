@@ -8,6 +8,8 @@ Prototipo de información al viajero con verificación del tren, seguimiento del
 | [ios/](ios/) | App SwiftUI, extensión de Live Activities, paquete Swift y simulador de balizas para macOS. |
 | [docs/](docs/) | Guías de compilación y demostración, fuentes de datos y protocolo BLE. |
 
+[Guías de estilo para mockups de Nueva Renfe y Cercanías](docs/estilo/README.md)
+
 ## Android
 
 Con JDK 17 y Android SDK 36, ejecuta estos comandos desde la raíz.
