@@ -2,6 +2,7 @@
 
 **Equipo 1 · Hackathon Renfe**  
 **Extensión prevista:** 8 diapositivas  
+**Formato al preparar las diapositivas:** 2304 × 960 píxeles cada una  
 **Estado:** índice y contenido sugerido; todavía no es la presentación final.
 
 > **Mensaje central:** TrenLink añade a la Nueva App de Renfe un canal local de avisos por Bluetooth BLE para mantener informados a los viajeros cuando falla o se satura la conexión.
