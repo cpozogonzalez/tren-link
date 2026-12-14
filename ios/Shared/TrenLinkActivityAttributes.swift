@@ -18,7 +18,7 @@ public struct TrenLinkActivityAttributes: ActivityAttributes, Sendable {
             summary: String,
             announcement: String,
             compactText: String,
-            headerSubtitle: String = "AVE Madrid → Granada · Demo",
+            headerSubtitle: String = "Madrid → Granada",
             delayLabel: String = "+8 min",
             speedKmh: Int,
             progress: Double,

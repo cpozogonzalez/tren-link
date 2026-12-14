@@ -33,8 +33,17 @@ public struct AVEProgress: Equatable, Sendable {
         stop.minute + (stop.minute == 0 ? 0 : delay)
     }
 
-    public func timeAt(_ stop: AVEStop) -> String {
-        AVEEnRutaData.clock(minute: effectiveMinute(for: stop))
+    public func timeAt(
+        _ stop: AVEStop,
+        relativeTo referenceDate: Date = Date(),
+        calendar: Calendar = .current
+    ) -> String {
+        let offsetMinutes = effectiveMinute(for: stop) - minute
+        return AVEEnRutaData.clock(
+            offsetMinutes: offsetMinutes,
+            from: referenceDate,
+            calendar: calendar
+        )
     }
 
     public func reached(_ stop: AVEStop) -> Bool {
@@ -172,8 +181,10 @@ public enum PAAnnouncementSyncParser {
 }
 
 public enum AVEEnRutaData {
+    public static let trainNumber = "02076"
     public static let ticketCoach = 5
     public static let ticketSeat = "12A"
+    public static let bookingLocator = "7K4M9P"
 
     public static let stops: [AVEStop] = [
         AVEStop(name: "Madrid-Puerta de Atocha", minute: 0),
@@ -184,9 +195,16 @@ public enum AVEEnRutaData {
         AVEStop(name: "Granada", minute: 214)
     ]
 
-    public static func clock(minute: Int) -> String {
-        let total = 7 * 60 + 20 + minute
-        return String(format: "%02d:%02d", total / 60, total % 60)
+    /// Formats a clock string (`HH:mm`) anchored to the real current wall-clock time so
+    /// departure, upcoming stops, remaining minutes, and arrival stay completely coherent.
+    public static func clock(
+        offsetMinutes: Int,
+        from referenceDate: Date = Date(),
+        calendar: Calendar = .current
+    ) -> String {
+        let target = referenceDate.addingTimeInterval(TimeInterval(offsetMinutes * 60))
+        let components = calendar.dateComponents([.hour, .minute], from: target)
+        return String(format: "%02d:%02d", components.hour ?? 0, components.minute ?? 0)
     }
 
     /// Computes journey minute positioned at the midpoint of the leg leading into `stops[index]`

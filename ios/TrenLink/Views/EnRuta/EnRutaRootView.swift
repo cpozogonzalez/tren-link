@@ -22,6 +22,7 @@ struct EnRutaRootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 store.bleCentral.ensureScanning()
+                store.enRuta.onSyncLiveActivity?()
             }
         }
     }
@@ -41,17 +42,6 @@ struct AVEPanel<Content: View>: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(EnRutaStyle.line, lineWidth: 1)
         )
-    }
-}
-
-struct AVEBrandPill: View {
-    var body: some View {
-        Text("AVE")
-            .font(EnRutaStyle.font(12, bold: true))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(EnRutaStyle.purple, in: Capsule())
     }
 }
 
@@ -147,118 +137,110 @@ struct AVETicketView: View {
 
     var body: some View {
         let s = store.strings
+        let reading = enRuta.progress
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 8) {
-                    Button {
-                        enRuta.page = .route
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 18, weight: .bold))
+        TimelineView(.everyMinute) { timeline in
+            let now = timeline.date
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 8) {
+                        Button {
+                            enRuta.page = .route
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundStyle(EnRutaStyle.ink)
+                                .frame(width: 40, height: 40)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(s.backAccessibility)
+
+                        Text(s.ticketTitle)
+                            .font(EnRutaStyle.font(22, bold: true))
                             .foregroundStyle(EnRutaStyle.ink)
-                            .frame(width: 40, height: 40)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(s.backAccessibility)
 
-                    Text(s.ticketTitle)
-                        .font(EnRutaStyle.font(22, bold: true))
-                        .foregroundStyle(EnRutaStyle.ink)
-
-                    Spacer()
-
-                    BLESignalIndicator(detected: store.bleCentral.signalDetected, strings: s)
-                }
-
-                AVEPanel {
-                    HStack {
-                        AVEBrandPill()
                         Spacer()
-                        Text(s.demoTicketTag)
-                            .font(EnRutaStyle.font(13, medium: true))
+
+                        BLESignalIndicator(detected: store.bleCentral.signalDetected, strings: s)
+                    }
+
+                    AVEPanel {
+                        HStack {
+                            AVELogoView(color: EnRutaStyle.aveNavy, height: 16)
+                            Spacer()
+                            Text(AVEEnRutaData.trainNumber)
+                                .font(EnRutaStyle.font(14, medium: true))
+                                .foregroundStyle(EnRutaStyle.purple)
+                        }
+
+                        HStack(alignment: .center) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(reading.timeAt(AVEEnRutaData.stops.first!, relativeTo: now))
+                                    .font(EnRutaStyle.font(24, bold: true))
+                                    .foregroundStyle(EnRutaStyle.ink)
+                                Text(AVEEnRutaData.stops.first?.name ?? "")
+                                    .font(EnRutaStyle.font(14))
+                                    .foregroundStyle(EnRutaStyle.ink)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                            Text("→")
+                                .font(EnRutaStyle.font(22, bold: true))
+                                .foregroundStyle(EnRutaStyle.ink)
+                                .padding(.horizontal, 8)
+
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(reading.timeAt(AVEEnRutaData.stops.last!, relativeTo: now))
+                                    .font(EnRutaStyle.font(24, bold: true))
+                                    .foregroundStyle(EnRutaStyle.ink)
+                                Text(AVEEnRutaData.stops.last?.name ?? "")
+                                    .font(EnRutaStyle.font(14))
+                                    .foregroundStyle(EnRutaStyle.ink)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                        }
+
+                        AVEQRPreview(payload: "TRENLINK-\(AVEEnRutaData.trainNumber)-\(AVEEnRutaData.ticketCoach)-\(AVEEnRutaData.ticketSeat)")
+                            .frame(width: 96, height: 96)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+
+                        AVEDashedRule()
+
+                        HStack {
+                            AVETicketField(label: s.fieldTrain, value: AVEEnRutaData.trainNumber)
+                            Spacer()
+                            AVETicketField(label: s.fieldCoach, value: "\(AVEEnRutaData.ticketCoach)")
+                            Spacer()
+                            AVETicketField(label: s.fieldSeat, value: AVEEnRutaData.ticketSeat)
+                        }
+
+                        Text("\(s.bookingRefLabel)   \(AVEEnRutaData.bookingLocator)")
+                            .font(EnRutaStyle.font(14, medium: true))
                             .foregroundStyle(EnRutaStyle.purple)
                     }
 
-                    HStack(alignment: .center) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(AVEEnRutaData.clock(minute: 0))
-                                .font(EnRutaStyle.font(24, bold: true))
-                                .foregroundStyle(EnRutaStyle.ink)
-                            Text(AVEEnRutaData.stops.first?.name ?? "")
-                                .font(EnRutaStyle.font(14))
-                                .foregroundStyle(EnRutaStyle.ink)
+                    AVEAnnouncementPanel()
+
+                    Button {
+                        enRuta.followFromTicket()
+                        Task {
+                            _ = await store.notifications.requestPermission()
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Text("→")
-                            .font(EnRutaStyle.font(22, bold: true))
-                            .foregroundStyle(EnRutaStyle.ink)
-                            .padding(.horizontal, 8)
-
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(AVEEnRutaData.clock(minute: AVEEnRutaData.stops.last?.minute ?? 214))
-                                .font(EnRutaStyle.font(24, bold: true))
-                                .foregroundStyle(EnRutaStyle.ink)
-                            Text(AVEEnRutaData.stops.last?.name ?? "")
-                                .font(EnRutaStyle.font(14))
-                                .foregroundStyle(EnRutaStyle.ink)
-                                .multilineTextAlignment(.trailing)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-
-                    ZStack {
-                        AVEQRPreview(payload: "TRENLINK-DEMO-AVE-02076")
-                            .frame(width: 92, height: 92)
-                        Text(s.demoBadge)
-                            .font(EnRutaStyle.font(14, bold: true))
+                    } label: {
+                        Text(s.enRutaButton)
+                            .font(EnRutaStyle.font(15, bold: true))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 4)
-                            .background(EnRutaStyle.purple, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(EnRutaStyle.purple, in: Capsule())
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-
-                    Text(s.notValidForTravel)
-                        .font(EnRutaStyle.font(15, bold: true))
-                        .foregroundStyle(EnRutaStyle.purple)
-                        .frame(maxWidth: .infinity, alignment: .center)
-
-                    AVEDashedRule()
-
-                    HStack {
-                        AVETicketField(label: s.fieldTrain, value: "AVE 02076")
-                        Spacer()
-                        AVETicketField(label: s.fieldCoach, value: "\(AVEEnRutaData.ticketCoach)")
-                        Spacer()
-                        AVETicketField(label: s.fieldSeat, value: AVEEnRutaData.ticketSeat)
-                    }
-
-                    Text("\(s.bookingRefLabel)   DEMO-AVE")
-                        .font(EnRutaStyle.font(14, medium: true))
-                        .foregroundStyle(EnRutaStyle.purple)
+                    .buttonStyle(.plain)
                 }
-
-                AVEAnnouncementPanel()
-
-                Button {
-                    enRuta.followFromTicket()
-                    Task {
-                        _ = await store.notifications.requestPermission()
-                    }
-                } label: {
-                    Text(s.enRutaButton)
-                        .font(EnRutaStyle.font(15, bold: true))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 13)
-                        .background(EnRutaStyle.purple, in: Capsule())
-                }
-                .buttonStyle(.plain)
+                .padding(16)
             }
-            .padding(16)
         }
         .background(EnRutaStyle.paper)
     }
@@ -331,58 +313,63 @@ struct AVERouteView: View {
         let s = store.strings
         let reading = enRuta.progress
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    Button {
-                        enRuta.page = .ticket
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 18, weight: .bold))
+        TimelineView(.everyMinute) { timeline in
+            let now = timeline.date
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
+                        Button {
+                            enRuta.page = .ticket
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundStyle(EnRutaStyle.ink)
+                                .frame(width: 36, height: 36)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(s.backToTicketAccessibility)
+
+                        Text("MZA")
+                            .font(EnRutaStyle.font(11, bold: true))
+                            .foregroundStyle(.white)
+                            .frame(width: 34, height: 50)
+                            .background(EnRutaStyle.purple, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+                        Text(s.routeTitle)
+                            .font(EnRutaStyle.font(22, bold: true))
                             .foregroundStyle(EnRutaStyle.ink)
-                            .frame(width: 36, height: 36)
+
+                        Spacer()
+
+                        BLESignalIndicator(detected: store.bleCentral.signalDetected, strings: s)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(s.backToTicketAccessibility)
 
-                    Text("MZA")
-                        .font(EnRutaStyle.font(11, bold: true))
-                        .foregroundStyle(.white)
-                        .frame(width: 34, height: 50)
-                        .background(EnRutaStyle.purple, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    AVEAnnouncementPanel()
 
-                    Text(s.routeTitle)
-                        .font(EnRutaStyle.font(22, bold: true))
-                        .foregroundStyle(EnRutaStyle.ink)
+                    AVETrackingMapCard(
+                        progress: reading,
+                        liveStatus: store.trainStatus,
+                        strings: s,
+                        liveStatusText: store.liveStatusBannerText,
+                        now: now,
+                        showStops: enRuta.showStops,
+                        onToggleStops: { enRuta.showStops.toggle() }
+                    )
 
-                    Spacer()
+                    if enRuta.showStops {
+                        AVERouteStopsCard(progress: reading, strings: s, now: now)
+                    }
 
-                    BLESignalIndicator(detected: store.bleCentral.signalDetected, strings: s)
+                    if store.notifications.authorizationStatus == .denied {
+                        Text(s.enableNotifHintIOS)
+                            .font(EnRutaStyle.font(13))
+                            .foregroundStyle(EnRutaStyle.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-
-                AVEAnnouncementPanel()
-
-                AVETrackingMapCard(
-                    progress: reading,
-                    liveStatus: store.trainStatus,
-                    strings: s,
-                    liveStatusText: store.liveStatusBannerText,
-                    showStops: enRuta.showStops,
-                    onToggleStops: { enRuta.showStops.toggle() }
-                )
-
-                if enRuta.showStops {
-                    AVERouteStopsCard(progress: reading, strings: s)
-                }
-
-                if store.notifications.authorizationStatus == .denied {
-                    Text(s.enableNotifHintIOS)
-                        .font(EnRutaStyle.font(13))
-                        .foregroundStyle(EnRutaStyle.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                .padding(20)
             }
-            .padding(20)
         }
         .background(EnRutaStyle.paper)
     }
@@ -393,6 +380,7 @@ private struct AVETrackingMapCard: View {
     let liveStatus: TrainStatus?
     let strings: AppStrings
     let liveStatusText: String?
+    let now: Date
     let showStops: Bool
     let onToggleStops: () -> Void
 
@@ -405,8 +393,8 @@ private struct AVETrackingMapCard: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    AVEBrandPill()
-                    Text(strings.demoBadge)
+                    AVELogoView(color: EnRutaStyle.aveNavy, height: 14)
+                    Text(AVEEnRutaData.trainNumber)
                         .font(EnRutaStyle.font(13, medium: true))
                         .foregroundStyle(EnRutaStyle.muted)
                     Spacer()
@@ -453,7 +441,7 @@ private struct AVETrackingMapCard: View {
                     Image(systemName: "clock")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(EnRutaStyle.purple)
-                    Text(strings.arrivalAt(time: progress.timeAt(AVEEnRutaData.stops.last!)))
+                    Text(strings.arrivalAt(time: progress.timeAt(AVEEnRutaData.stops.last!, relativeTo: now)))
                         .font(EnRutaStyle.font(14))
                         .foregroundStyle(EnRutaStyle.muted)
                 }
@@ -461,7 +449,7 @@ private struct AVETrackingMapCard: View {
                 Text(
                     progress.minutesToNext.map {
                         strings.etaSummary(toNext: $0, toDestination: progress.minutesRemaining)
-                    } ?? strings.simulatedTripFinished
+                    } ?? strings.tripFinished
                 )
                 .font(EnRutaStyle.font(14))
                 .foregroundStyle(EnRutaStyle.muted)
@@ -540,6 +528,7 @@ private struct AVEStopProgressBar: View {
 private struct AVERouteStopsCard: View {
     let progress: AVEProgress
     let strings: AppStrings
+    let now: Date
 
     var body: some View {
         let stops = AVEEnRutaData.stops
@@ -583,7 +572,7 @@ private struct AVERouteStopsCard: View {
 
                         Spacer()
 
-                        Text(progress.timeAt(stop))
+                        Text(progress.timeAt(stop, relativeTo: now))
                             .font(EnRutaStyle.font(14))
                             .foregroundStyle(highlighted ? EnRutaStyle.purple : EnRutaStyle.muted)
                     }

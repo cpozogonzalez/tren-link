@@ -1,20 +1,20 @@
 # TrenLink · iOS (`ios/`)
 
-Réplica nativa en iPhone (**iOS 17+**) equivalente punto por punto a `android/enruta/` (**MZA · En ruta**, AVE 02076 Madrid–Granada), estática por defecto y actualizada en tiempo real únicamente al recibir tramas BLE de la baliza **Raspberry Pi Pico 2 W** (`megafonia/`) o de Android **Interventor** (`LocalBleBroadcaster`), junto con **Live Activities / Dynamic Island**.
+Réplica nativa en iPhone (**iOS 17+**) equivalente punto por punto a `android/enruta/` (**MZA · En ruta**, tren `02076` Madrid–Granada), estática por defecto y actualizada en tiempo real únicamente al recibir tramas BLE de la baliza **Raspberry Pi Pico 2 W** (`megafonia/`) o de Android **Interventor** (`LocalBleBroadcaster`), junto con **Live Activities / Dynamic Island**.
 
 ## Pantallas y funcionamiento
 
 1. **Tu billete**
    - Cabecera con indicador real de señal BLE (`TL\x02` verde si hubo tramas en los últimos 10 s, gris si no hay señal).
-   - Billete demo AVE 02076 (`07:20 Madrid-Puerta de Atocha → 10:54 Granada`), código QR demo, Coche 5 · Plaza 12A (`DEMO-AVE`).
+   - Billete `02076` (logo oficial vectorial de AVE, `Madrid-Puerta de Atocha → Granada`), código QR, Coche `5` · Plaza `12A` y horarios coherentes con la hora real del dispositivo (`TimelineView(.everyMinute)`).
    - Panel **Avisos** en los 3 idiomas del sistema (**Español**, **Galego**, **日本語**) con botón **Ver historial de avisos** / **Ocultar historial**.
    - Botón **En ruta** para abrir la vista de seguimiento y activar Live Activity.
 
 2. **En ruta**
    - Cabecera con botón atrás hacia **Tu billete**, insignia `MZA` e indicador real de señal BLE (`TL\x02`).
    - Panel **Avisos** sincronizado con BLE (`TL\x02\x04`), notificaciones del sistema y actualización automática de retraso/estado ante palabras clave del aviso.
-   - Mapa vectorial geográfico (`madrid-granada.json`) con **Acercar al tren** / **Ver trayecto**, tarjeta de **Estado del tren en directo (`TL\x02\x05`)** bajo el mapa (ámbar ante parada o incidencia, lila en circulación normal), indicador **En hora** / **+N min**, barra de paradas, **Velocidad · km/h** con etiqueta de estado en directo y lista **Paradas del trayecto** abierta por defecto.
-   - Live Update (Live Activity + Dynamic Island) sincronizado únicamente ante cambios de estación (`nextStopIndex`), velocidad, avisos y cambio de idioma.
+   - Mapa vectorial geográfico (`madrid-granada.json`) con **Acercar al tren** / **Ver trayecto**, tarjeta de **Estado del tren en directo (`TL\x02\x05`)** bajo el mapa (ámbar ante parada o incidencia, lila en circulación normal), indicador **En hora** / **+N min**, barra de paradas, **Velocidad · km/h** con etiqueta de estado en directo, horarios en tiempo real y lista **Paradas del trayecto** abierta por defecto.
+   - Live Update (Live Activity + Dynamic Island) con logo oficial vectorial y horarios coherentes actualizados ante cambios de estación (`nextStopIndex`), velocidad, avisos, idioma y vuelta a primer plano.
 
 ## Protocolo BLE Pico 2 W y Android Interventor
 

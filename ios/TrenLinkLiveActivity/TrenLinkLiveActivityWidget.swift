@@ -15,7 +15,7 @@ struct TrenLinkLiveActivityWidget: Widget {
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    AVEBadge()
+                    AVELogoView(color: .white, height: 13)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(state.compactText)
@@ -53,15 +53,13 @@ struct TrenLinkLiveActivityWidget: Widget {
                     }
                 }
             } compactLeading: {
-                AVEBadge(compact: true)
+                AVELogoView(color: .white, height: 10)
             } compactTrailing: {
                 Text(state.compactText)
                     .font(.caption2.bold().monospacedDigit())
                     .foregroundStyle(state.isDelayed ? .orange : .white)
             } minimal: {
-                Text("AVE")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.white)
+                AVELogoView(color: .white, height: 8)
             }
             .keylineTint(avePurple)
         }
@@ -75,7 +73,7 @@ private struct LockScreenLiveView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                AVEBadge()
+                AVELogoView(color: .white, height: 13)
                 Text(state.headerSubtitle)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.84))
@@ -159,19 +157,5 @@ private struct ProgressTrackBar: View {
             }
         }
         .frame(height: 14)
-    }
-}
-
-private struct AVEBadge: View {
-    var compact: Bool = false
-
-    var body: some View {
-        Text("AVE")
-            .font(compact ? .caption2.bold() : .caption.bold())
-            .foregroundStyle(.white)
-            .padding(.horizontal, compact ? 5 : 7)
-            .padding(.vertical, compact ? 2 : 3)
-            .background(avePurple, in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
     }
 }

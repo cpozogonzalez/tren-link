@@ -1,7 +1,7 @@
 import Foundation
 
 /// Centralized 3-language UI, Live Activity, Train Status, and Notification strings
-/// aligned 1:1 with `android/enruta/EnRutaStrings.kt` (`es`, `gl`, `ja`).
+/// aligned with `android/enruta/EnRutaStrings.kt` (`es`, `gl`, `ja`).
 public struct AppStrings: Sendable {
     public let language: PALanguage
 
@@ -9,9 +9,6 @@ public struct AppStrings: Sendable {
     public let backAccessibility: String
     public let backToTicketAccessibility: String
     public let ticketTitle: String
-    public let demoTicketTag: String
-    public let demoBadge: String
-    public let notValidForTravel: String
     public let fieldTrain: String
     public let fieldCoach: String
     public let fieldSeat: String
@@ -46,7 +43,7 @@ public struct AppStrings: Sendable {
     public let arrivalAtLabel: String
     public let minToNextLabel: String
     public let minToDestLabel: String
-    public let simulatedTripFinished: String
+    public let tripFinished: String
     public let speedPrefix: String
     public let showRouteStops: String
     public let hideRouteStops: String
@@ -191,9 +188,6 @@ public struct AppStrings: Sendable {
         backAccessibility: "Volver",
         backToTicketAccessibility: "Volver al billete",
         ticketTitle: "Tu billete",
-        demoTicketTag: "Billete de demostración",
-        demoBadge: "DEMO",
-        notValidForTravel: "Sin validez para viajar",
         fieldTrain: "Tren",
         fieldCoach: "Coche",
         fieldSeat: "Plaza",
@@ -224,13 +218,13 @@ public struct AppStrings: Sendable {
         arrivalAtLabel: "Llegada a las",
         minToNextLabel: "min a próxima parada",
         minToDestLabel: "min a destino",
-        simulatedTripFinished: "Viaje simulado finalizado",
+        tripFinished: "Trayecto finalizado",
         speedPrefix: "Velocidad",
         showRouteStops: "Ver ruta",
         hideRouteStops: "Ocultar ruta",
         routeStopsTitle: "Paradas del trayecto",
-        liveActivityHeaderSubtitle: "AVE Madrid → Granada · Demo",
-        notificationDefaultSubtitle: "Madrid → Granada · Demo",
+        liveActivityHeaderSubtitle: "Madrid → Granada",
+        notificationDefaultSubtitle: "Madrid → Granada",
         liveActivityActive: "Live Update activa",
         liveActivityInactive: "Inactiva",
         liveActivityStopped: "Detenida",
@@ -243,9 +237,6 @@ public struct AppStrings: Sendable {
         backAccessibility: "Volver",
         backToTicketAccessibility: "Volver ao billete",
         ticketTitle: "O teu billete",
-        demoTicketTag: "Billete de demostración",
-        demoBadge: "DEMO",
-        notValidForTravel: "Sen validez para viaxar",
         fieldTrain: "Tren",
         fieldCoach: "Coche",
         fieldSeat: "Praza",
@@ -276,13 +267,13 @@ public struct AppStrings: Sendable {
         arrivalAtLabel: "Chegada ás",
         minToNextLabel: "min á próxima parada",
         minToDestLabel: "min ao destino",
-        simulatedTripFinished: "Viaxe simulada finalizada",
+        tripFinished: "Traxecto finalizado",
         speedPrefix: "Velocidade",
         showRouteStops: "Ver ruta",
         hideRouteStops: "Ocultar ruta",
         routeStopsTitle: "Paradas do traxecto",
-        liveActivityHeaderSubtitle: "AVE Madrid → Granada · Demo",
-        notificationDefaultSubtitle: "Madrid → Granada · Demo",
+        liveActivityHeaderSubtitle: "Madrid → Granada",
+        notificationDefaultSubtitle: "Madrid → Granada",
         liveActivityActive: "Live Update activa",
         liveActivityInactive: "Inactiva",
         liveActivityStopped: "Detida",
@@ -295,9 +286,6 @@ public struct AppStrings: Sendable {
         backAccessibility: "戻る",
         backToTicketAccessibility: "乗車券に戻る",
         ticketTitle: "乗車券",
-        demoTicketTag: "デモ乗車券",
-        demoBadge: "DEMO",
-        notValidForTravel: "実際の乗車には使用できません",
         fieldTrain: "列車",
         fieldCoach: "号車",
         fieldSeat: "座席",
@@ -328,13 +316,13 @@ public struct AppStrings: Sendable {
         arrivalAtLabel: "到着予定",
         minToNextLabel: "分（次の駅）",
         minToDestLabel: "分（終点）",
-        simulatedTripFinished: "シミュレーション終了",
+        tripFinished: "終点に到着しました",
         speedPrefix: "速度",
         showRouteStops: "停車駅を見る",
         hideRouteStops: "停車駅を隠す",
         routeStopsTitle: "停車駅一覧",
-        liveActivityHeaderSubtitle: "AVE マドリード → グラナダ · デモ",
-        notificationDefaultSubtitle: "マドリード → グラナダ · デモ",
+        liveActivityHeaderSubtitle: "マドリード → グラナダ",
+        notificationDefaultSubtitle: "マドリード → グラナダ",
         liveActivityActive: "ライブ通知 有効",
         liveActivityInactive: "待機中",
         liveActivityStopped: "停止中",

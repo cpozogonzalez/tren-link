@@ -110,20 +110,35 @@ final class TrenLinkCoreTests: XCTestCase {
     }
 
     func testAVEEnRutaScheduleSpeedDelayAndStops() {
-        XCTAssertEqual(AVEEnRutaData.clock(minute: 0), "07:20")
-        XCTAssertEqual(AVEEnRutaData.clock(minute: 214), "10:54")
+        var utcCalendar = Calendar(identifier: .gregorian)
+        utcCalendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let ref1600 = utcCalendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 16, minute: 0))!
+        let ref2230 = utcCalendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 22, minute: 30))!
+
+        XCTAssertEqual(AVEEnRutaData.clock(offsetMinutes: 0, from: ref1600, calendar: utcCalendar), "16:00")
+        XCTAssertEqual(AVEEnRutaData.clock(offsetMinutes: 214, from: ref1600, calendar: utcCalendar), "19:34")
+        XCTAssertEqual(AVEEnRutaData.clock(offsetMinutes: 214, from: ref2230, calendar: utcCalendar), "02:04")
         XCTAssertEqual(AVEEnRutaData.stops.count, 6)
 
         let start = AVEProgress(minute: 0, delay: 0)
         XCTAssertEqual(start.nextStop?.name, "Córdoba")
         XCTAssertEqual(start.speedKmh, 0)
+        XCTAssertEqual(start.timeAt(AVEEnRutaData.stops[0], relativeTo: ref1600, calendar: utcCalendar), "16:00")
+        XCTAssertEqual(start.timeAt(AVEEnRutaData.stops[1], relativeTo: ref1600, calendar: utcCalendar), "17:45")
+        XCTAssertEqual(start.timeAt(AVEEnRutaData.stops[5], relativeTo: ref1600, calendar: utcCalendar), "19:34")
 
         let mid = AVEProgress(minute: 50, delay: 0)
         XCTAssertGreaterThan(mid.speedKmh, 200)
         let delayedMid = mid.toggleDelay()
         XCTAssertEqual(delayedMid.delay, 8)
         XCTAssertEqual(delayedMid.minute, 58)
-        XCTAssertEqual(delayedMid.timeAt(AVEEnRutaData.stops.last!), "11:02")
+
+        let delayedAtLeg2 = AVEProgress(minute: 127, delay: 8)
+        XCTAssertEqual(delayedAtLeg2.minutesToNext, 14)
+        XCTAssertEqual(delayedAtLeg2.minutesRemaining, 95)
+        XCTAssertEqual(delayedAtLeg2.timeAt(AVEEnRutaData.stops[0], relativeTo: ref1600, calendar: utcCalendar), "13:53")
+        XCTAssertEqual(delayedAtLeg2.timeAt(AVEEnRutaData.stops[2], relativeTo: ref1600, calendar: utcCalendar), "16:14")
+        XCTAssertEqual(delayedAtLeg2.timeAt(AVEEnRutaData.stops[5], relativeTo: ref1600, calendar: utcCalendar), "17:35")
 
         let overridden = AVEProgress(minute: 50, delay: 8, liveSpeedOverrideKmh: 165)
         XCTAssertEqual(overridden.speedKmh, 165)
@@ -154,6 +169,13 @@ final class TrenLinkCoreTests: XCTestCase {
             XCTAssertFalse(s.liveActivityHeaderSubtitle.isEmpty)
             XCTAssertFalse(s.notificationTitle(language: language).isEmpty)
             XCTAssertFalse(s.trainStatusAlertTitle.isEmpty)
+
+            XCTAssertFalse(s.liveActivityHeaderSubtitle.contains("AVE"))
+            XCTAssertFalse(s.liveActivityHeaderSubtitle.localizedCaseInsensitiveContains("demo"))
+            XCTAssertFalse(s.liveActivityHeaderSubtitle.contains("デモ"))
+            XCTAssertFalse(s.notificationDefaultSubtitle.localizedCaseInsensitiveContains("demo"))
+            XCTAssertFalse(s.notificationDefaultSubtitle.contains("デモ"))
+            XCTAssertFalse(s.tripFinished.localizedCaseInsensitiveContains("simul"))
 
             for state in TrainState.allCases {
                 XCTAssertFalse(s.trainStateLabel(state).isEmpty)

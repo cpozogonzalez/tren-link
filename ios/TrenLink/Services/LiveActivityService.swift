@@ -65,6 +65,7 @@ public final class LiveActivityService {
         announcement: String?,
         liveStatusText: String? = nil,
         language: PALanguage,
+        referenceDate: Date = Date(),
         alertTitle: String? = nil,
         alertBody: String? = nil
     ) {
@@ -88,7 +89,7 @@ public final class LiveActivityService {
             summary: s.liveActivitySummary(
                 minutesToNext: minutesToNext,
                 stopName: next.name,
-                arrivalTime: progress.timeAt(last)
+                arrivalTime: progress.timeAt(last, relativeTo: referenceDate)
             ),
             announcement: displayAnnouncement,
             compactText: s.compactMinutes(minutesToNext),

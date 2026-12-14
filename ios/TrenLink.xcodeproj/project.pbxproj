@@ -12,8 +12,10 @@
 		2299567545F9D220FC4DFDBC /* TrenLinkLiveActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071D5170169F35BAE311EECC /* TrenLinkLiveActivityBundle.swift */; };
 		22D257D04F98578251E26A70 /* renfe_sans_medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1CCE459B413F274BA989F5AB /* renfe_sans_medium.ttf */; };
 		2A89BC48658479A1105BCB41 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 825888A94342169299AB27E2 /* NotificationService.swift */; };
+		2C2B555D43E34F46B0512C91 /* AVELogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6776FF8AC289943D5A1175F5 /* AVELogoView.swift */; };
 		3037137448C44C40767D0CC0 /* EnRutaRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB00F6B41AE0F2CD0F9CFC7 /* EnRutaRootView.swift */; };
 		3243B12FF748B7F777430B38 /* TrenLinkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9ECCE2116BD9A3C3003D28C /* TrenLinkApp.swift */; };
+		390D125DAAF1C93C770668CA /* AVELogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6776FF8AC289943D5A1175F5 /* AVELogoView.swift */; };
 		3A0AAFE060A30B8C26A3D9C7 /* BrandTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444D71A047D5A34C8D30B4D0 /* BrandTheme.swift */; };
 		41EB6C227340E3CD4DAD4F66 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6330930263F198475D1051B7 /* Assets.xcassets */; };
 		5844E82C7DB00F69E9925928 /* renfe_sans_regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4D34E0AEC3ED795F5D54C53E /* renfe_sans_regular.ttf */; };
@@ -64,6 +66,7 @@
 		4D34E0AEC3ED795F5D54C53E /* renfe_sans_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = renfe_sans_regular.ttf; sourceTree = "<group>"; };
 		5835E12EF9EDE36D4540F79E /* ios */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ios; path = .; sourceTree = SOURCE_ROOT; };
 		6330930263F198475D1051B7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6776FF8AC289943D5A1175F5 /* AVELogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AVELogoView.swift; sourceTree = "<group>"; };
 		7094718D510438D63C2252DB /* TrenLinkLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrenLinkLiveActivityWidget.swift; sourceTree = "<group>"; };
 		825888A94342169299AB27E2 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		91C357B6712B4B9BCF958E03 /* renfe_sans_bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = renfe_sans_bold.ttf; sourceTree = "<group>"; };
@@ -126,6 +129,7 @@
 		2995B32F02E97EA51108F3FC /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				6776FF8AC289943D5A1175F5 /* AVELogoView.swift */,
 				DD3BDFDAC4B07464112C66F5 /* TrenLinkActivityAttributes.swift */,
 			);
 			path = Shared;
@@ -310,6 +314,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				390D125DAAF1C93C770668CA /* AVELogoView.swift in Sources */,
 				CA33BC34995B037C5605F4EA /* TrenLinkActivityAttributes.swift in Sources */,
 				2299567545F9D220FC4DFDBC /* TrenLinkLiveActivityBundle.swift in Sources */,
 				D6E2520D1BA61B33DE16A7AC /* TrenLinkLiveActivityWidget.swift in Sources */,
@@ -322,6 +327,7 @@
 			files = (
 				DEDDCBF017E71927DE5C4D6B /* AVEEnRutaStore.swift in Sources */,
 				8554D79D2FA6BE5B99DF8921 /* AVEGeographicMapView.swift in Sources */,
+				2C2B555D43E34F46B0512C91 /* AVELogoView.swift in Sources */,
 				907A07621F8C6A129D29D34E /* BLECentralService.swift in Sources */,
 				3A0AAFE060A30B8C26A3D9C7 /* BrandTheme.swift in Sources */,
 				3037137448C44C40767D0CC0 /* EnRutaRootView.swift in Sources */,

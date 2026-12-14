@@ -41,7 +41,7 @@ public final class NotificationService: NSObject, UNUserNotificationCenterDelega
     public func postAVEAlert(
         id: UInt32,
         title: String,
-        subtitle: String = "Madrid → Granada · Demo",
+        subtitle: String = "Madrid → Granada",
         text: String
     ) {
         let content = UNMutableNotificationContent()

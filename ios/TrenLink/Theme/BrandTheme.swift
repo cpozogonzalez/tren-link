@@ -14,6 +14,7 @@ public extension Color {
 
 /// Palette and typography tokens matching `android/enruta/` ("MZA · En ruta").
 public enum EnRutaStyle {
+    public static let aveNavy = Color(hex: "#001F4C")
     public static let purple = Color(hex: "#5B064B")
     public static let paper = Color(hex: "#F6F6F8")
     public static let ink = Color(hex: "#0F0F0F")
