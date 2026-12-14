@@ -3,6 +3,7 @@ package es.trenlink.interventor
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -216,12 +217,14 @@ private val QUICK_EXAMPLES = listOf(
 
 class MainActivity : ComponentActivity() {
     private lateinit var picoBridge: PicoUsbBridge
+    private lateinit var localBleBroadcaster: LocalBleBroadcaster
     private lateinit var llmEngine: LocalLlmEngine
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         picoBridge = PicoUsbBridge(applicationContext)
+        localBleBroadcaster = LocalBleBroadcaster(applicationContext)
         llmEngine = LocalLlmEngine(applicationContext)
 
         setContent {
@@ -242,6 +245,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 InterventorScreen(
                     picoBridge = picoBridge,
+                    localBleBroadcaster = localBleBroadcaster,
                     llmEngine = llmEngine,
                 )
             }
@@ -255,6 +259,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         picoBridge.stopMonitoring()
+        localBleBroadcaster.release()
         llmEngine.close()
         super.onDestroy()
     }
@@ -264,13 +269,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun InterventorScreen(
     picoBridge: PicoUsbBridge,
+    localBleBroadcaster: LocalBleBroadcaster,
     llmEngine: LocalLlmEngine,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val picoStatus by picoBridge.status.collectAsState()
+    val localBleStatus by localBleBroadcaster.status.collectAsState()
     val llmStatus by llmEngine.status.collectAsState()
+    var usePhoneBle by rememberSaveable { mutableStateOf(true) }
 
     val defaultRules = remember { EditorialRules.loadDefaultRules(context) }
     var rulesText by rememberSaveable { mutableStateOf(defaultRules) }
@@ -318,6 +326,24 @@ private fun InterventorScreen(
         effectiveEsForSend.isNotBlank() &&
         effectiveEsForSend.codePointCount(0, effectiveEsForSend.length) <= PaPacketEncoder.MAX_CHARS_PER_LANGUAGE
 
+    val bleAdvertisePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        statusMessage = if (granted) {
+            "Permiso Bluetooth concedido · Pulsa emitir para difundir desde el móvil"
+        } else {
+            "Concede permiso de Bluetooth (dispositivos cercanos) para emitir sin Pico 2 W."
+        }
+    }
+
+    fun ensurePhoneBlePermission(): Boolean {
+        if (localBleBroadcaster.hasAdvertisePermission()) return true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            bleAdvertisePermissionLauncher.launch(Manifest.permission.BLUETOOTH_ADVERTISE)
+        }
+        return false
+    }
+
     fun sendToPico() {
         processJob?.cancel()
         processJob = null
@@ -341,6 +367,15 @@ private fun InterventorScreen(
             return
         }
         val packet = encoded as PaPacketEncoder.EncodeResult.Success
+        if (usePhoneBle) {
+            if (!ensurePhoneBlePermission()) return
+            val res = localBleBroadcaster.publishPa(packet.payload)
+            statusMessage = res.fold(
+                onSuccess = { count -> "Emitiendo desde el Bluetooth del móvil ($count tramas · 120 s)" },
+                onFailure = { err -> err.message ?: "No se pudo emitir desde el móvil por BLE" },
+            )
+            return
+        }
         scope.launch {
             isBusy = true
             statusMessage = "Enviando ${packet.rawSize} B (${packet.frameCount} tramas BLE) a la Pico 2 W…"
@@ -578,6 +613,43 @@ private fun InterventorScreen(
                     isBusy = isBusy,
                 )
 
+                // Broadcast mode selector: Direct Phone BLE (no Pico) vs Pico 2 W USB
+                SectionCard {
+                    Text(
+                        text = "Modo de emisión BLE",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = usePhoneBle,
+                            onClick = {
+                                usePhoneBle = true
+                                ensurePhoneBlePermission()
+                            },
+                            label = { Text("Móvil (sin Pico)", fontSize = 12.sp) },
+                        )
+                        FilterChip(
+                            selected = !usePhoneBle,
+                            onClick = {
+                                usePhoneBle = false
+                                localBleBroadcaster.stopAll()
+                                picoBridge.refreshDeviceState()
+                            },
+                            label = { Text("Sonda Pico 2 W (USB)", fontSize = 12.sp) },
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (usePhoneBle) localBleStatus.label else picoStatus.label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (usePhoneBle && localBleStatus.active) OkGreen else Muted,
+                    )
+                }
+
                 // Card 0: Live Train Status (BLE TL\x02\x05)
                 SectionCard {
                     Row(
@@ -698,10 +770,22 @@ private fun InterventorScreen(
                                         nextStopIndex = nextStopIndex,
                                     )
                                     val summary = "${ts.state.label} · ${ts.speedKmh} km/h"
-                                    val res = picoBridge.publishStatus(encodeTrainStatus(ts), summary)
+                                    val encodedStatus = encodeTrainStatus(ts)
+                                    val res = if (usePhoneBle) {
+                                        if (!ensurePhoneBlePermission()) {
+                                            statusSending = false
+                                            return@launch
+                                        }
+                                        localBleBroadcaster.publishStatus(encodedStatus, summary)
+                                    } else {
+                                        picoBridge.publishStatus(encodedStatus, summary)
+                                    }
                                     statusMessage = res.fold(
-                                        onSuccess = { "Estado emitido por BLE: $summary" },
-                                        onFailure = { it.message ?: "Error emitiendo estado por USB" },
+                                        onSuccess = {
+                                            if (usePhoneBle) "Estado emitido desde el móvil: $summary"
+                                            else "Estado emitido por Pico 2 W: $summary"
+                                        },
+                                        onFailure = { it.message ?: "Error emitiendo estado BLE" },
                                     )
                                     statusSending = false
                                 }
@@ -715,7 +799,7 @@ private fun InterventorScreen(
                             onClick = {
                                 scope.launch {
                                     statusSending = true
-                                    val res = picoBridge.stopStatus()
+                                    val res = if (usePhoneBle) localBleBroadcaster.stopStatus() else picoBridge.stopStatus()
                                     statusMessage = res.fold(
                                         onSuccess = { "Emisión de estado detenida" },
                                         onFailure = { it.message ?: "No se pudo detener el estado" },
@@ -1060,21 +1144,24 @@ private fun InterventorScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("Enviar a la Pico 2 W", fontWeight = FontWeight.Bold)
+                            Text(if (usePhoneBle) "Enviar por Bluetooth" else "Enviar a la Pico 2 W", fontWeight = FontWeight.Bold)
                         }
 
                         TextButton(
                             onClick = {
                                 scope.launch {
                                     isBusy = true
-                                    val stopped = picoBridge.stopBroadcast()
+                                    val stopped = if (usePhoneBle) localBleBroadcaster.stopPa() else picoBridge.stopBroadcast()
                                     texts.clear()
                                     originalText = ""
                                     warnings = emptyList()
                                     isBusy = false
                                     statusMessage = stopped.fold(
-                                        onSuccess = { "Aviso retirado de la sonda Pico 2 W" },
-                                        onFailure = { "Retirada sin confirmar · ${it.message ?: "Revisa la Pico"}" },
+                                        onSuccess = {
+                                            if (usePhoneBle) "Aviso retirado del Bluetooth del móvil"
+                                            else "Aviso retirado de la sonda Pico 2 W"
+                                        },
+                                        onFailure = { "Retirada sin confirmar · ${it.message ?: "Revisa la emisión"}" },
                                     )
                                 }
                             },

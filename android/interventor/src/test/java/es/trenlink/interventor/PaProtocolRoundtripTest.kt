@@ -134,4 +134,25 @@ class PaProtocolRoundtripTest {
         val corrupted = frame.copyOf().also { it[7] = (it[7].toInt() xor 0xFF).toByte() }
         assertNull("Corrupted CRC must be rejected", decodeTrainStatus(corrupted))
     }
+
+    @Test
+    fun localBleBroadcasterFramesMatchPassengerDecoder() {
+        val sample = mapOf(
+            "es" to "Por obras en la vía, llegaremos a Granada con 15 minutos de retraso.",
+            "gl" to "Por obras na vía, chegaremos a Granada con 15 minutos de atraso.",
+            "ja" to "線路工事のため、グラナダへの到着は15分遅れる見込みです。",
+        )
+        val encoded = PaPacketEncoder.encode(sample, timestampNanos = 987654321L) as PaPacketEncoder.EncodeResult.Success
+        val frames = LocalBleBroadcaster.buildPaFrames(encoded.payload)
+        assertTrue(frames.isNotEmpty())
+        assertTrue(frames.all { it.size in 11..24 })
+
+        val assembler = Fragments()
+        var decoded: Pair<Long, String>? = null
+        for (frame in frames) {
+            decoded = assembler.accept(frame)
+        }
+        assertNotNull("Passenger Fragments decoder must reassemble LocalBleBroadcaster frames", decoded)
+        assertEquals(sample, decodeNotice(decoded!!.second))
+    }
 }
