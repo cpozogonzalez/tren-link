@@ -3,6 +3,7 @@
 **Equipo 1 · Hackathon Renfe**  
 **Extensión prevista:** 1 portada + 8 diapositivas de contenido (9 páginas en total)  
 **Formato al preparar cada página, incluida la portada:** 2304 × 960 píxeles  
+**Formato de entrega:** PowerPoint; cualquier vídeo deberá estar incrustado en el archivo, sin enlaces ni dependencias externas.  
 **Estado:** índice y contenido sugerido; todavía no es la presentación final.
 
 > **Mensaje central:** TrenLink añade a la Nueva App de Renfe un canal local de avisos por Bluetooth BLE para mantener informados a los viajeros cuando falla o se satura la conexión.
