@@ -32,7 +32,7 @@ En túneles, tramos rurales o momentos de red saturada, las apps dejan de actual
 
 ## 04 · Idea de solución · Diferencial BLE
 
-**TrenLink** instala **balizas BLE a bordo** para emitir avisos operativos y megafonía subtitulada/traducida localmente hacia la **Nueva App de Renfe** (potenciando su *Modo Tren*), incluso sin Internet, datos móviles ni Wi-Fi.
+**TrenLink** instala **balizas BLE a bordo** para emitir avisos operativos y megafonía subtitulada/traducida localmente hacia la **Nueva App de Renfe** (potenciando su vista *En Ruta*), incluso sin Internet, datos móviles ni Wi-Fi.
 
 - **Tecnología muy económica y muy rápida:** Balizas BLE de bajo coste (pocos euros por nodo), consumo mínimo y despliegue en **semanas** sin obras invasivas ni intervención en sistemas críticos de seguridad. Compatible con la flota heterogénea de Renfe (trenes nuevos y actuales).
 - **Adopción de la Nueva App de Renfe al embarcar:** Si el viajero ya tiene la app, el beacon BLE activa las alertas automáticamente al subir; si aún no la tiene instalada, el entorno de embarque *(proximidad BLE apoyada por QR/NFC con App Clip / Instant App y aviso en el portal PlayRenfe)* le invita en un toque a **descargarse la app de Renfe** para recibir avisos en tiempo real.
@@ -61,7 +61,7 @@ Demostración funcional acotada en **Android** con hardware real:
 
 ## 07 · Ayuda que necesitaremos
 
-- Validar fuentes operativas e integración con **listados de intervención / Sertren** y encaje con la **Nueva App de Renfe (*Modo Tren*) y PlayRenfe**.
+- Validar fuentes operativas e integración con **listados de intervención / Sertren** y encaje con la **Nueva App de Renfe (*En Ruta*) y PlayRenfe**.
 - Contrastar alcance BLE por coche en material de Alta Velocidad / Media Distancia (ej. **serie S-103**), recepción con la app en segundo plano y comprensión de mensajes con viajeros y personal ferroviario.
 
 ---
