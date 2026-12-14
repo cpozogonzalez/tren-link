@@ -6,3 +6,4 @@ dependencyResolutionManagement {
 rootProject.name = "trenLink"
 
 include(":cercanias")
+include(":enruta")

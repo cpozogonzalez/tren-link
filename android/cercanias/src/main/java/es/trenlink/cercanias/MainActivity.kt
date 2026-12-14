@@ -1,5 +1,7 @@
 package es.trenlink.cercanias
 
+import es.trenlink.pa.*
+
 import android.os.*
 import androidx.activity.*
 import androidx.activity.compose.*

@@ -34,3 +34,13 @@ Instala el APK principal y el de androidTest en el emulador y ejecuta `adb shell
 ## Tarjeta de viaje 1.0.2
 
 El aviso compacto muestra la línea, la vía o la cuenta atrás y el mensaje prioritario. Despliégalo para ver la dirección al coche recomendado en el andén o el diagrama de paradas, la llegada y los servicios durante el viaje. Cuando el sistema permite promocionar avisos, se usa Live Update nativa con puntos de parada. En la insignia TrenLink puedes elegir **Tarjeta TrenLink** para ver el diseño personalizado en su lugar. Si Android no permite la promoción se usa automáticamente la tarjeta personalizada. El ajuste dura hasta que termina el proceso.
+
+## AVE Madrid–Granada
+
+El módulo `enruta` abre el billete de demostración del AVE 02076, coche 5, plaza 12A. El horario de referencia se tomó del viaje `0207612026-10-25` de los datos abiertos de Renfe de larga distancia. Sale de Madrid a las 07:20 y llega a Granada a las 10:54. El mapa usa un trazado aproximado desde Córdoba. Los planos y los servicios son ilustrativos.
+
+1. Abre **MZA · En ruta** y permite los dispositivos cercanos y las notificaciones. El billete inicia la escucha de TrenLink.
+2. Elige el idioma junto a Megafonía. Desde la [consola](../megafonia/README.md) envía «Próxima parada, Córdoba». El aviso aparece en el billete y como notificación ampliable.
+3. Pulsa **Seguir viaje** para activar la simulación acelerada y el seguimiento. Los avisos nuevos actualizan el texto de la Live Update. Android decide si la destaca en la barra de estado. La recepción requiere que el proceso siga activo.
+
+Desde `android/` ejecuta `./gradlew :enruta:assembleDebug` e instala `enruta/build/outputs/apk/debug/enruta-debug.apk`.

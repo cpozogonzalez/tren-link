@@ -9,6 +9,11 @@ translator = ctranslate2.Translator(str(directory), device="cpu", compute_type="
 languages = {"ca":"cat_Latn", "eu":"eus_Latn", "gl":"glg_Latn", "fr":"fra_Latn", "en":"eng_Latn"}
 
 def translate(text):
+    stop = re.fullmatch(r"(?:atención[,:.]?\s*)?próxima parada[,:.]?\s+(Córdoba|Puente Genil-Herrera|Antequera-Santa Ana|Antequera AV|Granada)\.?", text, re.I)
+    if stop:
+        labels = {"es":"Próxima parada", "ca":"Pròxima parada", "eu":"Hurrengo geltokia",
+                  "gl":"Próxima parada", "fr":"Prochain arrêt", "en":"Next stop"}
+        return {code: f"{label}, {stop.group(1)}." for code,label in labels.items()}
     standard = departure(text)
     if standard:
         return standard

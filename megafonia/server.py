@@ -73,7 +73,7 @@ def process():
         text=request.form.get("text","").strip()
         if "audio" in request.files:
             segments,_=asr.transcribe(io.BytesIO(request.files["audio"].read()), language="es",
-                                      initial_prompt="Atención, viajeros. Madrid Atocha, Madrid Chamartín, Nuevos Ministerios, Sol, Recoletos, Parla, Aranjuez, Guadalajara. Cambio de vía. El tren saldrá por la vía tres.", beam_size=4, vad_filter=True, condition_on_previous_text=False)
+                                      initial_prompt="Atención, viajeros. Madrid Atocha, Córdoba, Puente Genil-Herrera, Antequera-Santa Ana, Antequera AV, Granada, Madrid Chamartín, Nuevos Ministerios, Sol, Recoletos, Parla, Aranjuez, Guadalajara. Cambio de vía. El tren saldrá por la vía tres.", beam_size=4, vad_filter=True, condition_on_previous_text=False)
             text=" ".join(segment.text.strip() for segment in segments)
         if not text or len(text)>750:
             return {"error":"Graba una frase clara de hasta 30 segundos."},400

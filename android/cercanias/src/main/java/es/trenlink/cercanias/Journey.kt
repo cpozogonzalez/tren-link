@@ -1,5 +1,7 @@
 package es.trenlink.cercanias
 
+import es.trenlink.pa.*
+
 import android.app.*
 import android.content.*
 import android.graphics.drawable.Icon

@@ -4,6 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
+    sourceSets["main"].java.srcDir("../shared")
     namespace = "es.trenlink.cercanias"
     compileSdk = 36
     defaultConfig {

@@ -1,0 +1,315 @@
+package es.trenlink.enruta
+
+import android.os.Bundle
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+private val Paper = Color(0xFFF6F6F8)
+private val Ink = Color(0xFF0F0F0F)
+private val Purple = Color(0xFF5B064B)
+private val Lilac = Color(0xFFF3E8F0)
+private val Muted = Color(0xFF676C73)
+private val Line = Color(0xFFD8DDE4)
+private val StopGrey = Color(0xFF7E899A)
+private val RenfeSans = FontFamily(
+    Font(R.font.renfe_sans_regular),
+    Font(R.font.renfe_sans_medium, FontWeight.Medium),
+    Font(R.font.renfe_sans_bold, FontWeight.Bold),
+)
+private val renfeTypography = Typography().let {
+    it.copy(
+        headlineMedium = it.headlineMedium.copy(fontFamily = RenfeSans),
+        headlineSmall = it.headlineSmall.copy(fontFamily = RenfeSans),
+        titleLarge = it.titleLarge.copy(fontFamily = RenfeSans),
+        titleMedium = it.titleMedium.copy(fontFamily = RenfeSans),
+        bodyLarge = it.bodyLarge.copy(fontFamily = RenfeSans),
+        bodyMedium = it.bodyMedium.copy(fontFamily = RenfeSans),
+        labelMedium = it.labelMedium.copy(fontFamily = RenfeSans),
+        labelLarge = it.labelLarge.copy(fontFamily = RenfeSans),
+        labelSmall = it.labelSmall.copy(fontFamily = RenfeSans),
+    )
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MaterialTheme(colorScheme = lightColorScheme(
+                primary = Purple, onPrimary = Color.White, surface = Color.White,
+                onSurface = Ink, background = Paper, onBackground = Ink,
+                secondaryContainer = Lilac, onSecondaryContainer = Purple,
+                outline = StopGrey, outlineVariant = Line,
+            ), typography = renfeTypography) {
+                RouteDemo()
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun RouteDemo() {
+
+    var minute by rememberSaveable { mutableIntStateOf(0) }
+    var delay by rememberSaveable { mutableIntStateOf(0) }
+    var accelerated by rememberSaveable { mutableStateOf(false) }
+    var showStops by rememberSaveable { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf("ticket") }
+    var showTrainSection by rememberSaveable { mutableStateOf(false) }
+    val trainSection = remember { BringIntoViewRequester() }
+    var liveEnabled by rememberSaveable { mutableStateOf(false) }
+    var notificationDenied by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        liveEnabled = granted && JourneyLiveUpdate.allowed(context)
+        notificationDenied = !liveEnabled
+    }
+    val reading = JourneyReading.Progress(minute, delay)
+    val progress = reading
+    val pa = rememberAnnouncements()
+    LaunchedEffect(accelerated, minute, delay) {
+        if (accelerated && progress.nextStop != null) {
+            kotlinx.coroutines.delay(750L)
+            val advanced = progress.tick()
+            minute = advanced.minute
+            if (advanced.nextStop == null) {
+                accelerated = false
+                liveEnabled = false
+            }
+        }
+    }
+    LaunchedEffect(liveEnabled, progress, pa.latest) {
+        if (liveEnabled && progress.nextStop != null) JourneyLiveUpdate.publish(context, progress, pa.latest)
+        else JourneyLiveUpdate.cancel(context)
+    }
+    if (page == "ticket") {
+        TicketDetail(pa, onClose = { page = "route" }, onFollow = {
+            page = "route"
+            liveEnabled = JourneyLiveUpdate.allowed(context)
+            notificationDenied = !liveEnabled
+            accelerated = progress.nextStop != null
+        }, onTrain = {
+            page = "route"
+            showTrainSection = true
+        })
+        return
+    }
+    LaunchedEffect(showTrainSection) {
+        if (showTrainSection) {
+            withFrameNanos { }
+            trainSection.bringIntoView()
+            showTrainSection = false
+        }
+    }
+
+    Scaffold(containerColor = Paper) { insets ->
+        Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier.widthIn(max = 560.dp).fillMaxWidth()
+                    .verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(34.dp, 50.dp).background(Purple, RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center) {
+                        Text("MZA", color=Color.White, style=MaterialTheme.typography.labelSmall)
+                    }
+                    Text("En ruta", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("TrenLink · Demo", color = Purple, style = MaterialTheme.typography.labelMedium)
+                }
+                AnnouncementPanel(pa)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ page = "ticket" }, Modifier.weight(1f)) { Text("Ver billete") }
+                    OutlinedButton({ showTrainSection = true }, Modifier.weight(1f)) { Text("Tu tren") }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = {
+                                if (reading.nextStop == null) { minute = 0; delay = 0 }
+                                accelerated = !accelerated
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(when {
+                                accelerated -> "Pausar simulación"
+                                reading.nextStop == null -> "Repetir simulación acelerada"
+                                minute == 0 -> "Iniciar simulación acelerada"
+                                else -> "Continuar simulación acelerada"
+                            })
+                        }
+                        TrackingMap(reading, showStops) { showStops = !showStops }
+                        if (showStops) RouteCard(reading)
+                        OutlinedButton(
+                            onClick = {
+                                val advanced = reading.advance()
+                                minute = advanced.minute
+                                if (advanced.nextStop == null) liveEnabled = false
+                            },
+                            enabled = reading.nextStop != null && !accelerated,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Avanzar a la próxima parada") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(
+                                onClick = {
+                                    val nextReading = reading.toggleDelay()
+                                    minute = nextReading.minute
+                                    delay = nextReading.delay
+                                },
+                                enabled = reading.nextStop != null,
+                            ) {
+                                Text(if (delay == 0) "Simular +8 min" else "Quitar retraso")
+                            }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = { minute = 0; delay = 0; liveEnabled = false; accelerated = false }) { Text("Reiniciar") }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (liveEnabled) liveEnabled = false
+                                else if (JourneyLiveUpdate.allowed(context)) {
+                                    notificationDenied = false
+                                    liveEnabled = true
+                                } else if (Build.VERSION.SDK_INT >= 33) {
+                                    notifications.launch(JourneyLiveUpdate.notificationPermission)
+                                } else notificationDenied = true
+                            },
+                            enabled = reading.nextStop != null,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(if (liveEnabled) "Detener Live Update" else "Activar Live Update") }
+                        if (notificationDenied) Text("Activa las notificaciones de En ruta en los ajustes de Android.", color = Muted)
+                    }
+                Column(Modifier.bringIntoViewRequester(trainSection), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TrainSection(progress, accelerated) { accelerated = false }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Panel(content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Line)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+@Composable
+private fun TrackingMap(progress: JourneyReading.Progress, showStops: Boolean, onRoute: () -> Unit) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+        Column {
+            GeographicMap(progress)
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Image(painterResource(R.drawable.logo_ave_m), "AVE", Modifier.width(45.dp))
+                    Text("DEMO", color = Muted, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.weight(1f))
+                    val late = progress.delay > 0
+                    Text(
+                        if (late) "+${progress.delay} min" else "En hora",
+                        Modifier.background(if (late) Color(0xFFFAEFD8) else Color(0xFFE7F3E9), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        color = if (late) Color(0xFF974400) else Color(0xFF206138),
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                val nextStop = progress.nextStop
+                Text(if (nextStop == null) "Llegada a destino" else "Próxima parada", color = Muted)
+                Text(
+                    nextStop?.name ?: stops.last().name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                StopProgress(progress)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(painterResource(R.drawable.ic_clock_no_filled), null, Modifier.size(20.dp), tint = Purple)
+                    Text("Llegada a las ${progress.timeAt(stops.last())}", color = Muted)
+                }
+                Text(
+                    progress.minutesToNext?.let { "$it min a próxima parada · ${progress.minutesRemaining} min a destino" }
+                        ?: "Viaje simulado finalizado",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted,
+                )
+                TextButton(onClick = onRoute) { Text(if (showStops) "Ocultar ruta" else "Ver ruta") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StopProgress(progress: JourneyReading.Progress) {
+    Canvas(Modifier.fillMaxWidth().height(28.dp)) {
+        val y = size.height / 2
+        fun x(index: Int) = 9.dp.toPx() + (size.width - 18.dp.toPx()) * index / stops.lastIndex
+        val next = progress.nextStop?.let(stops::indexOf)
+        drawLine(Line, Offset(x(0), y), Offset(x(stops.lastIndex), y), 3.dp.toPx())
+        if (next != null) drawLine(Purple, Offset(x(next), y), Offset(x(stops.lastIndex), y), 3.dp.toPx())
+        stops.forEachIndexed { index, stop ->
+            val center = Offset(x(index), y)
+            val selected = index == next
+            if (selected) drawCircle(Purple.copy(alpha = .15f), 9.dp.toPx(), center)
+            drawCircle(if (progress.reached(stop)) StopGrey else Purple, 5.5.dp.toPx(), center)
+            if (!selected) drawCircle(Color.White, 2.dp.toPx(), center)
+        }
+    }
+}
+
+@Composable
+private fun RouteCard(progress: JourneyReading.Progress) {
+    Panel {
+        Text("Paradas del trayecto", style = MaterialTheme.typography.titleLarge)
+        stops.forEachIndexed { index, stop ->
+            val highlighted = progress.nextStop == stop
+            val visited = progress.reached(stop)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Canvas(Modifier.size(20.dp, 40.dp)) {
+                    val middle = size.height / 2
+                    val x = size.width / 2
+                    val line = if (visited) Purple else Line
+                    if (index > 0) drawLine(line, Offset(x, 0f), Offset(x, middle), 2.dp.toPx())
+                    if (index < stops.lastIndex) drawLine(Line, Offset(x, middle), Offset(x, size.height), 2.dp.toPx())
+                    drawCircle(if (visited || highlighted) Purple else Line, 5.dp.toPx())
+                    if (highlighted) drawCircle(Color.White, 2.5.dp.toPx())
+                }
+                Text(
+                    stop.name, Modifier.weight(1f).padding(horizontal = 7.dp),
+                    fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
+                )
+                Text(progress.timeAt(stop), color = if (highlighted) Purple else Muted)
+            }
+        }
+    }
+}
