@@ -15,6 +15,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.util.zip.CRC32
+import java.util.zip.InflaterInputStream
+import androidx.compose.material3.*
+import org.json.JSONObject
+
+val languageCodes = listOf("es","en","fr","ca","eu","gl")
+private val languageNames = listOf("Español","English","Français","Català","Euskara","Galego")
+private val titles = listOf("Megafonía","Announcements","Annonces","Megafonia","Megafonia","Megafonía")
+
+@Composable fun Languages(j:Journey){
+    var open by remember{mutableStateOf(false)}
+    Box {
+        Chip(languageNames[j.lang]+"  ▾",true){open=true}
+        DropdownMenu(expanded=open,onDismissRequest={open=false}){
+            languageNames.forEachIndexed { index,name ->
+                DropdownMenuItem(text={T(name,16,index==j.lang)},onClick={
+                    j.lang=index
+                    open=false
+                })
+            }
+        }
+    }
+}
+
+fun decodeNotice(payload:String):Map<String,String>? {
+    if(!payload.startsWith("{")) return mapOf("es" to payload)
+    return runCatching {
+        val json=JSONObject(payload)
+        languageCodes.associateWith { code -> json.getString(code).also { require(it.isNotBlank()) } }
+    }.getOrNull()
+}
 
 class Fragments {
     private val buffers = LinkedHashMap<Long, Array<ByteArray?>>()
@@ -23,7 +53,7 @@ class Fragments {
         val id = (4..7).fold(0L){n,i -> n*256 + (frame[i].toInt() and 255)}
         val index = frame[8].toInt()
         val count = frame[9].toInt()
-        if (count !in 1..32 || index !in 0 until count) return null
+        if (count !in 1..125 || index !in 0 until count) return null
         val parts = buffers.getOrPut(id){arrayOfNulls(count)}
         if (buffers.size>8) buffers.remove(buffers.keys.first())
         if (parts.size!=count) return null
@@ -32,27 +62,49 @@ class Fragments {
         buffers.remove(id)
         val data=parts.filterNotNull().reduce{a,b->a+b}
         if (CRC32().apply{update(data)}.value!=id) return null
-        return id to data.toString(Charsets.UTF_8)
+        val content = if(data.take(3)==listOf<Byte>(84,76,54)){
+            runCatching {
+                InflaterInputStream(data.inputStream(3,data.size-3)).use { stream ->
+                    val bytes=ByteArray(8192)
+                    var size=0
+                    while(size<bytes.size){
+                        val read=stream.read(bytes,size,bytes.size-size)
+                        if(read<0)break
+                        size+=read
+                    }
+                    require(size<bytes.size)
+                    String(bytes,0,size,Charsets.UTF_8)
+                }
+            }.getOrNull() ?: return null
+        }else data.toString(Charsets.UTF_8)
+        return id to content
     }
 }
 
 @SuppressLint("MissingPermission")
-@Composable fun LivePA(close:()->Unit){
+@Composable fun LivePA(j:Journey,close:()->Unit){
     BackHandler(onBack=close)
     val c=LocalContext.current
     var connection by remember{mutableStateOf("")}
     var status by remember{mutableStateOf("Preparando TrenLink")}
-    val history=remember{mutableStateListOf<Pair<Long,String>>()}
-    fun receive(item:Pair<Long,String>,source:String){
+    val history=j.liveHistory
+    val code=languageCodes[j.lang]
+    val visible=history.mapNotNull { it.second[code] }
+    fun receive(item:Pair<Long,String>){
         if(history.firstOrNull()?.first==item.first) return
-        history.add(0,item)
+        val texts=decodeNotice(item.second) ?: return
+        history.add(0,item.first to texts)
         if(history.size>30) history.removeAt(history.lastIndex)
+    }
+    LaunchedEffect(j.lang,history.firstOrNull()?.first){
         val manager=c.getSystemService(NotificationManager::class.java)
-        if(manager.areNotificationsEnabled()){
+        val text=history.firstOrNull()?.second?.get(code)
+        if(text==null) manager.cancel(35)
+        else if(manager.areNotificationsEnabled()){
             manager.createNotificationChannel(NotificationChannel("pa","Megafonía",NotificationManager.IMPORTANCE_HIGH))
             val msg=Notification.Builder(c,"pa").setSmallIcon(R.drawable.link_signal)
-                .setContentTitle("Megafonía · $source").setContentText(item.second)
-                .setStyle(Notification.BigTextStyle().bigText(item.second))
+                .setContentTitle("${titles[j.lang]} · TrenLink").setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).build()
             manager.notify(35,msg)
         }
@@ -76,7 +128,7 @@ class Fragments {
             override fun onScanResult(type:Int,result:ScanResult){
                 if(connection!="radio")return
                 val packet=result.scanRecord?.getManufacturerSpecificData(65535) ?: return
-                decoder.accept(packet)?.let{status="Señal recibida · TrenLink"; receive(it,"TrenLink")}
+                decoder.accept(packet)?.let{status="Señal recibida · TrenLink"; receive(it)}
             }
             override fun onScanFailed(code:Int){status="Error de recepción $code. Vuelve a conectar"}
         }
@@ -90,10 +142,11 @@ class Fragments {
     V(Modifier.fillMaxSize().background(White).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),16){
         Header("Megafonía en vivo",close)
         H{
+            Languages(j)
             if(connection=="radio") Chip("Parar"){connection="";status="Desconectado"}
             else Chip("Escuchar TrenLink",true){startListening()}
         }
         T(status,14,true,Gray)
-        history.forEachIndexed{i,p->T(p.second,if(i==0)24 else 17,i==0,Ink,Modifier.fillMaxWidth().background(Fog,Round).padding(18.dp))}
+        visible.forEachIndexed{i,p->T(p,if(i==0)24 else 17,i==0,Ink,Modifier.fillMaxWidth().background(Fog,Round).padding(18.dp))}
     }
 }

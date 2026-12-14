@@ -15,6 +15,7 @@
 <nav><button id="record">● Grabar</button><button id="process">Aplicar reglas</button></nav>
 <details><summary>Reglas de redacción</summary><textarea id="rules" maxlength="400" rows="5" aria-label="Reglas"></textarea></details></section>
 <section><b>Aviso al viajero</b>
+<select id="language" aria-label="Idioma del aviso" style="margin-left:10px;font:inherit;padding:5px;border-radius:8px"><option value="es">Español</option><option value="ca">Català</option><option value="eu">Euskara</option><option value="gl">Galego</option><option value="fr">Français</option><option value="en">English</option></select>
 <textarea id="result" rows="4" aria-label="Texto para publicar" placeholder="El aviso aparecerá aquí para revisarlo"></textarea>
 <nav><button id="send" disabled>Enviar al móvil</button><button id="clear">Retirar</button><small id="count"></small></nav>
 <p id="warn"></p>
@@ -23,16 +24,26 @@
 <script>
 const el=id=>document.getElementById(id)
 const statusText=text=>el('state').textContent=text
-let recorder,timer,busy=false
+let recorder,timer,busy=false, texts={}
+const language=()=>el('language').value
+function resetTexts(){
+ texts={}
+ el('language').value='es'
+ el('result').value=''
+}
+el('language').onchange=()=>{
+ el('result').value=texts[language()]||''
+ refresh()
+}
 function refresh(){
  const text=el('result').value.trim(), size=new TextEncoder().encode(text).length
- el('count').textContent=size+' / 448 bytes'
+ el('count').textContent=size+' bytes · '+Object.keys(texts).length+' idiomas'
  el('message').textContent=text||'Próximo aviso de megafonía'
- el('send').disabled=busy||!size||size>448
+ el('send').disabled=busy||!size||Object.keys(texts).length!==6||Object.values(texts).some(t=>!t.trim())
 }
 function lock(flag){
  busy=flag
- for(const name of ['process','record','clear','original','result','auto'])el(name).disabled=flag
+ for(const name of ['process','record','clear','original','result','auto','language'])el(name).disabled=flag
  refresh()
 }
 async function request(path,data){
@@ -42,7 +53,8 @@ async function request(path,data){
 }
 async function send(){
  const form=new FormData()
- form.set('text',el('result').value)
+ form.set('text',texts.es)
+ form.set('texts',JSON.stringify(texts))
  lock(true)
  try{
  const reply=await request('publish',form)
@@ -54,13 +66,14 @@ async function processAudio(blob){
  form.set('rules',el('rules').value)
  if(blob)form.set('audio',blob,'voz.webm')
  else form.set('text',el('original').value)
- el('result').value=''
+ resetTexts()
  el('warn').textContent=''
  lock(true)
  statusText(blob?'Transcribiendo y redactando en el portátil…':'Aplicando reglas…')
  try{
  const reply=await request('process',form)
  el('original').value=reply.original
+ texts=reply.texts
  el('result').value=reply.result
  if(reply.changed)el('warn').textContent='Las cifras han cambiado. Comprueba vías, horarios y números de tren.'
  statusText('Vista previa · Pendiente de envío')
@@ -82,7 +95,7 @@ el('record').onclick=async()=>{
  }
  recorder.start()
  el('original').value=''
- el('result').value=''
+ resetTexts()
  lock(true)
  el('record').disabled=false
  el('record').textContent='■ Terminar'
@@ -98,11 +111,12 @@ document.addEventListener('keydown',event=>{
 })
 el('send').onclick=send
 el('process').onclick=()=>processAudio()
-el('result').oninput=()=>{refresh();statusText('Vista previa · Pendiente de envío')}
+el('result').oninput=()=>{texts[language()]=el('result').value.trim();el('warn').textContent='Edición individual. Comprueba los demás idiomas antes de enviar.';refresh();statusText('Vista previa · Pendiente de envío')}
 el('full').onclick=()=>el('stage').requestFullscreen()
 el('clear').onclick=async()=>{
  const reply=await request('clear',new FormData())
- el('original').value=el('result').value=el('warn').textContent=''
+ resetTexts()
+ el('original').value=el('warn').textContent=''
  refresh();statusText(reply.probe?'Aviso retirado':'Retirada sin confirmar · Revisa la Pico')
 }
 fetch('/config').then(r=>r.json()).then(data=>{

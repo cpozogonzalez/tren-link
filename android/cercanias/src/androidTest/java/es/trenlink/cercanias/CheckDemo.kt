@@ -3,9 +3,39 @@ package es.trenlink.cercanias
 import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
+import android.bluetooth.BluetoothManager
+import android.bluetooth.le.*
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class CheckDemo:Instrumentation(){
-    override fun onCreate(arguments:Bundle?){start()}
+    private var testRadio = false
+    override fun onCreate(arguments:Bundle?){
+        testRadio = arguments?.getString("radio")=="true"
+        start()
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun checkRadio(){
+        val scanner = targetContext.getSystemService(BluetoothManager::class.java).adapter.bluetoothLeScanner
+        val decoder = Fragments()
+        val done = CountDownLatch(1)
+        val callback = object:ScanCallback(){
+            override fun onScanResult(type:Int,result:ScanResult){
+                val packet=result.scanRecord?.getManufacturerSpecificData(65535) ?: return
+                val notice=decoder.accept(packet) ?: return
+                val texts=decodeNotice(notice.second) ?: return
+                if(texts.keys==languageCodes.toSet() && texts.values.toSet().size==6) done.countDown()
+            }
+        }
+        val filter=ScanFilter.Builder().setManufacturerData(65535,byteArrayOf(84,76,2,4)).build()
+        scanner.startScan(listOf(filter),ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)
+        try {
+            check(done.await(25,TimeUnit.SECONDS)) { "No six-language broadcast received" }
+        } finally {
+            scanner.stopScan(callback)
+        }
+    }
     // Manufacturer data captured from the Pico 2 W. Deliver out of order.
     private fun checkBroadcast(){
         val packets = listOf(
@@ -22,6 +52,7 @@ class CheckDemo:Instrumentation(){
 
     override fun onStart(){
         checkBroadcast()
+        if(testRadio) checkRadio()
         val routes=readRoutes(targetContext)
         check(routes.size==21)
         val j=Journey(routes)
@@ -63,6 +94,6 @@ class CheckDemo:Instrumentation(){
                 }
             }
         }
-        finish(Activity.RESULT_OK,Bundle().apply{putString("result","OK: ${routes.size} routes, $frames frames")})
+        finish(Activity.RESULT_OK,Bundle().apply{putString("result","OK: radio=$testRadio, ${routes.size} routes, $frames frames")})
     }
 }

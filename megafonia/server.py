@@ -1,5 +1,7 @@
 from pathlib import Path
 import io
+import json
+from translate import translate, languages
 import re
 import threading
 import time
@@ -17,13 +19,14 @@ console = Flask("operador", static_folder=None)
 console.config["MAX_CONTENT_LENGTH"] = 4_000_000
 inference = threading.Lock()
 publish_lock = threading.Lock()
-rules = "Elimina muletillas y repeticiones. Corrige puntuación. Mantén estaciones, horas, vías y motivos. Escribe un aviso breve en español."
+language_rule = "Escribe un aviso breve en español, catalán, euskera, gallego, francés e inglés."
+rules = "Elimina muletillas y repeticiones. Corrige puntuación. Mantén estaciones, horas, vías y motivos. " + language_rule
 asr = WhisperModel(str(ROOT/"models/whisper"), device="cpu", compute_type="int8", cpu_threads=4)
 editor = Llama(model_path=str(ROOT/"models/qwen.gguf"), n_ctx=1536, n_threads=4, verbose=False, chat_format="chatml")
 
 def rewrite(text, instructions):
     response = editor.create_chat_completion(messages=[
-        {"role":"system","content":"Editas megafonía ferroviaria. Devuelve solo el aviso. Nunca inventes información. "+instructions},
+        {"role":"system","content":"Editas megafonía ferroviaria. Devuelve solo el aviso. Nunca inventes información. Escribe un aviso breve solo en español. "+instructions.replace(language_rule,"")},
         {"role":"user","content":text}
     ], temperature=0, max_tokens=170)
     return response["choices"][0]["message"]["content"].strip()
@@ -76,14 +79,30 @@ def process():
             return {"error":"Graba una frase clara de hasta 30 segundos."},400
         result=rewrite(text,request.form.get("rules",rules)[:400])
         numbers=lambda s:re.findall(r'\d+',s)
-        return dict(original=text, result=result, changed=numbers(text)!=numbers(result))
+        texts=translate(result)
+        changed=any(numbers(text)!=numbers(value) for value in texts.values())
+        return dict(original=text, result=result, texts=texts, changed=changed)
 
 @console.post("/publish")
 def publish():
     text=request.form.get("text","").strip()
-    raw=text.encode()
-    if not 0<len(raw)<=448:
+    if not 0<len(text.encode())<=448:
         return {"error":"El aviso debe ocupar entre 1 y 448 bytes."},400
+    if "texts" in request.form:
+        try:
+            texts=json.loads(request.form["texts"])
+        except ValueError:
+            abort(400)
+        if not isinstance(texts,dict) or texts.get("es")!=text or set(texts)!={"es",*languages}:
+            return {"error":"Revisa las seis versiones antes de enviar."},400
+    else:
+        with inference:
+            texts=translate(text)
+    if any(not isinstance(v,str) or not v.strip() or len(v.encode())>900 for v in texts.values()):
+        return {"error":"Comprueba que todos los idiomas tengan un aviso breve."},400
+    raw=b"TL6"+zlib.compress(json.dumps(texts,ensure_ascii=False,separators=(",",":")).encode(),9)
+    if len(raw)>1750:
+        return {"error":"Acorta el aviso para que quepa en la sonda."},400
     with publish_lock:
         identifier=zlib.crc32(raw)
         sent=send_probe(identifier.to_bytes(4,"big")+raw)

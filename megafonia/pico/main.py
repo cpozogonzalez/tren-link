@@ -24,7 +24,7 @@ while True:
         elif line.startswith("PA "):
             try:
                 payload = binascii.unhexlify(line[3:])
-                if not 4 < len(payload) <= 452:
+                if not 4 < len(payload) <= 1754:
                     raise ValueError()
                 count = (len(payload) - 4 + 13) // 14
                 frames = []
@@ -44,4 +44,4 @@ while True:
         else:
             radio.gap_advertise(40000, adv_data=frames[position], connectable=False)
             position = (position+1) % len(frames)
-            time.sleep_ms(180)
+            time.sleep_ms(120)

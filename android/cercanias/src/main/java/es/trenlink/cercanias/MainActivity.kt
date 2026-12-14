@@ -51,8 +51,15 @@ class MainActivity:ComponentActivity(){
         super.onCreate(state)
         enableEdgeToEdge()
         j=lastCustomNonConfigurationInstance as? Journey ?: Journey(readRoutes(this))
+        val prefs=getSharedPreferences("announcements",MODE_PRIVATE)
+        val initial=prefs.getString("language",resources.configuration.locales[0].language)
+        j.lang=languageCodes.indexOf(initial).coerceAtLeast(0)
         handler.postDelayed(timer,1000)
         setContent{
+            LaunchedEffect(j.lang){
+                prefs.edit().putString("language",languageCodes[j.lang]).apply()
+                if(j.screen!=Screen.Plan) getSystemService(android.app.NotificationManager::class.java).cancel(35)
+            }
             MaterialTheme(colorScheme=lightColorScheme(primary=Red)){
                 App(j){
                     if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)
@@ -104,7 +111,7 @@ class MainActivity:ComponentActivity(){
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun App(j:Journey,permission:()->Unit)=with(j){
     var live by rememberSaveable {mutableStateOf(false)}
-    if(live){LivePA{live=false};return@with}
+    if(live){LivePA(j){live=false};return@with}
     var sheet by remember{mutableStateOf("")}
     val back:()->Unit={
         playing=false
@@ -302,7 +309,6 @@ class MainActivity:ComponentActivity(){
         if(pmr)T("Acceso adaptado en los coches 2 y 5.",13,color=Blue)
     }
 }
-@Composable fun Languages(j:Journey)=H{listOf("ES","EN","FR").forEachIndexed{i,s->Chip(s,j.lang==i){j.lang=i}}}
 @Composable fun Caption(j:Journey,open:(String)->Unit)=with(j){
     V(Modifier.fillMaxWidth().clip(Round).background(Fog).clickable{open("Megafonía")}.padding(14.dp)){
         H{I(R.drawable.link_signal,19,if(signal)Green else Gray);T("Megafonía",16,true,m=Modifier.weight(1f));T(if(signal)history.firstOrNull()?.source ?: transport else "Historial",12,true,Gray);I(R.drawable.ic_chevron_right,16)}

@@ -34,6 +34,7 @@ class Journey(val routes:List<Route>){
     var pmr by mutableStateOf(false)
     var coach by mutableIntStateOf(3)
     var wave by mutableIntStateOf(0)
+    val liveHistory=mutableStateListOf<Pair<Long,Map<String,String>>>()
     var lang by mutableIntStateOf(0)
     var step by mutableIntStateOf(0)
     var tick by mutableIntStateOf(0)
@@ -70,28 +71,49 @@ class Journey(val routes:List<Route>){
         if(arrived) playing=false
         if(screen==Screen.Ride)record()
     }
-    fun translated(es:String,en:String,fr:String)=listOf(es,en,fr)
+    fun translated(es:String,en:String,fr:String,ca:String,eu:String,gl:String)=listOf(es,en,fr,ca,eu,gl)
     val announcement get()=history.firstOrNull()?.texts?.get(lang) ?: messageTexts[lang]
     val transport get()="TrenLink"
     fun receiveTranscript(n:Notice){
-        if(!signal || n.texts.size!=3 || n.texts.any{it.isBlank()} || history.firstOrNull()?.id==n.id)return
+        if(!signal || n.texts.size!=languageCodes.size || n.texts.any{it.isBlank()} || history.firstOrNull()?.id==n.id)return
         history.add(0,n)
         if(history.size>60)history.removeAt(history.lastIndex)
     }
     fun demoTranscript(){
-        val text=translated("Por favor, mantengan libres las puertas y faciliten el acceso a personas con movilidad reducida.","Please keep the doors clear and allow access for passengers with reduced mobility.","Merci de dégager les portes et de faciliter l’accès aux personnes à mobilité réduite.")
+        val text=translated("Por favor, mantengan libres las puertas y faciliten el acceso a personas con movilidad reducida.","Please keep the doors clear and allow access for passengers with reduced mobility.","Merci de dégager les portes et de faciliter l’accès aux personnes à mobilité réduite.",
+            "Deixeu les portes lliures i faciliteu el pas a les persones amb mobilitat reduïda.",
+            "Utzi ateak libre eta erraztu mugikortasun urriko pertsonen sarbidea.",
+            "Deixen libres as portas e faciliten o acceso ás persoas con mobilidade reducida.")
         receiveTranscript(Notice("manual"+System.nanoTime(),time(if(screen==Screen.Platform)step else elapsed.toInt()+delay),transport,text))
     }
     var eventId=""
     val messageTexts get()=with(route){
         val v=track+1
         when {
-            screen==Screen.Platform && step==0->translated("Por retraso del $line, entrará primero el ${other.line} con destino ${other.destination}.","The $line is delayed. The ${other.line} to ${other.destination} will arrive first.","Le $line est retardé. Le ${other.line} pour ${other.destination} entrera en premier.")
-            screen==Screen.Platform && step==1->translated("Atención, cambio de vía. El tren $train con destino $destination saldrá de la vía $v.","Platform change. Train $train to $destination will leave from platform $v.","Changement de voie. Le train $train pour $destination partira voie $v.")
-            screen==Screen.Platform->translated("Vía $v. Tren $line con destino $destination. Dejen salir antes de entrar.","Platform $v. $line to $destination. Please let passengers off first.","Voie $v. $line pour $destination. Merci de laisser descendre les voyageurs.")
-            arrived->translated("Llegamos a ${stops.last()}. Recuerden recoger sus pertenencias.","Arriving at ${stops.last()}. Please take all your belongings.","Arrivée à ${stops.last()}. N’oubliez pas vos affaires.")
-            limit->translated("Circulamos a 25 km/h por obras en la vía. Acumulamos cinco minutos de retraso.","Track works restrict speed to 25 km/h. We are five minutes late.","Vitesse limitée à 25 km/h pour travaux. Notre retard est de cinq minutes.")
-            else->translated("Próxima parada, $next. ${if(next==stops.last()) "Prepárense para bajar." else "Correspondencia con Metro."}","Next stop, $next. ${if(next==stops.last()) "Please prepare to leave." else "Change here for the metro."}","Prochain arrêt, $next. ${if(next==stops.last()) "Préparez-vous à descendre." else "Correspondance avec le métro."}")
+            screen==Screen.Platform && step==0->translated("Por retraso del $line, entrará primero el ${other.line} con destino ${other.destination}.","The $line is delayed. The ${other.line} to ${other.destination} will arrive first.","Le $line est retardé. Le ${other.line} pour ${other.destination} entrera en premier.",
+            "El $line va amb retard. Entrarà primer el ${other.line} amb destinació a ${other.destination}.",
+            "$line trena atzeratuta dator. ${other.destination} helmuga duen ${other.line} trena iritsiko da lehenengo.",
+            "O $line leva atraso. Entrará primeiro o ${other.line} con destino a ${other.destination}.")
+            screen==Screen.Platform && step==1->translated("Atención, cambio de vía. El tren $train con destino $destination saldrá de la vía $v.","Platform change. Train $train to $destination will leave from platform $v.","Changement de voie. Le train $train pour $destination partira voie $v.",
+            "Canvi de via. El tren $train amb destinació a $destination sortirà per la via $v.",
+            "Trenbide aldaketa. $destination helmuga duen $train trena $v. bidetik aterako da.",
+            "Cambio de vía. O tren $train con destino a $destination sairá pola vía $v.")
+            screen==Screen.Platform->translated("Vía $v. Tren $line con destino $destination. Dejen salir antes de entrar.","Platform $v. $line to $destination. Please let passengers off first.","Voie $v. $line pour $destination. Merci de laisser descendre les voyageurs.",
+            "Via $v. Tren $line amb destinació a $destination. Deixeu sortir abans d’entrar.",
+            "$v. bidea. $destination helmuga duen $line trena. Utzi irteten sartu aurretik.",
+            "Vía $v. Tren $line con destino a $destination. Deixen saír antes de entrar.")
+            arrived->translated("Llegamos a ${stops.last()}. Recuerden recoger sus pertenencias.","Arriving at ${stops.last()}. Please take all your belongings.","Arrivée à ${stops.last()}. N’oubliez pas vos affaires.",
+            "Arribem a ${stops.last()}. Recolliu les vostres pertinences.",
+            "Helmugara iristen ari gara. ${stops.last()}. Hartu zuen gauzak.",
+            "Chegamos a ${stops.last()}. Recollan as súas pertenzas.")
+            limit->translated("Circulamos a 25 km/h por obras en la vía. Acumulamos cinco minutos de retraso.","Track works restrict speed to 25 km/h. We are five minutes late.","Vitesse limitée à 25 km/h pour travaux. Notre retard est de cinq minutes.",
+            "Circulem a 25 km/h per obres a la via. Portem cinc minuts de retard.",
+            "Lanak direla eta, 25 km/h-ko abiaduran goaz. Bost minutuko atzerapena dugu.",
+            "Circulamos a 25 km/h por obras na vía. Levamos cinco minutos de atraso.")
+            else->translated("Próxima parada, $next. ${if(next==stops.last()) "Prepárense para bajar." else "Correspondencia con Metro."}","Next stop, $next. ${if(next==stops.last()) "Please prepare to leave." else "Change here for the metro."}","Prochain arrêt, $next. ${if(next==stops.last()) "Préparez-vous à descendre." else "Correspondance avec le métro."}",
+            "Pròxima parada, $next. ${if(next==stops.last()) "Prepareu-vos per baixar." else "Enllaç amb el metro."}",
+            "Hurrengo geltokia, $next. ${if(next==stops.last()) "Prestatu jaisteko." else "Metroarekiko lotura."}",
+            "Próxima parada, $next. ${if(next==stops.last()) "Prepárense para baixar." else "Ligazón co metro."}")
         }
     }
 }
