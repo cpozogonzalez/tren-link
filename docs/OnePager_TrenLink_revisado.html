@@ -22,7 +22,14 @@
   .item { padding:2.7mm 3.2mm; border:1px solid var(--line); border-radius:9px; background:#fff; }
   .item h2 { display:flex; gap:2mm; align-items:baseline; margin:0 0 1mm; font-size:10pt; line-height:1.15; }
   .item h2 b { color:var(--red); font-size:9pt; }
-  .item p { margin:0; font-size:8.1pt; color:#454c55; line-height:1.28; }
+  .item p { margin:0; font-size:8.8pt; color:#454c55; line-height:1.32; }
+  .item.solution { background:#fff8f9; border-color:#f1c7d0; }
+  .ble-flow { margin-top:3mm; padding:3mm 4mm; border-radius:10px; background:#f5f2fa; }
+  .ble-title { margin:0 0 2mm; color:var(--red); font-size:10pt; font-weight:700; }
+  .flow { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:2mm; align-items:center; }
+  .flow span { padding:2mm; border-radius:6px; background:#fff; text-align:center; font-size:8.3pt; font-weight:700; }
+  .flow b { color:var(--red); font-size:11pt; }
+  .ble-note { margin:2mm 0 0; color:#454c55; font-size:8.2pt; line-height:1.28; }
   .renfe-value { margin-top:3mm; padding:2.8mm 4mm; border-left:3px solid var(--red); background:#fff8f9; font-size:8.8pt; line-height:1.3; }
   .renfe-value strong { color:var(--red); }
   footer { display:flex; justify-content:space-between; gap:8mm; align-items:center; margin-top:2.5mm; padding-top:1.5mm; border-top:1px solid var(--line); color:var(--muted); font-size:7.2pt; }
@@ -31,23 +38,28 @@
 </head>
 <body>
 <main class="page">
-  <div class="topline"><div class="brand"><span class="brand-mark">T</span> TrenLink</div><div>Hackathon Renfe · Onepager</div></div>
+  <div class="topline"><div class="brand"><span class="brand-mark">T</span> TrenLink</div><div>Equipo 1 · Hackathon Renfe · Onepager</div></div>
   <section class="hero">
-    <p class="kicker">Reto elegido · Información al viajero y accesibilidad</p>
-    <h1>Avisos de tren claros, en el momento oportuno.</h1>
-    <p>TrenLink suma un canal digital a la megafonía, las pantallas y el personal para que la información llegue a más personas.</p>
+    <p class="kicker">Reto elegido · Viajes de larga distancia · Accesibilidad</p>
+    <h1>Avisos importantes, incluso sin cobertura.</h1>
+    <p>TrenLink propone emitir avisos del tren por Bluetooth BLE y mostrarlos en la app, como canal local alternativo a los que necesitan conexión.</p>
   </section>
   <section class="sections">
-    <article class="item"><h2><b>01</b> Reto elegido</h2><p>Información del viaje en tiempo real, con foco en accesibilidad e inclusión digital.</p></article>
-    <article class="item"><h2><b>02</b> Problema</h2><p>Los avisos pueden pasar desapercibidos con auriculares, ruido o dificultades auditivas. Visitantes pueden no entenderlos; la cobertura móvil también falla o se satura.</p></article>
-    <article class="item"><h2><b>03</b> Usuario</h2><p>Viajeros de Cercanías: personas con auriculares o discapacidad auditiva, visitantes internacionales y quien necesita confirmar que va en el tren correcto.</p></article>
-    <article class="item"><h2><b>04</b> Idea de solución</h2><p>Avisos visuales vinculados al tren, redactados de forma coherente, consistente y comprensible, con opción de seis idiomas. Canal complementario a megafonía, pantallas y personal; BLE, Wi-Fi o datos según disponibilidad.</p></article>
-    <article class="item"><h2><b>05</b> Datos</h2><p>El prototipo combina catálogo GTFS y avisos de demo. Se propone explorar datos Renfe y los listados de intervención/Sertren para unificar comunicaciones; su integración está pendiente.</p></article>
-    <article class="item"><h2><b>06</b> Modalidad</h2><p>M3 · Demo funcional Android: seguimiento y confirmación de tren; transcripción en portátil, traducción a ES/EN/FR/CA/EU/GL y recepción por Wi-Fi local o baliza Pico 2 W.</p></article>
-    <article class="item"><h2><b>07</b> Ayuda</h2><p>Validar con mentores las fuentes operativas, la posible integración con Sertren, el rango BLE, el funcionamiento sin cobertura y la comprensión de avisos con viajeros.</p></article>
+    <article class="item"><h2><b>01</b> Reto elegido</h2><p>Mejorar la información en tiempo real durante viajes de larga distancia, sobre todo ante incidencias, con avisos accesibles y un canal alternativo sin cobertura móvil.</p></article>
+    <article class="item"><h2><b>02</b> Problema</h2><p>Sin conexión o con la red saturada, el aviso puede no llegar. En una incidencia, la falta de información clara y a tiempo reduce la confianza. Auriculares, ruido, dificultades auditivas o idioma también pueden ocultar el mensaje.</p></article>
+    <article class="item"><h2><b>03</b> Usuario</h2><p>Viajeros de larga distancia, especialmente quienes usan auriculares, personas con dificultades auditivas y visitantes internacionales. La propuesta puede aplicarse también a Cercanías y estaciones.</p></article>
+    <article class="item solution"><h2><b>04</b> Idea de solución · diferencial BLE</h2><p>La baliza transmite avisos de incidencias en tiempo real por Bluetooth de bajo consumo (BLE); la app cercana los recibe y crea una notificación, incluso sin Internet, datos móviles o Wi-Fi. Mensajes claros, coherentes y consistentes ayudan a mantener la confianza. Requiere Bluetooth, app y permisos. Complementa —no sustituye— los canales actuales.</p></article>
+    <article class="item"><h2><b>05</b> Datos · pendiente de validar</h2><p>Falta validar con Renfe las fuentes, el formato y la actualización de los avisos, incluidos los listados de intervención/Sertren. La demo usa rutas de ejemplo y avisos generados localmente.</p></article>
+    <article class="item"><h2><b>06</b> Modalidad · M3 · demo funcional</h2><p>En Android: el portátil prepara y traduce el aviso a seis idiomas; un pequeño emisor Bluetooth (Pico 2 W) lo transmite al móvil, que muestra el mensaje. Wi-Fi local es otra vía de prueba.</p></article>
+    <article class="item"><h2><b>07</b> Ayuda</h2><p>Validar fuentes operativas e integración, alcance BLE dentro del tren, recepción con la app cerrada y comprensión con viajeros y personal.</p></article>
   </section>
-  <div class="renfe-value"><strong>Valor para Renfe:</strong> ampliar el alcance de los avisos, apoyar al personal sin sustituir sus funciones y explorar un registro útil para estadísticas. Sertren ya funciona sin cobertura; la conexión con TrenLink aún debe validarse.</div>
-  <footer><span>TrenLink · Hackathon Renfe · prototipo M3</span><span>BLE no envía push por sí sola; la app detecta la baliza y activa el aviso.</span></footer>
+  <section class="ble-flow">
+    <p class="ble-title">Diferenciación · el aviso viaja por Bluetooth, no por la red móvil</p>
+    <div class="flow"><span>Aviso del tren</span><b>→</b><span>Broadcast BLE local</span><b>→</b><span>App Renfe muestra notificación</span></div>
+    <p class="ble-note">La emisión BLE puede llegar en una zona sin Internet, datos móviles o Wi-Fi. El móvil necesita Bluetooth activo y la app con permisos. La baliza no envía una push de servidor: la app recibe el broadcast y presenta el aviso. Aplicable a larga distancia, otros servicios y estaciones.</p>
+  </section>
+  <div class="renfe-value"><strong>Valor para Renfe:</strong> añadir una vía local de comunicación cuando la conexión no acompaña, mejorar la comprensión del aviso y apoyar al personal sin sustituir los canales existentes.</div>
+  <footer><span>TrenLink · Hackathon Renfe · prototipo M3</span><span>Datos, permisos, alcance BLE e integración requieren validación.</span></footer>
 </main>
 </body>
 </html>
